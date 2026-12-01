@@ -11,10 +11,12 @@ import {
   type MissingWordAnswer,
   type MissingWordItem,
 } from "../ai/prompts/glosses";
+import { parseSense, senseInstruction, senseMessage, type SenseAnswer, type SenseQuestion } from "../ai/prompts/sense";
 
 export interface WordAi {
   translateGlosses(items: GlossItem[], source: string, target: string): Promise<Map<number, string>>;
   describeMissing(items: MissingWordItem[], source: string, target: string): Promise<Map<number, MissingWordAnswer>>;
+  pickSense(question: SenseQuestion, source: string, target: string): Promise<SenseAnswer | null>;
 }
 
 export const WORD_AI = Symbol("WORD_AI");
@@ -39,5 +41,14 @@ export class GeminiWordAi implements WordAi {
       responseMimeType: "application/json",
     });
     return parseMissingWords(answer, items.length);
+  }
+
+  async pickSense(question: SenseQuestion, source: string, target: string) {
+    const answer = await this.gemini.generateText(senseMessage(question), {
+      systemInstruction: senseInstruction(source, target),
+      temperature: 0,
+      responseMimeType: "application/json",
+    });
+    return parseSense(answer, question);
   }
 }

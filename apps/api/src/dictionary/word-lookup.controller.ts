@@ -1,7 +1,22 @@
-import { Controller, Get, HttpCode, Inject, Logger, NotFoundException, Post, Res } from "@nestjs/common";
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Logger,
+  NotFoundException,
+  Post,
+  Put,
+  Res,
+} from "@nestjs/common";
 import {
   lookupWordRoute,
   saveWordRoute,
+  getWordSenseRoute,
+  setWordSenseRoute,
+  type RequestBody,
+  type WordSense,
   type ApiError,
   type RequestParams,
   type SavedWord,
@@ -10,7 +25,8 @@ import {
 import type { Response } from "express";
 import type { AuthUser } from "../auth/auth-user";
 import { CurrentUser } from "../auth/current-user.decorator";
-import { ValidParams } from "../http/valid-input.decorators";
+import { ValidBody, ValidParams } from "../http/valid-input.decorators";
+import { SenseService } from "./sense.service";
 import { WordLookupService } from "./word-lookup.service";
 import { WordSaveService } from "./word-save.service";
 
@@ -23,6 +39,7 @@ export class WordLookupController {
   constructor(
     @Inject(WordLookupService) private readonly lookups: WordLookupService,
     @Inject(WordSaveService) private readonly saves: WordSaveService,
+    @Inject(SenseService) private readonly senses: SenseService,
   ) {}
 
   @Get(":videoId/lines/:index/words/:i")
@@ -50,5 +67,27 @@ export class WordLookupController {
     const saved = await this.saves.save({ userId: user.id, ...params });
     if (!saved) throw new NotFoundException({ error: "Word not found" } satisfies ApiError);
     return saved;
+  }
+
+  @Get(":videoId/lines/:index/words/:i/sense")
+  async sense(
+    @CurrentUser() user: AuthUser,
+    @ValidParams(getWordSenseRoute) params: RequestParams<typeof getWordSenseRoute>,
+  ): Promise<WordSense> {
+    const sense = await this.senses.get({ userId: user.id, ...params });
+    if (!sense) throw new NotFoundException({ error: "Word not found" } satisfies ApiError);
+    return sense;
+  }
+
+  @Put(":videoId/lines/:index/words/:i/sense")
+  async setSense(
+    @CurrentUser() user: AuthUser,
+    @ValidParams(setWordSenseRoute) params: RequestParams<typeof setWordSenseRoute>,
+    @ValidBody(setWordSenseRoute) body: RequestBody<typeof setWordSenseRoute>,
+  ): Promise<WordSense> {
+    const sense = await this.senses.set({ userId: user.id, ...params }, body);
+    if (sense === "invalid") throw new BadRequestException({ error: "That meaning isn't in the dictionary" } satisfies ApiError);
+    if (!sense) throw new NotFoundException({ error: "Word not found" } satisfies ApiError);
+    return sense;
   }
 }

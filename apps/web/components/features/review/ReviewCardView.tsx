@@ -2,6 +2,7 @@
 
 import type { ReviewCard } from "@linguastream/contracts";
 import { Fragment } from "react";
+import { isPicked } from "@/lib/watch/sense";
 import { splitToken } from "@/lib/watch/words";
 import type { Direction } from "@/lib/review/intervals";
 import ClipPlayer from "./ClipPlayer";
@@ -116,13 +117,23 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
       {card.word.note && <p className="rounded-lg bg-raised px-4 py-3 text-sm text-text-2">{card.word.note}</p>}
       <ol className="flex flex-col gap-2">
         {card.entries.flatMap((entry, e) =>
-          entry.senses.map((sense, s) => (
-            <li key={`${e}-${s}`} className="flex flex-col gap-1 rounded-lg bg-raised px-4 py-3">
+          entry.senses.map((sense, s) => {
+            const here = isPicked(card.front?.meaning, entry.word, entry.pos, s);
+            return (
+            <li
+              key={`${e}-${s}`}
+              className={`flex flex-col gap-1 rounded-lg px-4 py-3 ${here ? "bg-[var(--cur-row)] ring-1 ring-[var(--a45)]" : "bg-raised"}`}
+            >
               <span className="flex items-baseline gap-2">
                 <span className="font-mono text-xs text-text-3">{s + 1}</span>
                 <b className="text-base">{sense.gloss}</b>
                 {card.entries.length > 1 && s === 0 && (
                   <span className="text-xs text-text-3">{entry.pos}</span>
+                )}
+                {here && (
+                  <span className="ml-auto shrink-0 rounded-xs bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                    In this clip
+                  </span>
                 )}
               </span>
               {sense.example && (
@@ -132,7 +143,8 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
                 </span>
               )}
             </li>
-          )),
+            );
+          }),
         )}
       </ol>
       {card.entries.length === 0 && card.ai && card.ai.parts.length > 1 && (

@@ -30,6 +30,7 @@ const connection = (n: number) => ({
   sentence: `Der Hund ${n}.`,
   translation: null,
   pos: "NOUN",
+  meaning: n === 2 ? { entry_word: "Hund", entry_pos: "noun", sense_index: 0, gloss: "пес", source: "user" } : null,
   lineWords: [
     { i: 0, text: "Der", start_ms: 0, lemma: "der", pos: "DET" },
     { i: 1, text: "Hund", start_ms: 100, lemma: "Hund", pos: "NOUN" },
@@ -98,7 +99,13 @@ describe("ReviewService", () => {
       card_id: ID(1),
       state: "new",
       word: { lemma: "Hund", status: "learning", note: "my note" },
-      front: { id: ID(2), sentence: "Der Hund 2.", start_ms: 2000, highlight: ["Hund"] },
+      front: {
+        id: ID(2),
+        sentence: "Der Hund 2.",
+        start_ms: 2000,
+        highlight: ["Hund"],
+        meaning: { entry_word: "Hund", entry_pos: "noun", sense_index: 0 },
+      },
       connections: 2,
       gloss: "собака",
       gloss_language: "uk",

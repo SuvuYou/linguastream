@@ -125,14 +125,33 @@ export function lemmasOf(words: StoredWord[]): string[] {
   return [...lemmas];
 }
 
+export interface NounLexicon {
+  nounLemmas(forms: string[]): Promise<Map<string, string>>;
+}
+
+const EDGE_PUNCTUATION = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
+
+export async function preferWrittenNouns(words: StoredWord[], nouns: NounLexicon): Promise<void> {
+  const nounWords = words.filter((w) => w.pos === "NOUN" && w.lemma && w.particle_of === undefined);
+  const forms = [...new Set(nounWords.map((w) => w.text.replace(EDGE_PUNCTUATION, "")).filter(Boolean))];
+  if (forms.length === 0) return;
+  const lemmas = await nouns.nounLemmas(forms);
+  for (const word of nounWords) {
+    const lemma = lemmas.get(word.text.replace(EDGE_PUNCTUATION, ""));
+    if (lemma) word.lemma = lemma;
+  }
+}
+
 export async function analyseLines(
   lines: StoredLine[],
   analyse: (sentences: string[]) => Promise<NlpToken[][]>,
+  nouns: NounLexicon | null = null,
 ): Promise<AnalysedLine[]> {
   const sentences = sentencesOf(lines);
   const tokens =
     sentences.length > 0 ? await analyse(sentences.map((s) => s.text)) : [];
   sentences.forEach((sentence, k) => applyTokens(sentence, tokens[k] ?? []));
+  if (nouns) await preferWrittenNouns(lines.flatMap((line) => line.words), nouns);
   return lines.map((line) => ({
     index: line.index,
     words: line.words,

@@ -4,7 +4,11 @@ import {
   getWordPackRoute,
   lookupWordRoute,
   saveWordRoute,
+  getWordSenseRoute,
+  setWordSenseRoute,
   setWordStatusRoute,
+  type SetWordSense,
+  type WordSense,
   type SetWordStatus,
   type WordLookup,
   type WordPack,
@@ -102,6 +106,34 @@ export function useSaveWord(videoId: string) {
       );
     },
     onError: () => toast.error("Couldn't save the word"),
+  });
+}
+
+const senseKey = (videoId: string, target: WordTarget | null) => ["word-sense", videoId, target?.index, target?.i];
+
+export function useWordSense(videoId: string, target: WordTarget | null, enabled: boolean) {
+  return useQuery({
+    queryKey: senseKey(videoId, target),
+    queryFn: () =>
+      apiRequest(getWordSenseRoute, {
+        params: { videoId, index: String(target!.index), i: String(target!.i) },
+      }),
+    enabled: enabled && target !== null,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function useSetWordSense(videoId: string, target: WordTarget | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (choice: SetWordSense) =>
+      apiRequest(setWordSenseRoute, {
+        params: { videoId, index: String(target!.index), i: String(target!.i) },
+        body: choice,
+      }),
+    onSuccess: (sense) => queryClient.setQueryData<WordSense>(senseKey(videoId, target), sense),
+    onError: () => toast.error("Couldn't save that meaning"),
   });
 }
 

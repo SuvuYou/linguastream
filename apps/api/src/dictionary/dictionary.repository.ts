@@ -99,6 +99,25 @@ export class DictionaryRepository {
     });
   }
 
+  async nounLemmas(language: string, forms: string[]): Promise<Map<string, string>> {
+    if (forms.length === 0) return new Map();
+    const [entries, formRows] = await Promise.all([
+      db.dictionaryEntry.findMany({
+        where: { language, pos: "noun", word: { in: forms } },
+        select: { word: true },
+      }),
+      db.dictionaryForm.findMany({
+        where: { language, pos: "noun", form: { in: forms } },
+        select: { form: true, lemma: true },
+      }),
+    ]);
+    const out = new Map(entries.map((e) => [e.word, e.word]));
+    const byForm = new Map<string, Set<string>>();
+    for (const row of formRows) byForm.set(row.form, (byForm.get(row.form) ?? new Set()).add(row.lemma));
+    for (const [form, lemmas] of byForm) if (!out.has(form) && lemmas.size === 1) out.set(form, [...lemmas][0]!);
+    return out;
+  }
+
   async ranks(language: string, lemmas: string[]): Promise<Map<string, number>> {
     const rows = await db.lemmaFrequency.findMany({
       where: { language, word: { in: lemmas } },

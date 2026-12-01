@@ -21,6 +21,9 @@ export const ReviewConnection = z.object({
   translation: z.string().nullable(),
   pos: z.string().nullable(),
   highlight: z.array(z.string()),
+  meaning: z
+    .object({ entry_word: z.string(), entry_pos: z.string(), sense_index: z.number().int().nonnegative() })
+    .nullable(),
 });
 
 export type ReviewConnection = z.infer<typeof ReviewConnection>;

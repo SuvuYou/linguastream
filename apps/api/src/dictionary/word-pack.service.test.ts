@@ -41,6 +41,7 @@ function setup({ native = "uk", lemmas = ["Hund", "laufen", "Schulterblick"], im
   };
   const ai: WordAi = {
     translateGlosses: vi.fn(async (items: GlossItem[]) => new Map(items.map((item, i) => [i, `${item.gloss}-uk`]))),
+    pickSense: vi.fn(async () => null),
     describeMissing: vi.fn(
       async (items: MissingWordItem[]) =>
         new Map<number, MissingWordAnswer>(items.map((_, i) => [i, { pos: "noun", gender: "m", gloss: "погляд", parts: [] }])),

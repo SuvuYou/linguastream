@@ -2,11 +2,21 @@ import {
   getWordPackRoute,
   lookupWordRoute,
   saveWordRoute,
+  getWordSenseRoute,
+  setWordSenseRoute,
+  type SetWordSense,
   setWordStatusRoute,
   type SetWordStatus,
 } from "@linguastream/contracts";
 import { mockVideos } from "../fixtures/watch";
-import { mockSaveWord, mockWordLookup, mockWordPack, setMockWordStatus } from "../fixtures/words";
+import {
+  mockSaveWord,
+  mockSetWordSense,
+  mockWordLookup,
+  mockWordPack,
+  mockWordSense,
+  setMockWordStatus,
+} from "../fixtures/words";
 import { mockRoute } from "../mockRoute";
 
 export const wordsHandlers = [
@@ -21,6 +31,14 @@ export const wordsHandlers = [
   mockRoute(saveWordRoute, ({ params }) => {
     const line = mockVideos[params.videoId!]?.lines.find((l) => l.index === Number(params.index));
     return line && mockSaveWord(params.videoId!, line, Number(params.i));
+  }),
+  mockRoute(getWordSenseRoute, ({ params }) => {
+    const line = mockVideos[params.videoId!]?.lines.find((l) => l.index === Number(params.index));
+    return line && mockWordSense(line, Number(params.i));
+  }),
+  mockRoute(setWordSenseRoute, ({ params, body }) => {
+    const line = mockVideos[params.videoId!]?.lines.find((l) => l.index === Number(params.index));
+    return line && mockSetWordSense(line, Number(params.i), body as SetWordSense);
   }),
   mockRoute(setWordStatusRoute, ({ body }) => {
     const change = body as SetWordStatus;

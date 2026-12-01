@@ -5,6 +5,8 @@ import type {
   Line,
   PackWord,
   SavedWord,
+  SetWordSense,
+  WordSense,
   WordLookup,
   WordPack,
   WordStatus,
@@ -194,10 +196,38 @@ const INITIAL_STATUSES: Record<string, WordStatus> = {
 
 let statuses = new Map<string, WordStatus>(Object.entries(INITIAL_STATUSES));
 let saved = new Map<string, Set<string>>();
+let choices = new Map<string, SetWordSense>();
+
+const CONTEXT_GLOSS: Record<string, string> = { ruhig: "quiet", Morgen: "morning", Hafen: "harbour", sein: "to be" };
+
+export function mockWordSense(line: Line, i: number): WordSense | undefined {
+  const lemma = line.words.find((w) => w.i === i)?.lemma;
+  if (!lemma) return undefined;
+  const entries = DICTIONARY[lemma]?.entries ?? [];
+  const total = entries.reduce((sum, e) => sum + e.senses.length, 0);
+  if (total === 0) return { pick: null, reason: "no_entry" };
+  const first = entries[0]!;
+  if (total === 1)
+    return { pick: { entry_word: first.word, entry_pos: first.pos, sense_index: 0, gloss: null, source: "single" }, reason: null };
+  const chosen = choices.get(`${line.index}:${lemma}`);
+  if (chosen) return { pick: { ...chosen, gloss: null, source: "user" }, reason: null };
+  return {
+    pick: { entry_word: first.word, entry_pos: first.pos, sense_index: 0, gloss: CONTEXT_GLOSS[lemma] ?? null, source: "ai" },
+    reason: null,
+  };
+}
+
+export function mockSetWordSense(line: Line, i: number, choice: SetWordSense): WordSense | undefined {
+  const lemma = line.words.find((w) => w.i === i)?.lemma;
+  if (!lemma) return undefined;
+  choices.set(`${line.index}:${lemma}`, choice);
+  return mockWordSense(line, i);
+}
 
 export function resetMockWordStatuses() {
   statuses = new Map(Object.entries(INITIAL_STATUSES));
   saved = new Map();
+  choices = new Map();
 }
 
 export function mockSaveWord(videoId: string, line: Line, i: number): SavedWord | undefined {

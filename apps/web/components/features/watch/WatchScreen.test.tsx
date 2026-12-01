@@ -22,7 +22,9 @@ import type {
 import { MOCK_VIDEO_IDS, mockVideos } from "@/mocks/fixtures/watch";
 import {
   mockSaveWord,
+  mockSetWordSense,
   mockWordLookup,
+  mockWordSense,
   mockWordPack,
   resetMockWordStatuses,
   setMockWordStatus,
@@ -38,6 +40,7 @@ const api = {
   words: false,
   failStatus: false,
   statusChanges: [] as unknown[],
+  senseChoices: [] as unknown[],
 };
 
 const json = (body: unknown, status = 200) =>
@@ -56,6 +59,15 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
   if (save && init?.method === "POST") {
     const line = mockVideos[save[1]!]!.lines.find((l) => l.index === Number(save[2]))!;
     return json(mockSaveWord(save[1]!, line, Number(save[3])));
+  }
+  const sense = /^\/api\/videos\/([^/]+)\/lines\/(\d+)\/words\/(\d+)\/sense$/.exec(url.pathname);
+  if (sense) {
+    const line = mockVideos[sense[1]!]!.lines.find((l) => l.index === Number(sense[2]))!;
+    if (init?.method === "PUT") {
+      api.senseChoices.push(JSON.parse(String(init.body)));
+      return json(mockSetWordSense(line, Number(sense[3]), JSON.parse(String(init.body))));
+    }
+    return json(mockWordSense(line, Number(sense[3])));
   }
   const pack = /^\/api\/videos\/([^/]+)\/words$/.exec(url.pathname);
   if (pack) {
@@ -182,6 +194,7 @@ beforeEach(() => {
   api.words = false;
   api.failStatus = false;
   api.statusChanges = [];
+  api.senseChoices = [];
   resetMockWordStatuses();
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
@@ -793,7 +806,8 @@ describe("WatchScreen", () => {
       const popup = within(await screen.findByRole("dialog", { name: "Word: Hafen" }));
       expect(fake.player.pause).toHaveBeenCalled();
       expect(video().getByText("Paused while you read")).toBeInTheDocument();
-      expect(await popup.findByText("harbour, port")).toBeInTheDocument();
+      expect(await popup.findByText("harbour")).toBeInTheDocument();
+      expect(popup.getByText("in this sentence")).toBeInTheDocument();
       expect(popup.getByText("noun")).toBeInTheDocument();
       expect(popup.getByTitle("Worth learning: common, not known yet")).toHaveTextContent("#2810");
       expect(popup.getByRole("button", { name: "Unknown" })).toHaveAttribute("aria-pressed", "true");
@@ -895,6 +909,25 @@ describe("WatchScreen", () => {
       const details = within(await screen.findByRole("complementary", { name: "Word details" }));
       expect(details.getByText("Saved from 1 place")).toBeInTheDocument();
       expect(details.getByRole("button", { name: "Saved from this line" })).toBeDisabled();
+    });
+
+    it("shows the meaning in this sentence and lets the learner choose another sense", async () => {
+      await renderLine();
+      const user = userEvent.setup();
+      await user.click(await word("ruhig"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: ruhig" }));
+      expect(await popup.findByText("in this sentence")).toBeInTheDocument();
+      expect(popup.getByText("quiet")).toBeInTheDocument();
+
+      await user.click(popup.getByRole("button", { name: "Details" }));
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      expect(details.getByText("In this sentence")).toBeInTheDocument();
+      await user.click(details.getByRole("button", { name: "This one" }));
+      await waitFor(() =>
+        expect(api.senseChoices).toEqual([{ entry_word: "ruhig", entry_pos: "adjective", sense_index: 1 }]),
+      );
+      const picked = (await details.findByText("In this sentence")).closest("li")!;
+      expect(within(picked).getByText("feel free to (as a particle)")).toBeInTheDocument();
     });
   });
 });

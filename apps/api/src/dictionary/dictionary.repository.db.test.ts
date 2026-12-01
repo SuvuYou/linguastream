@@ -28,6 +28,23 @@ describe("DictionaryRepository (Postgres)", () => {
     expect(await repo.canBeVerb("de", "Hunde")).toBe(false);
   });
 
+  it("maps noun forms to their own entry first, else to a unique noun lemma", async () => {
+    await entry("Beste", "noun", [{ gloss: "best (female person)" }]);
+    await db.dictionaryForm.createMany({
+      data: [
+        { language: "de", form: "Beste", formLower: "beste", lemma: "Gute", pos: "noun" },
+        { language: "de", form: "Hunde", formLower: "hunde", lemma: "Hund", pos: "noun" },
+        { language: "de", form: "Leiter", formLower: "leiter", lemma: "Leiter", pos: "noun" },
+        { language: "de", form: "Weisen", formLower: "weisen", lemma: "Weise", pos: "noun" },
+        { language: "de", form: "Weisen", formLower: "weisen", lemma: "Weiser", pos: "noun" },
+        { language: "de", form: "geht", formLower: "geht", lemma: "gehen", pos: "verb" },
+      ],
+    });
+    const found = await repo.nounLemmas("de", ["Beste", "Hunde", "Weisen", "geht"]);
+    expect(Object.fromEntries(found)).toEqual({ Beste: "Beste", Hunde: "Hund" });
+    expect((await repo.nounLemmas("de", [])).size).toBe(0);
+  });
+
   it("groups entries by lowercase word with their first sense", async () => {
     await entry("Essen", "noun", [{ gloss: "food", example: "Das Essen ist kalt." }, { gloss: "meal" }], { gender: "n" });
     await entry("essen", "verb", [{ gloss: "to eat" }], { flags: ["strong"] });

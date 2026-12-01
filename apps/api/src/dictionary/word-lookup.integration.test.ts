@@ -1,9 +1,10 @@
 import type { INestApplication } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
-import { SavedWord, WordLookup } from "@linguastream/contracts";
+import { SavedWord, WordLookup, WordSense } from "@linguastream/contracts";
 import request from "supertest";
 import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
 import { WordLookupService } from "./word-lookup.service";
+import { SenseService } from "./sense.service";
 import { WordSaveService } from "./word-save.service";
 
 const VIDEO_ID = "0190f3c2-7d1a-7c00-8a00-000000000001";
@@ -31,6 +32,7 @@ describe("word lookup API", () => {
   let app: INestApplication;
   let lookups: { lookup: ReturnType<typeof vi.fn> };
   let saves: { save: ReturnType<typeof vi.fn> };
+  let senses: { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     lookups = { lookup: vi.fn(async ({ userId, i }: { userId: string; i: number }) => (userId === "user-1" && i === 1 ? RESULT : null)) };
@@ -39,10 +41,18 @@ describe("word lookup API", () => {
         i === 1 ? { language: "de", lemma: "Hund", status: "learning", connections: 1, already_saved: false } : null,
       ),
     };
+    const pick = { entry_word: "Hund", entry_pos: "noun", sense_index: 0, gloss: "пес", source: "ai" };
+    senses = {
+      get: vi.fn(async ({ i }: { i: number }) => (i === 1 ? { pick, reason: null } : null)),
+      set: vi.fn(async ({ i }: { i: number }, choice: { sense_index: number }) =>
+        i !== 1 ? null : choice.sense_index > 0 ? "invalid" : { pick: { ...pick, source: "user", gloss: null }, reason: null },
+      ),
+    };
     app = await createTestApp({
       providers: [
         { token: WordLookupService, value: lookups },
         { token: WordSaveService, value: saves },
+        { token: SenseService, value: senses },
       ],
     });
   });
@@ -95,6 +105,30 @@ describe("word lookup API", () => {
       await post(`/api/videos/${VIDEO_ID}/lines/4/words/2/save`).expect(404);
       await post(`/api/videos/${VIDEO_ID}/lines/4/words/1/save`, "https://evil.example").expect(403);
       await request(app.getHttpServer()).post(`/api/videos/${VIDEO_ID}/lines/4/words/1/save`).expect(401);
+    });
+  });
+
+  describe("sense", () => {
+    const path = `/api/videos/${VIDEO_ID}/lines/4/words/1/sense`;
+    const put = (body: object, origin = TEST_WEB_ORIGIN) =>
+      request(app.getHttpServer()).put(path).set("Cookie", "session=valid-session-cookie").set("Origin", origin).send(body);
+
+    it("returns the sense in context, 404 for a word without a lemma", async () => {
+      const res = await get(path).expect(200);
+      expect(WordSense.parse(res.body).pick).toMatchObject({ gloss: "пес", source: "ai" });
+      await get(`/api/videos/${VIDEO_ID}/lines/4/words/2/sense`).expect(404);
+    });
+
+    it("sets the learner's choice, rejecting senses that don't exist", async () => {
+      const res = await put({ entry_word: "Hund", entry_pos: "noun", sense_index: 0 }).expect(200);
+      expect(WordSense.parse(res.body).pick).toMatchObject({ source: "user" });
+      expect(senses.set).toHaveBeenCalledWith(
+        { userId: "user-1", videoId: VIDEO_ID, index: 4, i: 1 },
+        { entry_word: "Hund", entry_pos: "noun", sense_index: 0 },
+      );
+      await put({ entry_word: "Hund", entry_pos: "noun", sense_index: 3 }).expect(400);
+      await put({ entry_word: "Hund" }).expect(400);
+      await put({ entry_word: "Hund", entry_pos: "noun", sense_index: 0 }, "https://evil.example").expect(403);
     });
   });
 });

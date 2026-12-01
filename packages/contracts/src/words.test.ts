@@ -116,3 +116,16 @@ describe("save word contract", () => {
     expect(SavedWord.safeParse({ ...saved, connections: 0 }).success).toBe(false);
   });
 });
+
+describe("sense contracts", () => {
+  it("gets and sets the sense of a word at its position", async () => {
+    const { getWordSenseRoute, setWordSenseRoute, WordSense, SetWordSense } = await import("./words.js");
+    expect(getWordSenseRoute.path).toBe("/api/videos/:videoId/lines/:index/words/:i/sense");
+    expect([setWordSenseRoute.method, setWordSenseRoute.path]).toEqual(["PUT", getWordSenseRoute.path]);
+    const sense = { pick: { entry_word: "aber", entry_pos: "conj", sense_index: 0, gloss: "але", source: "ai" }, reason: null };
+    expect(WordSense.parse(sense)).toEqual(sense);
+    expect(WordSense.parse({ pick: null, reason: "limit" })).toEqual({ pick: null, reason: "limit" });
+    expect(SetWordSense.safeParse({ entry_word: "aber", entry_pos: "conj", sense_index: -1 }).success).toBe(false);
+  });
+});
+

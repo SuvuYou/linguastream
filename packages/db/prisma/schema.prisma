@@ -24,6 +24,7 @@ model User {
 
   videos          Video[]
   vocabularyWords VocabularyWord[]
+  sensePicks      SensePick[]
   decks           Deck[]
 
   @@map("users")
@@ -364,4 +365,31 @@ model AiWordEntry {
 
   @@id([language, lemma, targetLanguage])
   @@map("ai_word_entries")
+}
+
+enum SenseSource {
+  ai
+  user
+
+  @@map("sense_source")
+}
+
+model SensePick {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  language     String
+  lemma        String
+  sentenceHash String      @map("sentence_hash")
+  entryWord    String      @map("entry_word")
+  entryPos     String      @map("entry_pos")
+  senseIndex   Int         @map("sense_index")
+  gloss        String?
+  source       SenseSource
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, language, lemma, sentenceHash])
+  @@map("sense_picks")
 }

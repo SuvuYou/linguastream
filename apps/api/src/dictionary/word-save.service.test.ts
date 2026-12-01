@@ -27,9 +27,12 @@ function setup(line: LookupLine | null = LINE) {
   const lookups = { line: vi.fn(async () => line) };
   const saved = { language: "de", lemma: "anfangen", status: "learning" as const, connections: 1, already_saved: false };
   const vocabulary = { save: vi.fn(async () => saved) };
+  const meaning = { entry_word: "anfangen", entry_pos: "verb", sense_index: 0, gloss: "починати", source: "ai" as const };
+  const senses = { pickFor: vi.fn(async (_u: string, _l: string, lemma: string) => (lemma === "anfangen" ? meaning : null)) };
   const service = new WordSaveService(
     lookups as unknown as WordLookupRepository,
     vocabulary as unknown as VocabularyRepository,
+    senses,
   );
   return { service, vocabulary, saved };
 }
@@ -54,6 +57,7 @@ describe("WordSaveService", () => {
         translation: LINE.translation,
         pos: "VERB",
         grammar: { Number: "Plur", Person: "1" },
+        meaning: { entry_word: "anfangen", entry_pos: "verb", sense_index: 0, gloss: "починати", source: "ai" },
       },
     });
   });

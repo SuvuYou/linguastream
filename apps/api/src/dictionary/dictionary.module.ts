@@ -7,6 +7,8 @@ import { GeminiWordAi, WORD_AI } from "./word-ai";
 import { WordLookupController } from "./word-lookup.controller";
 import { WordLookupRepository } from "./word-lookup.repository";
 import { WordLookupService } from "./word-lookup.service";
+import { SenseRepository } from "./sense.repository";
+import { SenseService } from "./sense.service";
 import { WordSaveService } from "./word-save.service";
 import { WordPackRepository } from "./word-pack.repository";
 import { WordPackService } from "./word-pack.service";
@@ -18,6 +20,8 @@ import { WordPackService } from "./word-pack.service";
     WordLookupRepository,
     WordLookupService,
     WordSaveService,
+    SenseRepository,
+    SenseService,
     DictionaryRepository,
     WordPackRepository,
     WordPackService,

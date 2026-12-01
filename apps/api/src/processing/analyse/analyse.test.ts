@@ -1,4 +1,4 @@
-import { analyseLines, lemmasOf, sentencesOf, type StoredLine } from "./analyse";
+import { analyseLines, lemmasOf, preferWrittenNouns, sentencesOf, type StoredLine } from "./analyse";
 import type { NlpToken } from "./nlp-client";
 
 const word = (i: number, text: string, end = false) => ({
@@ -90,5 +90,38 @@ describe("analyseLines", () => {
     const analyse = vi.fn();
     expect(await analyseLines([{ index: 0, words: [] }], analyse)).toEqual([{ index: 0, words: [], lemmas: [] }]);
     expect(analyse).not.toHaveBeenCalled();
+  });
+});
+
+describe("preferWrittenNouns", () => {
+  const beste = () => [
+    { i: 0, text: "Das", start_ms: 0, lemma: "der", pos: "DET" },
+    { i: 1, text: "Beste!", start_ms: 300, lemma: "Gute", pos: "NOUN" },
+  ];
+
+  it("uses the written form when the dictionary has it as a noun", async () => {
+    const words = beste();
+    const nounLemmas = vi.fn(async () => new Map([["Beste", "Beste"]]));
+    await preferWrittenNouns(words, { nounLemmas });
+    expect(nounLemmas).toHaveBeenCalledWith(["Beste"]);
+    expect(words[1]!.lemma).toBe("Beste");
+    expect(words[0]!.lemma).toBe("der");
+  });
+
+  it("keeps the spaCy lemma when the dictionary knows nothing better", async () => {
+    const words = beste();
+    await preferWrittenNouns(words, { nounLemmas: async () => new Map() });
+    expect(words[1]!.lemma).toBe("Gute");
+  });
+
+  it("skips the lookup without nouns", async () => {
+    const nounLemmas = vi.fn(async () => new Map<string, string>());
+    await preferWrittenNouns([{ i: 0, text: "und", start_ms: 0, lemma: "und", pos: "CCONJ" }], { nounLemmas });
+    expect(nounLemmas).not.toHaveBeenCalled();
+  });
+
+  it("is applied by analyseLines before the lemmas are counted", async () => {
+    const analysed = await analyseLines(lines(), spacy, { nounLemmas: async () => new Map([["Kaffee", "Kaffee"]]) });
+    expect(analysed.flatMap((l) => l.words).find((w) => w.text === "Kaffee?")!.lemma).toBe("Kaffee");
   });
 });

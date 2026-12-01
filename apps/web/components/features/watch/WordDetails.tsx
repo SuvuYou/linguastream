@@ -1,11 +1,12 @@
 "use client";
 
-import type { DictionaryEntry, WordLookup, WordStatus } from "@linguastream/contracts";
+import type { DictionaryEntry, SensePick, SetWordSense, WordLookup, WordStatus } from "@linguastream/contracts";
 import { ChevronLeft, X } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeMorph, flagName, genderName, groupForms } from "@/lib/watch/grammar";
+import { isPicked } from "@/lib/watch/sense";
 import SaveWordButton, { savedPlaces } from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
 import { Rank } from "./WordPopup";
@@ -38,7 +39,13 @@ function Badges({ lookup }: { lookup: WordLookup }) {
   );
 }
 
-function Meanings({ lookup }: { lookup: WordLookup }) {
+interface SenseChoice {
+  pick: SensePick | null;
+  choosing: boolean;
+  onChoose(choice: SetWordSense): void;
+}
+
+function Meanings({ lookup, choice }: { lookup: WordLookup; choice: SenseChoice }) {
   if (lookup.entries.length === 0 && lookup.ai?.gloss)
     return (
       <div className="flex flex-col gap-1 rounded-lg bg-raised px-4 py-3">
@@ -55,11 +62,22 @@ function Meanings({ lookup }: { lookup: WordLookup }) {
     return <p className="text-sm text-text-3">No dictionary entry for this word yet.</p>;
   const several = lookup.entries.length > 1;
   return lookup.entries.map((entry, n) => (
-    <EntrySenses key={n} entry={entry} heading={several} language={lookup.language} />
+    <EntrySenses key={n} entry={entry} heading={several} language={lookup.language} choice={choice} />
   ));
 }
 
-function EntrySenses({ entry, heading, language }: { entry: DictionaryEntry; heading: boolean; language: string }) {
+function EntrySenses({
+  entry,
+  heading,
+  language,
+  choice,
+}: {
+  entry: DictionaryEntry;
+  heading: boolean;
+  language: string;
+  choice: SenseChoice;
+}) {
+  const multiple = choice.pick !== null && choice.pick.source !== "single";
   return (
     <section className="flex flex-col gap-2" aria-label={`${entry.word}, ${entry.pos}`}>
       {heading && (
@@ -68,11 +86,34 @@ function EntrySenses({ entry, heading, language }: { entry: DictionaryEntry; hea
         </h3>
       )}
       <ol className="flex flex-col gap-2">
-        {entry.senses.map((sense, i) => (
-          <li key={i} className="flex flex-col gap-1 rounded-lg bg-raised px-4 py-3">
+        {entry.senses.map((sense, i) => {
+          const here = isPicked(choice.pick, entry.word, entry.pos, i);
+          return (
+          <li
+            key={i}
+            className={`flex flex-col gap-1 rounded-lg px-4 py-3 ${here && multiple ? "bg-[var(--cur-row)] ring-1 ring-[var(--a45)]" : "bg-raised"}`}
+          >
             <span className="flex items-baseline gap-2">
               <span className="font-mono text-xs text-text-3">{i + 1}</span>
               <b className="text-base">{sense.gloss}</b>
+              {here && multiple ? (
+                <span className="ml-auto shrink-0 rounded-xs bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                  In this sentence
+                </span>
+              ) : (
+                choice.pick !== null &&
+                choice.pick.source !== "single" && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={choice.choosing}
+                    onClick={() => choice.onChoose({ entry_word: entry.word, entry_pos: entry.pos, sense_index: i })}
+                    className="ml-auto h-7 shrink-0 px-2 text-xs text-text-3"
+                  >
+                    This one
+                  </Button>
+                )
+              )}
             </span>
             {sense.tags.length > 0 && (
               <span className="text-[13px] text-text-2">{sense.tags.join(", ")}</span>
@@ -84,7 +125,8 @@ function EntrySenses({ entry, heading, language }: { entry: DictionaryEntry; hea
               </span>
             )}
           </li>
-        ))}
+          );
+        })}
       </ol>
     </section>
   );
@@ -117,6 +159,7 @@ export default function WordDetails({
   onStatusChange,
   onSave,
   saving,
+  sense,
   onClose,
 }: {
   lemma: string;
@@ -126,6 +169,7 @@ export default function WordDetails({
   onStatusChange(status: WordStatus): void;
   onSave(): void;
   saving: boolean;
+  sense: SenseChoice;
   onClose(): void;
 }) {
   const places = savedPlaces(lookup);
@@ -177,7 +221,7 @@ export default function WordDetails({
             )}
           </Tabs.List>
           <Tabs.Content value="meanings" className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 focus-visible:outline-none">
-            <Meanings lookup={lookup} />
+            <Meanings lookup={lookup} choice={sense} />
           </Tabs.Content>
           {hasForms && (
             <Tabs.Content value="forms" className="min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none">

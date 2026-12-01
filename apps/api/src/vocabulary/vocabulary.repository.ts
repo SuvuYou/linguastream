@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { SavedWord, SetWordStatus, WordStatus } from "@linguastream/contracts";
+import type { SavedWord, SensePick, SetWordStatus, WordStatus } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
 
 @Injectable()
@@ -66,7 +66,10 @@ export class VocabularyRepository {
         where: { wordId: word.id, lineId: connection.lineId },
         select: { id: true },
       });
-      if (!existing) await tx.connection.create({ data: { wordId: word.id, ...connection } });
+      if (!existing) {
+        const { meaning, ...rest } = connection;
+        await tx.connection.create({ data: { wordId: word.id, ...rest, ...(meaning ? { meaning } : {}) } });
+      }
       const connections = await tx.connection.count({ where: { wordId: word.id } });
       return { language, lemma, status: word.status, connections, already_saved: existing !== null };
     });
@@ -87,5 +90,6 @@ export interface SaveInput {
     translation: string | null;
     pos: string | null;
     grammar: Record<string, string>;
+    meaning?: SensePick | null;
   };
 }

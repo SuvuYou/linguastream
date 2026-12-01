@@ -13,13 +13,16 @@ import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
 import {
   useSaveWord,
+  useSetWordSense,
   useSetWordStatus,
+  useWordSense,
   useWordLookup,
   useWordStatuses,
 } from "@/hooks/useWords";
 import { ApiRequestError } from "@/lib/api/client";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
+import { senseCount } from "@/lib/watch/sense";
 import {
   STATUS_LABELS,
   nextStatus,
@@ -146,6 +149,12 @@ function useWordPopup(
   const lookup = useWordLookup(video.id, target);
   const { mutate: saveStatus } = useSetWordStatus(video.id);
   const saveWord = useSaveWord(video.id);
+  const sense = useWordSense(video.id, target, senseCount(lookup.data) > 1);
+  const setSense = useSetWordSense(video.id, target);
+  const senseState = {
+    pick: sense.data?.pick ?? null,
+    loading: sense.isFetching,
+  };
   const { playing, toggle } = player;
   const [seenPlaying, setSeenPlaying] = useState(playing);
   if (playing !== seenPlaying) {
@@ -217,6 +226,7 @@ function useWordPopup(
           onStatusChange={changeStatus}
           onSave={save}
           saving={saving}
+          sense={{ pick: senseState.pick, choosing: setSense.isPending, onChoose: (choice) => setSense.mutate(choice) }}
           onClose={() => close(true)}
         />
       ) : null,
@@ -240,6 +250,7 @@ function useWordPopup(
               lookup: lookup.data,
               isLoading: lookup.isPending,
               isError: lookup.isError,
+              sense: senseState,
             }
           }
           onStatusChange={changeStatus}

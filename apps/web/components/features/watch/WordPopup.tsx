@@ -1,12 +1,13 @@
 "use client";
 
-import type { WordLookup, WordStatus } from "@linguastream/contracts";
+import type { SensePick, WordLookup, WordStatus } from "@linguastream/contracts";
 import { X } from "lucide-react";
 import { Popover } from "radix-ui";
 import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { contextGloss } from "@/lib/watch/sense";
 import { isWorthLearning } from "@/lib/watch/words";
 import SaveWordButton from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
@@ -17,6 +18,7 @@ export interface WordPopupState {
   lookup: WordLookup | undefined;
   isLoading: boolean;
   isError: boolean;
+  sense: { pick: SensePick | null; loading: boolean };
 }
 
 export function Rank({ rank, status }: { rank: number; status: WordStatus | null }) {
@@ -53,11 +55,23 @@ function Body({ state, language }: { state: WordPopupState; language: string }) 
         <Skeleton className="h-4 w-1/3" />
       </div>
     );
-  if (!lookup.gloss)
+  const inContext = contextGloss(lookup, state.sense.pick);
+  if (!lookup.gloss && !inContext)
     return <p className="text-sm text-text-3">No dictionary entry for this word yet.</p>;
   return (
     <p className="flex flex-wrap items-baseline gap-2 text-base">
-      <span lang={lookup.gloss_language ?? undefined}>{lookup.gloss}</span>
+      <span lang={inContext ? (state.sense.pick?.gloss ? lookup.native_language : "en") : (lookup.gloss_language ?? undefined)}>
+        {inContext ?? lookup.gloss}
+      </span>
+      {inContext ? (
+        <span className="text-xs text-accent-text">in this sentence</span>
+      ) : (
+        state.sense.loading && (
+          <span role="status" className="text-xs text-text-3 motion-safe:animate-pulse">
+            checking this sentence…
+          </span>
+        )
+      )}
       {lookup.ai && lookup.entries.length === 0 && (
         <Pill title="Not in the dictionary; written by AI">AI</Pill>
       )}

@@ -150,3 +150,47 @@ export const saveWordRoute = defineRoute({
   params: lookupWordRoute.params,
   response: SavedWord,
 });
+
+export const SenseSource = z.enum(["ai", "user", "single"]);
+
+export type SenseSource = z.infer<typeof SenseSource>;
+
+export const SensePick = z.object({
+  entry_word: z.string(),
+  entry_pos: z.string(),
+  sense_index: z.number().int().nonnegative(),
+  gloss: z.string().nullable(),
+  source: SenseSource,
+});
+
+export type SensePick = z.infer<typeof SensePick>;
+
+export const WordSense = z.object({
+  pick: SensePick.nullable(),
+  reason: z.enum(["no_entry", "limit", "unavailable"]).nullable(),
+});
+
+export type WordSense = z.infer<typeof WordSense>;
+
+export const getWordSenseRoute = defineRoute({
+  method: "GET",
+  path: "/api/videos/:videoId/lines/:index/words/:i/sense",
+  params: lookupWordRoute.params,
+  response: WordSense,
+});
+
+export const SetWordSense = z.object({
+  entry_word: z.string().min(1).max(WORD_LEMMA_MAX),
+  entry_pos: z.string().min(1).max(40),
+  sense_index: z.number().int().nonnegative().max(500),
+});
+
+export type SetWordSense = z.infer<typeof SetWordSense>;
+
+export const setWordSenseRoute = defineRoute({
+  method: "PUT",
+  path: "/api/videos/:videoId/lines/:index/words/:i/sense",
+  params: lookupWordRoute.params,
+  body: SetWordSense,
+  response: WordSense,
+});

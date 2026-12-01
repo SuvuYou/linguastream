@@ -28,6 +28,7 @@ export interface DueConnection {
   sentence: string;
   translation: string | null;
   pos: string | null;
+  meaning: unknown;
   lineWords: StoredWord[];
 }
 
@@ -88,6 +89,7 @@ export class ReviewRepository {
                 sentence: true,
                 translation: true,
                 pos: true,
+                meaning: true,
                 line: { select: { words: true } },
               },
             },

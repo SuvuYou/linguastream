@@ -1,5 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { ReviewCard, ReviewGrade, ReviewGraded, ReviewQueue } from "@linguastream/contracts";
+import {
+  SensePick as ReviewMeaning,
+  type ReviewCard,
+  type ReviewConnection,
+  type ReviewGrade,
+  type ReviewGraded,
+  type ReviewQueue,
+} from "@linguastream/contracts";
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "../dictionary/word-pack";
 import { vocabularyLemma } from "../processing/index/lemma-counts";
@@ -128,6 +135,7 @@ export class ReviewService {
         sentence: pick.sentence,
         translation: pick.translation,
         pos: pick.pos,
+        meaning: meaningOf(pick.meaning),
         highlight: [
           ...new Set(pick.lineWords.filter((w) => vocabularyLemma(w) === word.lemma).map((w) => w.text)),
         ],
@@ -141,3 +149,11 @@ export class ReviewService {
     };
   }
 }
+
+function meaningOf(value: unknown): ReviewConnection["meaning"] {
+  const parsed = ReviewMeaning.safeParse(value);
+  return parsed.success
+    ? { entry_word: parsed.data.entry_word, entry_pos: parsed.data.entry_pos, sense_index: parsed.data.sense_index }
+    : null;
+}
+

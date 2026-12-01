@@ -4,6 +4,7 @@ import { vocabularyLemma } from "../processing/index/lemma-counts";
 import { VocabularyRepository } from "../vocabulary/vocabulary.repository";
 import type { LookupRequest } from "./word-lookup.service";
 import { WordLookupRepository } from "./word-lookup.repository";
+import { SenseService } from "./sense.service";
 
 export function grammarOf(morph: string | null | undefined): Record<string, string> {
   if (!morph) return {};
@@ -20,6 +21,7 @@ export class WordSaveService {
   constructor(
     @Inject(WordLookupRepository) private readonly lookups: WordLookupRepository,
     @Inject(VocabularyRepository) private readonly vocabulary: VocabularyRepository,
+    @Inject(SenseService) private readonly senses: Pick<SenseService, "pickFor">,
   ) {}
 
   async save({ userId, videoId, index, i }: LookupRequest): Promise<SavedWord | null> {
@@ -27,6 +29,7 @@ export class WordSaveService {
     const word = line?.words.find((w) => w.i === i);
     const lemma = word ? vocabularyLemma(word) : null;
     if (!line || !word || !lemma) return null;
+    const meaning = await this.senses.pickFor(userId, line.language, lemma, line.text);
     return this.vocabulary.save(userId, {
       language: line.language,
       lemma,
@@ -41,6 +44,7 @@ export class WordSaveService {
         translation: line.translation,
         pos: word.pos ?? null,
         grammar: grammarOf(word.morph),
+        meaning,
       },
     });
   }
