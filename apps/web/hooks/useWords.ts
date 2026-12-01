@@ -3,6 +3,7 @@
 import {
   getWordPackRoute,
   lookupWordRoute,
+  saveWordRoute,
   setWordStatusRoute,
   type SetWordStatus,
   type WordLookup,
@@ -74,3 +75,33 @@ export function useSetWordStatus(videoId: string) {
     },
   });
 }
+
+export function useSaveWord(videoId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (target: WordTarget) =>
+      apiRequest(saveWordRoute, {
+        params: { videoId, index: String(target.index), i: String(target.i) },
+      }),
+    onSuccess: (saved, target) => {
+      writeStatus(queryClient, videoId, saved);
+      queryClient.setQueriesData<WordLookup>({ queryKey: lookupKey(videoId) }, (lookup) =>
+        lookup && lookup.lemma === saved.lemma
+          ? {
+              ...lookup,
+              connections: saved.connections,
+              saved_here: lookup.saved_here || lookup.line_index === target.index,
+            }
+          : lookup,
+      );
+      toast.success(
+        saved.already_saved
+          ? `"${saved.lemma}" is already saved from this line`
+          : `Saved "${saved.lemma}"`,
+      );
+    },
+    onError: () => toast.error("Couldn't save the word"),
+  });
+}
+

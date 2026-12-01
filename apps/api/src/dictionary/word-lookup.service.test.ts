@@ -18,6 +18,11 @@ const entry = (word: string, pos: string, glosses: string[]): DictionaryEntry =>
 });
 
 const LINE: LookupLine = {
+  lineId: "line-7",
+  startMs: 7000,
+  endMs: 9000,
+  youtubeVideoId: "yt-1",
+  videoTitle: "Ein Tag",
   language: "de",
   nativeLanguage: "uk",
   text: "Das Essen fängt an, sagt Anna.",
@@ -45,7 +50,10 @@ function setup(line: LookupLine | null = LINE) {
     glossTranslations: vi.fn(async () => new Map([[glossKey({ word: "Essen", pos: "noun", gloss: "food" }), "їжа"]])),
     aiWords: vi.fn(async () => new Map([["anfangen", { pos: "verb", gender: null, gloss: "починати", parts: [] }]])),
   };
-  const vocabulary = { status: vi.fn(async () => "learning" as const) };
+  const vocabulary = {
+    status: vi.fn(async () => "learning" as const),
+    savedInfo: vi.fn(async () => ({ connections: 2, savedHere: true })),
+  };
   const service = new WordLookupService(
     lookups as unknown as WordLookupRepository,
     dictionary as unknown as DictionaryRepository,
@@ -77,7 +85,10 @@ describe("WordLookupService", () => {
       entries: [entry("Essen", "noun", ["food; meal", "dinner"]), entry("essen", "verb", ["to eat"])],
       forms: [{ form: "Essens", pos: "noun", tags: ["genitive", "singular"] }],
       ai: null,
+      connections: 2,
+      saved_here: true,
     });
+    expect(vocabulary.savedInfo).toHaveBeenCalledWith("u1", "de", "Essen", "line-7");
     expect(dictionary.aiWords).not.toHaveBeenCalled();
   });
 

@@ -44,4 +44,81 @@ describe("VocabularyRepository (Postgres)", () => {
     const row = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id } });
     expect([row.status, row.statusSource, row.savedAt !== null]).toEqual(["unknown", "manual", true]);
   });
+
+  describe("save", () => {
+    async function line(userId: string, index: number) {
+      const video = await db.video.upsert({
+        where: { userId_youtubeVideoId: { userId, youtubeVideoId: "yt-1" } },
+        create: { userId, youtubeVideoId: "yt-1", title: "Ein Tag", durationMs: 60_000, language: "de" },
+        update: {},
+      });
+      const track =
+        (await db.track.findFirst({ where: { videoId: video.id } })) ??
+        (await db.track.create({
+          data: {
+            videoId: video.id,
+            youtubeTrackId: "a.de",
+            language: "de",
+            isAutoCaptions: true,
+            rawJson3: new Uint8Array([1]),
+            contentHash: "h",
+            processingVersion: 1,
+            status: "ready",
+          },
+        }));
+      const row = await db.line.create({
+        data: { trackId: track.id, index, startMs: index * 1000, endMs: index * 1000 + 900, text: `Zeile ${index}`, rawText: "x", words: [] },
+      });
+      return {
+        videoId: video.id,
+        lineId: row.id,
+        youtubeVideoId: "yt-1",
+        videoTitle: "Ein Tag",
+        startMs: row.startMs,
+        endMs: row.endMs,
+        sentence: row.text,
+        translation: null,
+        pos: "NOUN",
+        grammar: { Case: "Nom" },
+      };
+    }
+
+    it("creates the word, its card and a connection, and only one connection per line", async () => {
+      const a = await user();
+      const first = await line(a.id, 0);
+      expect(await repo.save(a.id, { language: "de", lemma: "Hund", connection: first })).toEqual({
+        language: "de",
+        lemma: "Hund",
+        status: "learning",
+        connections: 1,
+        already_saved: false,
+      });
+      expect(await repo.save(a.id, { language: "de", lemma: "Hund", connection: first })).toMatchObject({
+        connections: 1,
+        already_saved: true,
+      });
+      const second = await line(a.id, 1);
+      expect(await repo.save(a.id, { language: "de", lemma: "Hund", connection: second })).toMatchObject({
+        connections: 2,
+        already_saved: false,
+      });
+      const word = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id }, include: { card: true, connections: true } });
+      expect([word.statusSource, word.savedAt !== null, word.card !== null]).toEqual(["save", true, true]);
+      expect(word.connections[0]).toMatchObject({ sentence: "Zeile 0", grammar: { Case: "Nom" }, youtubeVideoId: "yt-1" });
+      expect(await db.card.count()).toBe(1);
+      expect(await repo.savedInfo(a.id, "de", "Hund", second.lineId)).toEqual({ connections: 2, savedHere: true });
+      expect(await repo.savedInfo(a.id, "de", "Katze", second.lineId)).toEqual({ connections: 0, savedHere: false });
+    });
+
+    it("moves unknown and ignored words to learning but keeps a known word known", async () => {
+      const a = await user();
+      const conn = await line(a.id, 0);
+      await repo.setStatus(a.id, { language: "de", lemma: "Hund", status: "ignored" });
+      await repo.setStatus(a.id, { language: "de", lemma: "Katze", status: "known" });
+      expect((await repo.save(a.id, { language: "de", lemma: "Hund", connection: conn })).status).toBe("learning");
+      expect((await repo.save(a.id, { language: "de", lemma: "Katze", connection: conn })).status).toBe("known");
+      const katze = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id, lemma: "Katze" } });
+      expect(katze.statusSource).toBe("manual");
+    });
+  });
 });

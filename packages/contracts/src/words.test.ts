@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { SetWordStatus, WordLookup, WordPack, getWordPackRoute, lookupWordRoute, setWordStatusRoute } from "./words.js";
+import {
+  SavedWord,
+  SetWordStatus,
+  WordLookup,
+  WordPack,
+  getWordPackRoute,
+  lookupWordRoute,
+  saveWordRoute,
+  setWordStatusRoute,
+} from "./words.js";
 
 const word = {
   lemma: "Hund",
@@ -67,6 +76,8 @@ describe("word lookup contract", () => {
       { form: "Hundes", pos: "noun", tags: ["genitive", "singular"] },
     ],
     ai: null,
+    connections: 2,
+    saved_here: false,
   };
 
   it("is GET by video, line index and word position", () => {
@@ -94,5 +105,14 @@ describe("word lookup contract", () => {
     });
     expect(SetWordStatus.safeParse({ language: "de", lemma: "", status: "known" }).success).toBe(false);
     expect(SetWordStatus.safeParse({ language: "de", lemma: "Hund", status: "mastered" }).success).toBe(false);
+  });
+});
+
+describe("save word contract", () => {
+  it("is POST on the word's position and answers the saved word", () => {
+    expect([saveWordRoute.method, saveWordRoute.path]).toEqual(["POST", "/api/videos/:videoId/lines/:index/words/:i/save"]);
+    const saved = { language: "de", lemma: "Hund", status: "learning", connections: 1, already_saved: false };
+    expect(SavedWord.parse(saved)).toEqual(saved);
+    expect(SavedWord.safeParse({ ...saved, connections: 0 }).success).toBe(false);
   });
 });

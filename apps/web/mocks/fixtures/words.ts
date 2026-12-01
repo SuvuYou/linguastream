@@ -4,6 +4,7 @@ import type {
   WordForm,
   Line,
   PackWord,
+  SavedWord,
   WordLookup,
   WordPack,
   WordStatus,
@@ -192,9 +193,24 @@ const INITIAL_STATUSES: Record<string, WordStatus> = {
 };
 
 let statuses = new Map<string, WordStatus>(Object.entries(INITIAL_STATUSES));
+let saved = new Map<string, Set<string>>();
 
 export function resetMockWordStatuses() {
   statuses = new Map(Object.entries(INITIAL_STATUSES));
+  saved = new Map();
+}
+
+export function mockSaveWord(videoId: string, line: Line, i: number): SavedWord | undefined {
+  const lemma = line.words.find((w) => w.i === i)?.lemma;
+  if (!lemma) return undefined;
+  const places = saved.get(lemma) ?? new Set<string>();
+  const place = `${videoId}:${line.index}`;
+  const already = places.has(place);
+  places.add(place);
+  saved.set(lemma, places);
+  const status = mockWordStatus(lemma);
+  if (status === "unknown" || status === "ignored") statuses.set(lemma, "learning");
+  return { language: "de", lemma, status: mockWordStatus(lemma), connections: places.size, already_saved: already };
 }
 
 export function setMockWordStatus(lemma: string, status: WordStatus) {
@@ -270,6 +286,8 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
       entries: [],
       forms: [],
       ai: null,
+      connections: 0,
+      saved_here: false,
     };
   const packed = glossOf(word.lemma);
   return {
@@ -282,5 +300,7 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
     entries: DICTIONARY[word.lemma]?.entries ?? [],
     forms: (FORMS_OF[word.lemma] ?? []).map((f) => ({ ...f, pos: DICTIONARY[word.lemma!]!.entries[0]!.pos })),
     ai: AI_WORDS[word.lemma] ?? null,
+    connections: saved.get(word.lemma)?.size ?? 0,
+    saved_here: saved.get(word.lemma)?.has(`${videoId}:${line.index}`) ?? false,
   };
 }

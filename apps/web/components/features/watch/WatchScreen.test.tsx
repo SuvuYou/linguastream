@@ -21,6 +21,7 @@ import type {
 } from "@/lib/watch/video-player";
 import { MOCK_VIDEO_IDS, mockVideos } from "@/mocks/fixtures/watch";
 import {
+  mockSaveWord,
   mockWordLookup,
   mockWordPack,
   resetMockWordStatuses,
@@ -50,6 +51,11 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
     api.statusChanges.push(change);
     setMockWordStatus(change.lemma, change.status);
     return json(change);
+  }
+  const save = /^\/api\/videos\/([^/]+)\/lines\/(\d+)\/words\/(\d+)\/save$/.exec(url.pathname);
+  if (save && init?.method === "POST") {
+    const line = mockVideos[save[1]!]!.lines.find((l) => l.index === Number(save[2]))!;
+    return json(mockSaveWord(save[1]!, line, Number(save[3])));
   }
   const pack = /^\/api\/videos\/([^/]+)\/words$/.exec(url.pathname);
   if (pack) {
@@ -791,7 +797,7 @@ describe("WatchScreen", () => {
       expect(popup.getByText("noun")).toBeInTheDocument();
       expect(popup.getByTitle("Worth learning: common, not known yet")).toHaveTextContent("#2810");
       expect(popup.getByRole("button", { name: "Unknown" })).toHaveAttribute("aria-pressed", "true");
-      expect(popup.getByRole("button", { name: /Save word/ })).toBeDisabled();
+      expect(popup.getByRole("button", { name: "Save word" })).toBeEnabled();
       expect(await word("Hafen")).toHaveAttribute("aria-expanded", "true");
 
       await user.click(popup.getByRole("button", { name: "Known" }));
@@ -872,6 +878,23 @@ describe("WatchScreen", () => {
       await user.click(next.getByRole("button", { name: "Transcript" }));
       expect(await screen.findByRole("complementary", { name: "Transcript" })).toBeInTheDocument();
       expect(fake.player.play).toHaveBeenCalledTimes(2);
+    });
+
+    it("saves a word from the popup once per line and shows it in the details", async () => {
+      await renderLine();
+      const user = userEvent.setup();
+      await user.click(await word("Hafen"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: Hafen" }));
+      await user.click(await popup.findByRole("button", { name: "Save word" }));
+      expect(await screen.findByText('Saved "Hafen"')).toBeInTheDocument();
+      expect(await popup.findByRole("button", { name: "Saved from this line" })).toBeDisabled();
+      expect(popup.getByRole("button", { name: "Learning" })).toHaveAttribute("aria-pressed", "true");
+      expect((await word("Hafen")).className).toContain("bg-primary");
+
+      await user.click(popup.getByRole("button", { name: "Details" }));
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      expect(details.getByText("Saved from 1 place")).toBeInTheDocument();
+      expect(details.getByRole("button", { name: "Saved from this line" })).toBeDisabled();
     });
   });
 });

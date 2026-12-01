@@ -12,7 +12,18 @@ import { VideosModule } from "./videos/videos.module";
 import { VocabularyModule } from "./vocabulary/vocabulary.module";
 
 @Module({
-  imports: [AuthModule, HttpModule, UsersModule, DefinitionModule, ExtensionModule, CapturesModule, ProcessingModule, VideosModule, VocabularyModule, UsageModule],
+  imports: [
+    AuthModule,
+    HttpModule,
+    UsersModule,
+    DefinitionModule,
+    ExtensionModule,
+    CapturesModule,
+    ProcessingModule,
+    VideosModule,
+    VocabularyModule,
+    UsageModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}

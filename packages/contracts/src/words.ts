@@ -100,6 +100,8 @@ export const WordLookup = z.object({
   entries: z.array(DictionaryEntry),
   forms: z.array(WordForm),
   ai: AiWordEntry.nullable(),
+  connections: z.number().int().nonnegative(),
+  saved_here: z.boolean(),
 });
 
 export type WordLookup = z.infer<typeof WordLookup>;
@@ -130,4 +132,21 @@ export const setWordStatusRoute = defineRoute({
   path: "/api/vocabulary/status",
   body: SetWordStatus,
   response: SetWordStatus,
+});
+
+export const SavedWord = z.object({
+  language: z.string(),
+  lemma: z.string(),
+  status: WordStatus,
+  connections: z.number().int().positive(),
+  already_saved: z.boolean(),
+});
+
+export type SavedWord = z.infer<typeof SavedWord>;
+
+export const saveWordRoute = defineRoute({
+  method: "POST",
+  path: "/api/videos/:videoId/lines/:index/words/:i/save",
+  params: lookupWordRoute.params,
+  response: SavedWord,
 });

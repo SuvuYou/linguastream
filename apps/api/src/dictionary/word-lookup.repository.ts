@@ -3,6 +3,11 @@ import { db } from "@linguastream/db";
 import type { StoredWord } from "../processing/analyse/analyse";
 
 export interface LookupLine {
+  lineId: string;
+  startMs: number;
+  endMs: number;
+  youtubeVideoId: string;
+  videoTitle: string;
   language: string;
   nativeLanguage: string;
   text: string;
@@ -18,10 +23,13 @@ export class WordLookupRepository {
       orderBy: { createdAt: "desc" },
       select: {
         language: true,
-        video: { select: { user: { select: { nativeLanguage: true } } } },
+        video: { select: { youtubeVideoId: true, title: true, user: { select: { nativeLanguage: true } } } },
         lines: {
           where: { index },
           select: {
+            id: true,
+            startMs: true,
+            endMs: true,
             text: true,
             words: true,
             translations: {
@@ -36,6 +44,11 @@ export class WordLookupRepository {
     if (!track || !line) return null;
     const nativeLanguage = track.video.user.nativeLanguage;
     return {
+      lineId: line.id,
+      startMs: line.startMs,
+      endMs: line.endMs,
+      youtubeVideoId: track.video.youtubeVideoId,
+      videoTitle: track.video.title,
       language: track.language,
       nativeLanguage,
       text: line.text,

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { isWorthLearning } from "@/lib/watch/words";
+import SaveWordButton from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
 
 export interface WordPopupState {
@@ -76,6 +77,8 @@ export default function WordPopup({
   state,
   onStatusChange,
   onDetails,
+  onSave,
+  saving,
   onClose,
 }: {
   anchorRef: RefObject<HTMLElement | null>;
@@ -84,6 +87,8 @@ export default function WordPopup({
   state: WordPopupState | null;
   onStatusChange(status: WordStatus): void;
   onDetails(): void;
+  onSave(): void;
+  saving: boolean;
   onClose(): void;
 }) {
   const lookup = state?.lookup;
@@ -128,9 +133,7 @@ export default function WordPopup({
             <Body state={state} language={language} />
             <StatusPicker value={state.status} onChange={onStatusChange} />
             <div className="flex gap-2">
-              <Button disabled title="Saving words comes next" className="flex-1">
-                Save word · coming soon
-              </Button>
+              <SaveWordButton lookup={lookup} saving={saving} onSave={onSave} className="flex-1" />
               <Button
                 variant="ghost"
                 disabled={!lookup}

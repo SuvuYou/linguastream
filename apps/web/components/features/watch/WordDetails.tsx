@@ -6,6 +6,7 @@ import { Tabs } from "radix-ui";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeMorph, flagName, genderName, groupForms } from "@/lib/watch/grammar";
+import SaveWordButton, { savedPlaces } from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
 import { Rank } from "./WordPopup";
 
@@ -114,6 +115,8 @@ export default function WordDetails({
   lookup,
   isError,
   onStatusChange,
+  onSave,
+  saving,
   onClose,
 }: {
   lemma: string;
@@ -121,8 +124,11 @@ export default function WordDetails({
   lookup: WordLookup | undefined;
   isError: boolean;
   onStatusChange(status: WordStatus): void;
+  onSave(): void;
+  saving: boolean;
   onClose(): void;
 }) {
+  const places = savedPlaces(lookup);
   const hasForms = !!lookup && groupForms(lookup.forms).length > 0;
   return (
     <aside
@@ -180,10 +186,9 @@ export default function WordDetails({
           )}
         </Tabs.Root>
       )}
-      <div className="flex gap-2 border-t border-border px-4 py-3 text-sm">
-        <Button size="lg" disabled title="Saving words comes next" className="flex-1">
-          Save word · coming soon
-        </Button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3 text-sm">
+        <SaveWordButton lookup={lookup} saving={saving} onSave={onSave} size="lg" className="flex-[1_1_200px]" />
+        {places && <span className="text-[13px] text-text-3">{places}</span>}
       </div>
     </aside>
   );

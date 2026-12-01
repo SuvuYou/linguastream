@@ -58,6 +58,11 @@ describe("WordLookupRepository (Postgres)", () => {
     });
 
     expect(await repo.line(user.id, video.id, 0)).toEqual({
+      lineId: line.id,
+      startMs: 0,
+      endMs: 900,
+      youtubeVideoId: video.youtubeVideoId,
+      videoTitle: "Ein Tag",
       language: "de",
       nativeLanguage: "uk",
       text: "Der Hund.",

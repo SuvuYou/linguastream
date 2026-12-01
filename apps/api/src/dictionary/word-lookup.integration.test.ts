@@ -1,9 +1,10 @@
 import type { INestApplication } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
-import { WordLookup } from "@linguastream/contracts";
+import { SavedWord, WordLookup } from "@linguastream/contracts";
 import request from "supertest";
-import { createTestApp } from "../test/auth-fakes";
+import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
 import { WordLookupService } from "./word-lookup.service";
+import { WordSaveService } from "./word-save.service";
 
 const VIDEO_ID = "0190f3c2-7d1a-7c00-8a00-000000000001";
 
@@ -22,15 +23,28 @@ const RESULT: WordLookup = {
   entries: [],
   forms: [{ form: "Hunde", pos: "noun", tags: ["nominative", "plural"] }],
   ai: null,
+  connections: 0,
+  saved_here: false,
 };
 
 describe("word lookup API", () => {
   let app: INestApplication;
   let lookups: { lookup: ReturnType<typeof vi.fn> };
+  let saves: { save: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     lookups = { lookup: vi.fn(async ({ userId, i }: { userId: string; i: number }) => (userId === "user-1" && i === 1 ? RESULT : null)) };
-    app = await createTestApp({ providers: [{ token: WordLookupService, value: lookups }] });
+    saves = {
+      save: vi.fn(async ({ i }: { i: number }) =>
+        i === 1 ? { language: "de", lemma: "Hund", status: "learning", connections: 1, already_saved: false } : null,
+      ),
+    };
+    app = await createTestApp({
+      providers: [
+        { token: WordLookupService, value: lookups },
+        { token: WordSaveService, value: saves },
+      ],
+    });
   });
 
   afterEach(async () => {
@@ -62,5 +76,25 @@ describe("word lookup API", () => {
     await get(`/api/videos/${VIDEO_ID}/lines/-1/words/1`).expect(400);
     await get(`/api/videos/nope/lines/4/words/1`).expect(400);
     await request(app.getHttpServer()).get(`/api/videos/${VIDEO_ID}/lines/4/words/1`).expect(401);
+  });
+
+  describe("POST save", () => {
+    const post = (path: string, origin = TEST_WEB_ORIGIN) =>
+      request(app.getHttpServer())
+        .post(path)
+        .set("Cookie", "session=valid-session-cookie")
+        .set("Origin", origin);
+
+    it("saves the word at that position", async () => {
+      const res = await post(`/api/videos/${VIDEO_ID}/lines/4/words/1/save`).expect(200);
+      expect(SavedWord.parse(res.body)).toMatchObject({ lemma: "Hund", connections: 1 });
+      expect(saves.save).toHaveBeenCalledWith({ userId: "user-1", videoId: VIDEO_ID, index: 4, i: 1 });
+    });
+
+    it("answers 404 for a word without a lemma, 403 from another origin and 401 without a session", async () => {
+      await post(`/api/videos/${VIDEO_ID}/lines/4/words/2/save`).expect(404);
+      await post(`/api/videos/${VIDEO_ID}/lines/4/words/1/save`, "https://evil.example").expect(403);
+      await request(app.getHttpServer()).post(`/api/videos/${VIDEO_ID}/lines/4/words/1/save`).expect(401);
+    });
   });
 });

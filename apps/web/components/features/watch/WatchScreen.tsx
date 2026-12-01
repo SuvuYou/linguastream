@@ -12,6 +12,7 @@ import { useVideo } from "@/hooks/useVideo";
 import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
 import {
+  useSaveWord,
   useSetWordStatus,
   useWordLookup,
   useWordStatuses,
@@ -144,6 +145,7 @@ function useWordPopup(
   const anchorRef = useRef<HTMLElement | null>(null);
   const lookup = useWordLookup(video.id, target);
   const { mutate: saveStatus } = useSetWordStatus(video.id);
+  const saveWord = useSaveWord(video.id);
   const { playing, toggle } = player;
   const [seenPlaying, setSeenPlaying] = useState(playing);
   if (playing !== seenPlaying) {
@@ -200,6 +202,8 @@ function useWordPopup(
 
   const lemma = lookup.data?.lemma ?? target?.lemma ?? "";
   const changeStatus = (next: WordStatus) => target && setStatus(target.lemma, next);
+  const save = () => target && saveWord.mutate(target);
+  const saving = saveWord.isPending;
 
   return {
     details:
@@ -211,6 +215,8 @@ function useWordPopup(
           lookup={lookup.data}
           isError={lookup.isError}
           onStatusChange={changeStatus}
+          onSave={save}
+          saving={saving}
           onClose={() => close(true)}
         />
       ) : null,
@@ -238,6 +244,8 @@ function useWordPopup(
           }
           onStatusChange={changeStatus}
           onDetails={() => setDetailsOpen(true)}
+          onSave={save}
+          saving={saving}
           onClose={() => close(true)}
         />
         <span role="status" aria-live="polite" className="sr-only">

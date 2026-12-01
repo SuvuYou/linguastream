@@ -12,7 +12,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage",
-    "test:integration": "turbo run test:integration",
+    "test:integration": "turbo run test:integration --concurrency=1",
     "db:migrate": "pnpm --filter @linguastream/db db:migrate",
     "db:studio": "pnpm --filter @linguastream/db db:studio",
     "db:import-dictionary": "pnpm --filter @linguastream/db db:import-dictionary"

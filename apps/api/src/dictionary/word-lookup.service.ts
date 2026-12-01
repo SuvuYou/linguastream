@@ -57,14 +57,17 @@ export class WordLookupService {
         entries: [],
         forms: [],
         ai: null,
+        connections: 0,
+        saved_here: false,
       };
     }
 
-    const [found, forms, status, ranks] = await Promise.all([
+    const [found, forms, status, ranks, saved] = await Promise.all([
       this.dictionary.fullEntries(language, lemma),
       this.dictionary.forms(language, lemma),
       this.vocabulary.status(userId, language, lemma),
       this.dictionary.ranks(language, [lemma]),
+      this.vocabulary.savedInfo(userId, language, lemma, line.lineId),
     ]);
     const entries = [...found.filter((e) => e.word === lemma), ...found.filter((e) => e.word !== lemma)];
     const entry = pickEntry(lemma, entries.map(summaryOf));
@@ -97,6 +100,8 @@ export class WordLookupService {
       entries,
       forms,
       ai,
+      connections: saved.connections,
+      saved_here: saved.savedHere,
     };
   }
 }
