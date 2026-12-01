@@ -23,7 +23,7 @@ describe("TopNav", () => {
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Library", "/dashboard/personal"],
       ["Decks", "/dashboard/decks"],
-      ["Study", "/dashboard/study"],
+      ["Review", "/dashboard/study"],
     ]);
     expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
   });
@@ -32,7 +32,7 @@ describe("TopNav", () => {
     ["/dashboard/personal", "Library"],
     ["/dashboard/decks", "Decks"],
     ["/dashboard/decks/0190f3c2-7d1a-7c00-8a00-000000000001", "Decks"],
-    ["/dashboard/study", "Study"],
+    ["/dashboard/study", "Review"],
   ])("marks the current page on %s", (pathname, label) => {
     nav.pathname = pathname;
     render(<TopNav />);

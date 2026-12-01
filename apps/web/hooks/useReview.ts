@@ -1,0 +1,40 @@
+"use client";
+
+import {
+  getReviewQueueRoute,
+  gradeReviewRoute,
+  undoReviewRoute,
+  type ReviewRating,
+} from "@linguastream/contracts";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { apiRequest } from "@/lib/api/client";
+
+export const reviewQueueKey = ["review-queue"];
+
+export function useReviewQueue() {
+  return useQuery({
+    queryKey: reviewQueueKey,
+    queryFn: () => apiRequest(getReviewQueueRoute, { query: { limit: 20 } }),
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+  });
+}
+
+export function useGradeCard() {
+  return useMutation({
+    mutationFn: ({ cardId, rating, durationMs }: { cardId: string; rating: ReviewRating; durationMs: number }) =>
+      apiRequest(gradeReviewRoute, {
+        params: { cardId },
+        body: { rating, duration_ms: durationMs },
+      }),
+    onError: () => toast.error("Couldn't save that answer. It will come back next session."),
+  });
+}
+
+export function useUndoGrade() {
+  return useMutation({
+    mutationFn: (cardId: string) => apiRequest(undoReviewRoute, { params: { cardId } }),
+    onError: () => toast.error("Couldn't undo the last answer"),
+  });
+}

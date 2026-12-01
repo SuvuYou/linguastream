@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ReviewCard, ReviewGrade, gradeReviewRoute, getReviewQueueRoute } from "./review.js";
+import { ReviewCard, ReviewGrade, gradeReviewRoute, getReviewQueueRoute, undoReviewRoute } from "./review.js";
 
 const ID = "0190f3c2-7d1a-7c00-8a00-000000000001";
 const AT = "2026-12-01T10:00:00.000Z";
@@ -17,6 +17,11 @@ describe("review contracts", () => {
     expect(ReviewGrade.parse({ rating: 3, duration_ms: 4200 })).toEqual({ rating: 3, duration_ms: 4200 });
     expect(ReviewGrade.safeParse({ rating: 5 }).success).toBe(false);
     expect(ReviewGrade.safeParse({ rating: 0 }).success).toBe(false);
+  });
+
+  it("undoes the last grade of a card with POST", () => {
+    expect([undoReviewRoute.method, undoReviewRoute.path]).toEqual(["POST", "/api/review/cards/:cardId/undo"]);
+    expect(undoReviewRoute.params!.safeParse({ cardId: "nope" }).success).toBe(false);
   });
 
   it("accepts a card without connections", () => {

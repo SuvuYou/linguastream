@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { ReviewRating, WordStatus } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
+import type { StoredWord } from "../processing/analyse/analyse";
 import type { Schedule } from "./scheduler";
 
 export const CONNECTIONS_PER_CARD = 50;
@@ -27,6 +28,7 @@ export interface DueConnection {
   sentence: string;
   translation: string | null;
   pos: string | null;
+  lineWords: StoredWord[];
 }
 
 export interface DueCard extends Schedule {
@@ -86,6 +88,7 @@ export class ReviewRepository {
                 sentence: true,
                 translation: true,
                 pos: true,
+                line: { select: { words: true } },
               },
             },
           },
@@ -103,7 +106,10 @@ export class ReviewRepository {
         note: word.note,
         nativeLanguage: word.user.nativeLanguage,
         connectionCount: word._count.connections,
-        connections: word.connections,
+        connections: word.connections.map(({ line, ...connection }) => ({
+          ...connection,
+          lineWords: (line?.words as unknown as StoredWord[] | null) ?? [],
+        })),
       },
     }));
   }
@@ -132,6 +138,34 @@ export class ReviewRepository {
           },
         },
       }),
+    ]);
+  }
+
+  async lastLog(userId: string, cardId: string): Promise<{ id: string; before: Schedule } | null> {
+    const log = await db.reviewLog.findFirst({
+      where: { cardId, card: { word: { userId } } },
+      orderBy: [{ reviewedAt: "desc" }, { id: "desc" }],
+      select: { id: true, stateBefore: true },
+    });
+    if (!log) return null;
+    const before = log.stateBefore as unknown as Omit<Schedule, "due" | "lastReview"> & {
+      due: string;
+      lastReview: string | null;
+    };
+    return {
+      id: log.id,
+      before: {
+        ...before,
+        due: new Date(before.due),
+        lastReview: before.lastReview ? new Date(before.lastReview) : null,
+      },
+    };
+  }
+
+  async undo(cardId: string, logId: string, before: Schedule): Promise<void> {
+    await db.$transaction([
+      db.card.update({ where: { id: cardId }, data: before }),
+      db.reviewLog.delete({ where: { id: logId } }),
     ]);
   }
 }

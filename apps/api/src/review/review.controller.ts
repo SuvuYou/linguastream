@@ -2,6 +2,7 @@ import { Controller, Get, HttpCode, Inject, NotFoundException, Post } from "@nes
 import {
   getReviewQueueRoute,
   gradeReviewRoute,
+  undoReviewRoute,
   type ApiError,
   type RequestBody,
   type RequestParams,
@@ -36,5 +37,16 @@ export class ReviewController {
     const graded = await this.reviews.grade(user.id, params.cardId, body);
     if (!graded) throw new NotFoundException({ error: "Card not found" } satisfies ApiError);
     return graded;
+  }
+
+  @Post("cards/:cardId/undo")
+  @HttpCode(200)
+  async undo(
+    @CurrentUser() user: AuthUser,
+    @ValidParams(undoReviewRoute) params: RequestParams<typeof undoReviewRoute>,
+  ): Promise<ReviewGraded> {
+    const undone = await this.reviews.undo(user.id, params.cardId);
+    if (!undone) throw new NotFoundException({ error: "Nothing to undo" } satisfies ApiError);
+    return undone;
   }
 }

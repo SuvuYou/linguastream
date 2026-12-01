@@ -20,6 +20,7 @@ export const ReviewConnection = z.object({
   sentence: z.string(),
   translation: z.string().nullable(),
   pos: z.string().nullable(),
+  highlight: z.array(z.string()),
 });
 
 export type ReviewConnection = z.infer<typeof ReviewConnection>;
@@ -99,5 +100,12 @@ export const gradeReviewRoute = defineRoute({
   path: "/api/review/cards/:cardId/grade",
   params: z.object({ cardId: z.uuid() }),
   body: ReviewGrade,
+  response: ReviewGraded,
+});
+
+export const undoReviewRoute = defineRoute({
+  method: "POST",
+  path: "/api/review/cards/:cardId/undo",
+  params: z.object({ cardId: z.uuid() }),
   response: ReviewGraded,
 });

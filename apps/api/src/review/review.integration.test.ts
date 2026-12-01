@@ -9,13 +9,16 @@ const AT = "2026-12-01T10:00:00.000Z";
 
 describe("review API", () => {
   let app: INestApplication;
-  let reviews: { queue: ReturnType<typeof vi.fn>; grade: ReturnType<typeof vi.fn> };
+  let reviews: { queue: ReturnType<typeof vi.fn>; grade: ReturnType<typeof vi.fn>; undo: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     reviews = {
       queue: vi.fn(async () => ({ cards: [], due_count: 0 })),
       grade: vi.fn(async (_u: string, cardId: string) =>
         cardId === CARD ? { card_id: CARD, state: "learning", due: AT, scheduled_days: 0, due_count: 3 } : null,
+      ),
+      undo: vi.fn(async (_u: string, cardId: string) =>
+        cardId === CARD ? { card_id: CARD, state: "new", due: AT, scheduled_days: 0, due_count: 4 } : null,
       ),
     };
     app = await createTestApp({ providers: [{ token: ReviewService, value: reviews }] });
@@ -54,5 +57,11 @@ describe("review API", () => {
       .set("Origin", "https://evil.example")
       .send({ rating: 3 })
       .expect(403);
+  });
+
+  it("undoes the last grade, or answers 404 when there is none", async () => {
+    const res = await auth(request(app.getHttpServer()).post(`/api/review/cards/${CARD}/undo`)).expect(200);
+    expect(ReviewGraded.parse(res.body)).toMatchObject({ state: "new", due_count: 4 });
+    await auth(request(app.getHttpServer()).post("/api/review/cards/0190f3c2-7d1a-7c00-8a00-00000000ffff/undo")).expect(404);
   });
 });

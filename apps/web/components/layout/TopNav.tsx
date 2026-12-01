@@ -8,7 +8,7 @@ import AccountMenu from "./AccountMenu";
 export const NAV_LINKS = [
   { href: "/dashboard/personal", label: "Library" },
   { href: "/dashboard/decks", label: "Decks" },
-  { href: "/dashboard/study", label: "Study" },
+  { href: "/dashboard/study", label: "Review" },
 ] as const;
 
 function isCurrent(pathname: string, href: string) {

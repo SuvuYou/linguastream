@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import type { ReviewCard, ReviewGrade, ReviewGraded, ReviewQueue } from "@linguastream/contracts";
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "../dictionary/word-pack";
+import { vocabularyLemma } from "../processing/index/lemma-counts";
 import { ReviewRepository, type DueCard } from "./review.repository";
 import { ReviewScheduler } from "./scheduler";
 
@@ -50,6 +51,19 @@ export class ReviewService {
       due: after.due.toISOString(),
       scheduled_days: after.scheduledDays,
       due_count: await this.reviews.dueCount(userId, now),
+    };
+  }
+
+  async undo(userId: string, cardId: string): Promise<ReviewGraded | null> {
+    const last = await this.reviews.lastLog(userId, cardId);
+    if (!last) return null;
+    await this.reviews.undo(cardId, last.id, last.before);
+    return {
+      card_id: cardId,
+      state: last.before.state,
+      due: last.before.due.toISOString(),
+      scheduled_days: last.before.scheduledDays,
+      due_count: await this.reviews.dueCount(userId, this.clock()),
     };
   }
 
@@ -114,6 +128,9 @@ export class ReviewService {
         sentence: pick.sentence,
         translation: pick.translation,
         pos: pick.pos,
+        highlight: [
+          ...new Set(pick.lineWords.filter((w) => vocabularyLemma(w) === word.lemma).map((w) => w.text)),
+        ],
       },
       connections: word.connectionCount,
       gloss: packed.gloss,

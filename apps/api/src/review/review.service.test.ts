@@ -30,6 +30,11 @@ const connection = (n: number) => ({
   sentence: `Der Hund ${n}.`,
   translation: null,
   pos: "NOUN",
+  lineWords: [
+    { i: 0, text: "Der", start_ms: 0, lemma: "der", pos: "DET" },
+    { i: 1, text: "Hund", start_ms: 100, lemma: "Hund", pos: "NOUN" },
+    { i: 2, text: `${n}.`, start_ms: 200, lemma: `${n}`, pos: "NUM" },
+  ],
 });
 
 const card = (lemma: string, connections = [connection(1), connection(2)]): DueCard => ({
@@ -63,6 +68,10 @@ function setup(due: DueCard[] = [card("Hund")]) {
     dueCount: vi.fn(async () => 7),
     cardForUser: vi.fn(async (_u: string, id: string) => (id === ID(1) ? schedule : null)),
     grade: vi.fn(async () => {}),
+    lastLog: vi.fn(async (_u: string, cardId: string) =>
+      cardId === ID(1) ? { id: "log-1", before: { ...schedule, state: "review" as const, scheduledDays: 4 } } : null,
+    ),
+    undo: vi.fn(async () => {}),
   };
   const dictionary = {
     fullEntries: vi.fn(async (_l: string, lemma: string) => (lemma === "Hund" ? [hund] : [])),
@@ -89,7 +98,7 @@ describe("ReviewService", () => {
       card_id: ID(1),
       state: "new",
       word: { lemma: "Hund", status: "learning", note: "my note" },
-      front: { id: ID(2), sentence: "Der Hund 2.", start_ms: 2000 },
+      front: { id: ID(2), sentence: "Der Hund 2.", start_ms: 2000, highlight: ["Hund"] },
       connections: 2,
       gloss: "собака",
       gloss_language: "uk",
@@ -118,5 +127,18 @@ describe("ReviewService", () => {
       expect.objectContaining({ cardId: ID(1), before: schedule, rating: 3, durationMs: 4000, reviewedAt: NOW }),
     );
     expect(await service.grade("u1", ID(3), { rating: 3 })).toBeNull();
+  });
+
+  it("undoes the last grade by restoring the logged state", async () => {
+    const { service, reviews } = setup();
+    expect(await service.undo("u1", ID(1))).toEqual({
+      card_id: ID(1),
+      state: "review",
+      due: NOW.toISOString(),
+      scheduled_days: 4,
+      due_count: 7,
+    });
+    expect(reviews.undo).toHaveBeenCalledWith(ID(1), "log-1", expect.objectContaining({ state: "review" }));
+    expect(await service.undo("u1", ID(3))).toBeNull();
   });
 });

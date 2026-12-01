@@ -43,6 +43,7 @@ export const MOCK_REVIEW_CARDS: ReviewCard[] = [
       sentence: "Wir fangen am Hafen an, weil es da morgens noch ruhig ist.",
       translation: "We start at the harbour, because it's still quiet there in the morning.",
       pos: "NOUN",
+      highlight: ["Hafen"],
     },
     connections: 2,
     gloss: "harbour, port",
@@ -73,6 +74,7 @@ export const MOCK_REVIEW_CARDS: ReviewCard[] = [
       sentence: "Wir fangen am Hafen an, weil es da morgens noch ruhig ist.",
       translation: "We start at the harbour, because it's still quiet there in the morning.",
       pos: "VERB",
+      highlight: ["fangen", "an"],
     },
     connections: 1,
     gloss: "to begin, to start",
@@ -98,9 +100,19 @@ export const MOCK_REVIEW_CARDS: ReviewCard[] = [
 ];
 
 let queue = [...MOCK_REVIEW_CARDS];
+let graded: ReviewCard[] = [];
 
 export function resetMockReview() {
   queue = [...MOCK_REVIEW_CARDS];
+  graded = [];
+}
+
+export function mockUndo(cardId: string): ReviewGraded | undefined {
+  const card = graded.findLast((c) => c.card_id === cardId);
+  if (!card) return undefined;
+  graded = graded.filter((c) => c !== card);
+  if (!queue.includes(card)) queue = [card, ...queue];
+  return { card_id: cardId, state: card.state, due: card.due, scheduled_days: 0, due_count: queue.length };
 }
 
 export function mockReviewQueue(limit: number) {
@@ -111,6 +123,7 @@ export function mockGrade(cardId: string, rating: ReviewRating): ReviewGraded | 
   const card = queue.find((c) => c.card_id === cardId);
   if (!card) return undefined;
   const key = (["again", "hard", "good", "easy"] as const)[rating - 1];
+  graded.push(card);
   if (rating > 1) queue = queue.filter((c) => c.card_id !== cardId);
   return {
     card_id: cardId,

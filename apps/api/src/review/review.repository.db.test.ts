@@ -44,6 +44,7 @@ describe("ReviewRepository (Postgres)", () => {
     expect(due.map((c) => c.id)).toEqual([first.id, second.id]);
     expect(due[1]!.word).toMatchObject({ lemma: "Hund", nativeLanguage: "uk", connectionCount: 2 });
     expect(due[1]!.word.connections.map((c) => c.sentence).sort()).toEqual(["Hund 0", "Hund 1"]);
+    expect(due[1]!.word.connections[0]!.lineWords).toEqual([]);
     expect(await repo.dueCards(a.id, NOW, 1)).toHaveLength(1);
     expect(await repo.dueCount(a.id, NOW)).toBe(2);
   });
@@ -63,5 +64,22 @@ describe("ReviewRepository (Postgres)", () => {
     const log = await db.reviewLog.findFirstOrThrow({ where: { cardId: card.id } });
     expect(log).toMatchObject({ rating: 3, durationMs: 4000, reviewedAt: NOW });
     expect(log.stateBefore).toMatchObject({ state: "new", reps: 0, lastReview: null, due: before!.due.toISOString() });
+  });
+
+  it("reads the newest review log back as a schedule and undoes it", async () => {
+    const a = await user();
+    const card = await word(a.id, "Hund", NOW);
+    const before = (await repo.cardForUser(a.id, card.id))!;
+    const mid = { ...before, state: "learning" as const, reps: 1, lastReview: NOW };
+    await repo.grade({ cardId: card.id, before, after: mid, rating: 3, durationMs: null, reviewedAt: NOW });
+    const later = new Date("2026-12-01T10:10:00Z");
+    await repo.grade({ cardId: card.id, before: mid, after: { ...mid, reps: 2, state: "review" }, rating: 3, durationMs: null, reviewedAt: later });
+
+    const last = await repo.lastLog(a.id, card.id);
+    expect(last?.before).toEqual(mid);
+    expect(await repo.lastLog((await user()).id, card.id)).toBeNull();
+    await repo.undo(card.id, last!.id, last!.before);
+    expect(await repo.cardForUser(a.id, card.id)).toMatchObject({ state: "learning", reps: 1 });
+    expect(await db.reviewLog.count({ where: { cardId: card.id } })).toBe(1);
   });
 });

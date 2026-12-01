@@ -1,6 +1,6 @@
 import { ReviewCard } from "@linguastream/contracts";
 import { describe, expect, it, beforeEach } from "vitest";
-import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, resetMockReview } from "./review";
+import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, resetMockReview } from "./review";
 
 describe("review mocks", () => {
   beforeEach(resetMockReview);
@@ -16,5 +16,8 @@ describe("review mocks", () => {
     expect(mockGrade(first!.card_id, 3)).toMatchObject({ due: first!.next.good, due_count: 2 });
     expect(mockReviewQueue(20).cards).toHaveLength(2);
     expect(mockGrade("missing", 3)).toBeUndefined();
+    expect(mockUndo(first!.card_id)).toMatchObject({ due_count: 3 });
+    expect(mockReviewQueue(20).cards[0]).toBe(first);
+    expect(mockUndo("missing")).toBeUndefined();
   });
 });

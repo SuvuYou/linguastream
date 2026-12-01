@@ -1,9 +1,5 @@
-import StudyPage from "@/components/pages/StudyPage";
+import ReviewScreen from "@/components/features/review/ReviewScreen";
 
-export default async function Study() {
-  return (
-    <>
-      <StudyPage />
-    </>
-  );
+export default function Review() {
+  return <ReviewScreen />;
 }
