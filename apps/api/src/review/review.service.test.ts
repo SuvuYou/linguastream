@@ -1,0 +1,122 @@
+import { describe, expect, it, vi } from "vitest";
+import type { DictionaryEntry } from "@linguastream/contracts";
+import { glossKey, type DictionaryRepository } from "../dictionary/dictionary.repository";
+import type { DueCard, ReviewRepository } from "./review.repository";
+import { ReviewService } from "./review.service";
+import { ReviewScheduler, type Schedule } from "./scheduler";
+
+const NOW = new Date("2026-12-01T10:00:00Z");
+const ID = (n: number) => `0190f3c2-7d1a-7c00-8a00-00000000000${n}`;
+
+const schedule: Schedule = {
+  due: NOW,
+  stability: 0,
+  difficulty: 0,
+  scheduledDays: 0,
+  learningSteps: 0,
+  reps: 0,
+  lapses: 0,
+  state: "new",
+  lastReview: null,
+};
+
+const connection = (n: number) => ({
+  id: ID(n),
+  videoId: ID(9),
+  youtubeVideoId: "yt-1",
+  videoTitle: "Ein Tag",
+  startMs: n * 1000,
+  endMs: n * 1000 + 900,
+  sentence: `Der Hund ${n}.`,
+  translation: null,
+  pos: "NOUN",
+});
+
+const card = (lemma: string, connections = [connection(1), connection(2)]): DueCard => ({
+  id: ID(1),
+  ...schedule,
+  word: {
+    id: ID(2),
+    language: "de",
+    lemma,
+    status: "learning",
+    ownTranslation: null,
+    note: "my note",
+    nativeLanguage: "uk",
+    connectionCount: connections.length,
+    connections,
+  },
+});
+
+const hund: DictionaryEntry = {
+  word: "Hund",
+  pos: "noun",
+  gender: "m",
+  plural: "Hunde",
+  flags: [],
+  senses: [{ gloss: "dog (animal)", glosses: ["dog"], tags: [], example: null, example_en: null }],
+};
+
+function setup(due: DueCard[] = [card("Hund")]) {
+  const reviews = {
+    dueCards: vi.fn(async () => due),
+    dueCount: vi.fn(async () => 7),
+    cardForUser: vi.fn(async (_u: string, id: string) => (id === ID(1) ? schedule : null)),
+    grade: vi.fn(async () => {}),
+  };
+  const dictionary = {
+    fullEntries: vi.fn(async (_l: string, lemma: string) => (lemma === "Hund" ? [hund] : [])),
+    glossTranslations: vi.fn(async () => new Map([[glossKey({ word: "Hund", pos: "noun", gloss: "dog" }), "собака"]])),
+    aiWords: vi.fn(async () => new Map([["Schulterblick", { pos: "noun", gender: "m", gloss: "погляд", parts: ["Schulter", "Blick"] }]])),
+  };
+  const service = new ReviewService(
+    reviews as unknown as ReviewRepository,
+    dictionary as unknown as DictionaryRepository,
+    new ReviewScheduler(false),
+    () => NOW,
+    () => 0.99,
+  );
+  return { service, reviews, dictionary };
+}
+
+describe("ReviewService", () => {
+  it("builds due cards with a random connection, the native gloss, meanings and next due dates", async () => {
+    const { service, reviews } = setup();
+    const queue = await service.queue("u1", 20);
+    expect(reviews.dueCards).toHaveBeenCalledWith("u1", NOW, 20);
+    expect(queue.due_count).toBe(7);
+    expect(queue.cards[0]).toMatchObject({
+      card_id: ID(1),
+      state: "new",
+      word: { lemma: "Hund", status: "learning", note: "my note" },
+      front: { id: ID(2), sentence: "Der Hund 2.", start_ms: 2000 },
+      connections: 2,
+      gloss: "собака",
+      gloss_language: "uk",
+      entries: [hund],
+      ai: null,
+    });
+    expect(queue.cards[0]!.next.good).toBe("2026-12-01T10:10:00.000Z");
+  });
+
+  it("uses the AI entry for a word missing from the dictionary, and no front without connections", async () => {
+    const { service } = setup([card("Schulterblick", [])]);
+    const [only] = (await service.queue("u1", 20)).cards;
+    expect(only).toMatchObject({ front: null, connections: 0, gloss: "погляд", entries: [], ai: { parts: ["Schulter", "Blick"] } });
+  });
+
+  it("grades a card, logs the state before and answers the new schedule", async () => {
+    const { service, reviews } = setup();
+    expect(await service.grade("u1", ID(1), { rating: 3, duration_ms: 4000 })).toEqual({
+      card_id: ID(1),
+      state: "learning",
+      due: "2026-12-01T10:10:00.000Z",
+      scheduled_days: 0,
+      due_count: 7,
+    });
+    expect(reviews.grade).toHaveBeenCalledWith(
+      expect.objectContaining({ cardId: ID(1), before: schedule, rating: 3, durationMs: 4000, reviewedAt: NOW }),
+    );
+    expect(await service.grade("u1", ID(3), { rating: 3 })).toBeNull();
+  });
+});

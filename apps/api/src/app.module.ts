@@ -6,6 +6,7 @@ import { ExtensionModule } from "./extension/extension.module";
 import { HealthController } from "./health/health.controller";
 import { HttpModule } from "./http/http.module";
 import { ProcessingModule } from "./processing/processing.module";
+import { ReviewModule } from "./review/review.module";
 import { UsageModule } from "./usage/usage.module";
 import { UsersModule } from "./users/users.module";
 import { VideosModule } from "./videos/videos.module";
@@ -22,6 +23,7 @@ import { VocabularyModule } from "./vocabulary/vocabulary.module";
     ProcessingModule,
     VideosModule,
     VocabularyModule,
+    ReviewModule,
     UsageModule,
   ],
   controllers: [HealthController],
