@@ -138,7 +138,7 @@ function LoadingScreen() {
 function useWordPopup(
   video: VideoDetail,
   ready: boolean,
-  player: { playing: boolean; toggle(): void },
+  player: { playing: boolean; toggle(): void; seek(ms: number): void },
 ) {
   const statuses = useWordStatuses(video.id, ready);
   const [target, setTarget] = useState<WordTarget | null>(null);
@@ -227,6 +227,8 @@ function useWordPopup(
           onSave={save}
           saving={saving}
           sense={{ pick: senseState.pick, choosing: setSense.isPending, onChoose: (choice) => setSense.mutate(choice) }}
+          videoId={video.id}
+          onSeek={player.seek}
           onClose={() => close(true)}
         />
       ) : null,

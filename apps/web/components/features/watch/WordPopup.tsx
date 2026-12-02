@@ -7,6 +7,7 @@ import type { RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { personalTranslation, senseRefFor } from "@/lib/vocabulary/personal";
 import { contextGloss } from "@/lib/watch/sense";
 import { isWorthLearning } from "@/lib/watch/words";
 import SaveWordButton from "./SaveWordButton";
@@ -56,14 +57,27 @@ function Body({ state, language }: { state: WordPopupState; language: string }) 
       </div>
     );
   const inContext = contextGloss(lookup, state.sense.pick);
-  if (!lookup.gloss && !inContext)
+  const yours = personalTranslation(lookup.personal, senseRefFor(lookup.entries, state.sense.pick), lookup.entries);
+  if (!lookup.gloss && !inContext && !yours)
     return <p className="text-sm text-text-3">No dictionary entry for this word yet.</p>;
   return (
     <p className="flex flex-wrap items-baseline gap-2 text-base">
-      <span lang={inContext ? (state.sense.pick?.gloss ? lookup.native_language : "en") : (lookup.gloss_language ?? undefined)}>
-        {inContext ?? lookup.gloss}
+      <span
+        lang={
+          yours
+            ? lookup.native_language
+            : inContext
+              ? state.sense.pick?.gloss
+                ? lookup.native_language
+                : "en"
+              : (lookup.gloss_language ?? undefined)
+        }
+      >
+        {yours?.text ?? inContext ?? lookup.gloss}
       </span>
-      {inContext ? (
+      {yours ? (
+        <span className="text-xs text-text-3">your translation</span>
+      ) : inContext ? (
         <span className="text-xs text-accent-text">in this sentence</span>
       ) : (
         state.sense.loading && (

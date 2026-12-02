@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { ReviewRating, WordStatus } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
-import type { StoredWord } from "../processing/analyse/analyse";
+import { PLACE_SELECT, type PlaceRow } from "../vocabulary/places";
 import type { Schedule } from "./scheduler";
 
 export const CONNECTIONS_PER_CARD = 50;
@@ -18,19 +18,6 @@ const SCHEDULE = {
   lastReview: true,
 } as const;
 
-export interface DueConnection {
-  id: string;
-  videoId: string | null;
-  youtubeVideoId: string;
-  videoTitle: string;
-  startMs: number;
-  endMs: number;
-  sentence: string;
-  translation: string | null;
-  pos: string | null;
-  meaning: unknown;
-  lineWords: StoredWord[];
-}
 
 export interface DueCard extends Schedule {
   id: string;
@@ -40,11 +27,13 @@ export interface DueCard extends Schedule {
     lemma: string;
     status: WordStatus;
     ownTranslation: string | null;
+    senseTranslations: unknown;
     note: string | null;
     nativeLanguage: string;
     connectionCount: number;
-    connections: DueConnection[];
+    connections: PlaceRow[];
   };
+  frontConnection: PlaceRow | null;
 }
 
 export interface GradeRecord {
@@ -66,6 +55,7 @@ export class ReviewRepository {
       select: {
         id: true,
         ...SCHEDULE,
+        frontConnection: { select: PLACE_SELECT },
         word: {
           select: {
             id: true,
@@ -73,26 +63,11 @@ export class ReviewRepository {
             lemma: true,
             status: true,
             ownTranslation: true,
+            senseTranslations: true,
             note: true,
             user: { select: { nativeLanguage: true } },
             _count: { select: { connections: true } },
-            connections: {
-              orderBy: { createdAt: "desc" },
-              take: CONNECTIONS_PER_CARD,
-              select: {
-                id: true,
-                videoId: true,
-                youtubeVideoId: true,
-                videoTitle: true,
-                startMs: true,
-                endMs: true,
-                sentence: true,
-                translation: true,
-                pos: true,
-                meaning: true,
-                line: { select: { words: true } },
-              },
-            },
+            connections: { orderBy: { createdAt: "desc" }, take: CONNECTIONS_PER_CARD, select: PLACE_SELECT },
           },
         },
       },
@@ -105,13 +80,11 @@ export class ReviewRepository {
         lemma: word.lemma,
         status: word.status,
         ownTranslation: word.ownTranslation,
+        senseTranslations: word.senseTranslations,
         note: word.note,
         nativeLanguage: word.user.nativeLanguage,
         connectionCount: word._count.connections,
-        connections: word.connections.map(({ line, ...connection }) => ({
-          ...connection,
-          lineWords: (line?.words as unknown as StoredWord[] | null) ?? [],
-        })),
+        connections: word.connections,
       },
     }));
   }

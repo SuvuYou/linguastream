@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineRoute } from "./route.js";
-import { AiWordEntry, DictionaryEntry, WordStatus } from "./words.js";
+import { AiWordEntry, DictionaryEntry, SenseTranslation, WordStatus } from "./words.js";
 
 export const CardState = z.enum(["new", "learning", "review", "relearning"]);
 
@@ -49,6 +49,7 @@ export const ReviewCard = z.object({
     lemma: z.string(),
     status: WordStatus,
     own_translation: z.string().nullable(),
+    sense_translations: z.array(SenseTranslation),
     note: z.string().nullable(),
   }),
   native_language: z.string(),

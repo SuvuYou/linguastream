@@ -106,8 +106,16 @@ describe("VocabularyRepository (Postgres)", () => {
       expect([word.statusSource, word.savedAt !== null, word.card !== null]).toEqual(["save", true, true]);
       expect(word.connections[0]).toMatchObject({ sentence: "Zeile 0", grammar: { Case: "Nom" }, youtubeVideoId: "yt-1" });
       expect(await db.card.count()).toBe(1);
-      expect(await repo.savedInfo(a.id, "de", "Hund", second.lineId)).toEqual({ connections: 2, savedHere: true });
-      expect(await repo.savedInfo(a.id, "de", "Katze", second.lineId)).toEqual({ connections: 0, savedHere: false });
+      expect(await repo.savedInfo(a.id, "de", "Hund", second.lineId)).toEqual({
+        connections: 2,
+        savedHere: true,
+        personal: { word_id: word.id, own_translation: null, sense_translations: [], note: null },
+      });
+      expect(await repo.savedInfo(a.id, "de", "Katze", second.lineId)).toEqual({
+        connections: 0,
+        savedHere: false,
+        personal: null,
+      });
     });
 
     it("moves unknown and ignored words to learning but keeps a known word known", async () => {
@@ -119,6 +127,41 @@ describe("VocabularyRepository (Postgres)", () => {
       expect((await repo.save(a.id, { language: "de", lemma: "Katze", connection: conn })).status).toBe("known");
       const katze = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id, lemma: "Katze" } });
       expect(katze.statusSource).toBe("manual");
+    });
+
+    it("reads a saved word with its places and pinned card front, and edits it", async () => {
+      const a = await user();
+      const b = await user();
+      const first = await line(a.id, 0);
+      await repo.save(a.id, { language: "de", lemma: "Hund", connection: first });
+      await repo.save(a.id, { language: "de", lemma: "Hund", connection: await line(a.id, 1) });
+      await repo.setStatus(a.id, { language: "de", lemma: "Katze", status: "learning" });
+      const hund = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id, lemma: "Hund" } });
+      const katze = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id, lemma: "Katze" } });
+
+      const row = await repo.word(a.id, hund.id);
+      expect(row).toMatchObject({ lemma: "Hund", placesTotal: 2, frontConnectionId: null });
+      expect(row!.places.map((p) => p.sentence)).toEqual(["Zeile 1", "Zeile 0"]);
+      expect(await repo.word(b.id, hund.id)).toBeNull();
+      expect(await repo.word(a.id, katze.id)).toBeNull();
+
+      const pinned = row!.places[1]!.id;
+      expect(await repo.hasConnection(hund.id, pinned)).toBe(true);
+      expect(await repo.hasConnection(katze.id, pinned)).toBe(false);
+      await repo.update(hund.id, {
+        ownTranslation: "пес",
+        note: "mnemonic",
+        senseTranslations: [{ entry_word: "Hund", entry_pos: "noun", sense_index: 0, gloss: "dog", text: "песик" }],
+        frontConnectionId: pinned,
+      });
+      expect(await repo.word(a.id, hund.id)).toMatchObject({
+        ownTranslation: "пес",
+        note: "mnemonic",
+        senseTranslations: [{ text: "песик" }],
+        frontConnectionId: pinned,
+      });
+      await db.connection.delete({ where: { id: pinned } });
+      expect((await repo.word(a.id, hund.id))!.frontConnectionId).toBeNull();
     });
   });
 });

@@ -78,6 +78,7 @@ describe("word lookup contract", () => {
     ai: null,
     connections: 2,
     saved_here: false,
+    personal: null,
   };
 
   it("is GET by video, line index and word position", () => {

@@ -1,12 +1,17 @@
 "use client";
 
 import type { DictionaryEntry, SensePick, SetWordSense, WordLookup, WordStatus } from "@linguastream/contracts";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft, Pencil, X } from "lucide-react";
 import { Tabs } from "radix-ui";
+import { useState } from "react";
+import SavedFrom from "@/components/features/vocabulary/SavedFrom";
+import WordEditForm from "@/components/features/vocabulary/WordEditForm";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUpdateVocabularyWord } from "@/hooks/useVocabulary";
+import { editableSense, personalTranslation, senseRefFor, senseTranslation } from "@/lib/vocabulary/personal";
 import { describeMorph, flagName, genderName, groupForms } from "@/lib/watch/grammar";
-import { isPicked } from "@/lib/watch/sense";
+import { contextGloss, isPicked } from "@/lib/watch/sense";
 import SaveWordButton, { savedPlaces } from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
 import { Rank } from "./WordPopup";
@@ -39,6 +44,50 @@ function Badges({ lookup }: { lookup: WordLookup }) {
   );
 }
 
+function MeaningLine({ lookup, pick, onEdit }: { lookup: WordLookup; pick: SensePick | null; onEdit(): void }) {
+  const yours = personalTranslation(lookup.personal, senseRefFor(lookup.entries, pick), lookup.entries);
+  const inContext = contextGloss(lookup, pick);
+  const text = yours?.text ?? inContext ?? lookup.gloss ?? lookup.ai?.gloss ?? null;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <p className="flex flex-wrap items-baseline gap-2 text-base">
+        {text && (
+          <span
+            lang={
+              yours
+                ? lookup.native_language
+                : inContext
+                  ? pick?.gloss
+                    ? lookup.native_language
+                    : "en"
+                  : (lookup.gloss_language ?? undefined)
+            }
+          >
+            {text}
+          </span>
+        )}
+        {yours ? (
+          <span className="text-xs text-text-3">your translation</span>
+        ) : (
+          inContext && <span className="text-xs text-accent-text">in this sentence</span>
+        )}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Edit your translation and note"
+          onClick={onEdit}
+          className="ml-auto self-center text-text-3"
+        >
+          <Pencil className="size-4" />
+        </Button>
+      </p>
+      {lookup.personal?.note && (
+        <p className="rounded-lg bg-raised px-3 py-2 text-[13px] whitespace-pre-line text-text-2">{lookup.personal.note}</p>
+      )}
+    </div>
+  );
+}
+
 interface SenseChoice {
   pick: SensePick | null;
   choosing: boolean;
@@ -46,6 +95,7 @@ interface SenseChoice {
 }
 
 function Meanings({ lookup, choice }: { lookup: WordLookup; choice: SenseChoice }) {
+  const personal = lookup.personal;
   if (lookup.entries.length === 0 && lookup.ai?.gloss)
     return (
       <div className="flex flex-col gap-1 rounded-lg bg-raised px-4 py-3">
@@ -62,7 +112,17 @@ function Meanings({ lookup, choice }: { lookup: WordLookup; choice: SenseChoice 
     return <p className="text-sm text-text-3">No dictionary entry for this word yet.</p>;
   const several = lookup.entries.length > 1;
   return lookup.entries.map((entry, n) => (
-    <EntrySenses key={n} entry={entry} heading={several} language={lookup.language} choice={choice} />
+    <EntrySenses
+      key={n}
+      entry={entry}
+      heading={several}
+      language={lookup.language}
+      choice={choice}
+      yours={(i) =>
+        senseTranslation(personal, { entry_word: entry.word, entry_pos: entry.pos, sense_index: i }, lookup.entries)?.text ??
+        null
+      }
+    />
   ));
 }
 
@@ -71,11 +131,13 @@ function EntrySenses({
   heading,
   language,
   choice,
+  yours,
 }: {
   entry: DictionaryEntry;
   heading: boolean;
   language: string;
   choice: SenseChoice;
+  yours(index: number): string | null;
 }) {
   const multiple = choice.pick !== null && choice.pick.source !== "single";
   return (
@@ -117,6 +179,11 @@ function EntrySenses({
             </span>
             {sense.tags.length > 0 && (
               <span className="text-[13px] text-text-2">{sense.tags.join(", ")}</span>
+            )}
+            {yours(i) && (
+              <span className="text-sm">
+                {yours(i)} <span className="text-xs text-text-3">your translation</span>
+              </span>
             )}
             {sense.example && (
               <span className="text-sm leading-[1.45]">
@@ -160,6 +227,8 @@ export default function WordDetails({
   onSave,
   saving,
   sense,
+  videoId,
+  onSeek,
   onClose,
 }: {
   lemma: string;
@@ -170,9 +239,14 @@ export default function WordDetails({
   onSave(): void;
   saving: boolean;
   sense: SenseChoice;
+  videoId: string;
+  onSeek(ms: number): void;
   onClose(): void;
 }) {
   const places = savedPlaces(lookup);
+  const [editing, setEditing] = useState(false);
+  const update = useUpdateVocabularyWord();
+  const personal = lookup?.personal ?? null;
   const hasForms = !!lookup && groupForms(lookup.forms).length > 0;
   return (
     <aside
@@ -199,9 +273,26 @@ export default function WordDetails({
           )}
         </div>
         {lookup && <Badges lookup={lookup} />}
+        {lookup && personal && !editing && (
+          <MeaningLine lookup={lookup} pick={sense.pick} onEdit={() => setEditing(true)} />
+        )}
         <StatusPicker value={status} onChange={onStatusChange} />
       </div>
-      {isError ? (
+      {editing && lookup && personal ? (
+        <div className="min-h-0 flex-1 overflow-auto p-4 pt-5">
+          <WordEditForm
+            personal={personal}
+            sense={editableSense(lookup.entries, senseRefFor(lookup.entries, sense.pick))}
+            dictionaryGloss={lookup.gloss ?? lookup.ai?.gloss ?? null}
+            language={lookup.language}
+            saving={update.isPending}
+            onSave={(body) =>
+              update.mutate({ wordId: personal.word_id, body }, { onSuccess: () => setEditing(false) })
+            }
+            onCancel={() => setEditing(false)}
+          />
+        </div>
+      ) : isError ? (
         <p className="px-5 py-4 text-sm text-text-2">Couldn&apos;t load this word. Close and click it again.</p>
       ) : !lookup ? (
         <div className="flex flex-col gap-2 px-5 py-4" aria-hidden="true">
@@ -222,6 +313,9 @@ export default function WordDetails({
           </Tabs.List>
           <Tabs.Content value="meanings" className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 focus-visible:outline-none">
             <Meanings lookup={lookup} choice={sense} />
+            {personal && (
+              <SavedFrom wordId={personal.word_id} videoId={videoId} language={lookup.language} onSeek={onSeek} />
+            )}
           </Tabs.Content>
           {hasForms && (
             <Tabs.Content value="forms" className="min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none">

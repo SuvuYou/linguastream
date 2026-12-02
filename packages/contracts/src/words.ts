@@ -80,6 +80,33 @@ export const WordForm = z.object({
 
 export type WordForm = z.infer<typeof WordForm>;
 
+export const WORD_TRANSLATION_MAX = 200;
+export const WORD_NOTE_MAX = 2000;
+
+export const SenseRef = z.object({
+  entry_word: z.string().min(1).max(100),
+  entry_pos: z.string().min(1).max(40),
+  sense_index: z.number().int().nonnegative().max(500),
+});
+
+export type SenseRef = z.infer<typeof SenseRef>;
+
+export const SenseTranslation = SenseRef.extend({
+  gloss: z.string().max(500),
+  text: z.string().min(1).max(WORD_TRANSLATION_MAX),
+});
+
+export type SenseTranslation = z.infer<typeof SenseTranslation>;
+
+export const PersonalMeaning = z.object({
+  word_id: z.uuid(),
+  own_translation: z.string().nullable(),
+  sense_translations: z.array(SenseTranslation),
+  note: z.string().nullable(),
+});
+
+export type PersonalMeaning = z.infer<typeof PersonalMeaning>;
+
 export const WordLookup = z.object({
   video_id: z.uuid(),
   line_index: z.number().int().nonnegative(),
@@ -102,6 +129,7 @@ export const WordLookup = z.object({
   ai: AiWordEntry.nullable(),
   connections: z.number().int().nonnegative(),
   saved_here: z.boolean(),
+  personal: PersonalMeaning.nullable(),
 });
 
 export type WordLookup = z.infer<typeof WordLookup>;
@@ -179,11 +207,7 @@ export const getWordSenseRoute = defineRoute({
   response: WordSense,
 });
 
-export const SetWordSense = z.object({
-  entry_word: z.string().min(1).max(WORD_LEMMA_MAX),
-  entry_pos: z.string().min(1).max(40),
-  sense_index: z.number().int().nonnegative().max(500),
-});
+export const SetWordSense = SenseRef;
 
 export type SetWordSense = z.infer<typeof SetWordSense>;
 

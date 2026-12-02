@@ -1,0 +1,71 @@
+"use client";
+
+import type { ReviewConnection } from "@linguastream/contracts";
+import { Play } from "lucide-react";
+import Link from "next/link";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useVocabularyWord } from "@/hooks/useVocabulary";
+import { formatTime } from "@/lib/watch/lines";
+import MarkedSentence from "./MarkedSentence";
+
+const ROW =
+  "flex w-full items-start gap-2.5 rounded-lg bg-raised px-3 py-2.5 text-left transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-ring";
+
+function Place({ place, language }: { place: ReviewConnection; language: string }) {
+  return (
+    <>
+      <Play className="mt-1 size-3.5 shrink-0 text-text-3" aria-hidden="true" />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span lang={language} className="text-sm leading-[1.45]">
+          <MarkedSentence text={place.sentence} marks={place.highlight} />
+        </span>
+        <span className="truncate text-xs text-text-3">
+          <span className="font-mono">{formatTime(place.start_ms)}</span> · {place.video_title}
+        </span>
+      </span>
+    </>
+  );
+}
+
+export default function SavedFrom({
+  wordId,
+  videoId,
+  language,
+  onSeek,
+}: {
+  wordId: string;
+  videoId: string;
+  language: string;
+  onSeek(ms: number): void;
+}) {
+  const word = useVocabularyWord(wordId);
+  if (word.isPending) return <Skeleton className="h-14 w-full rounded-lg" aria-hidden="true" />;
+  const places = word.data?.places ?? [];
+  if (places.length === 0) return null;
+  const more = (word.data?.places_total ?? 0) - places.length;
+  return (
+    <section aria-label="Saved from" className="flex flex-col gap-2">
+      <h3 className="px-1 pt-1 text-xs font-semibold tracking-wide text-text-3">Saved from</h3>
+      <ul className="flex flex-col gap-1.5">
+        {places.map((place) => (
+          <li key={place.id}>
+            {place.video_id === videoId ? (
+              <button type="button" className={ROW} onClick={() => onSeek(place.start_ms)}>
+                <Place place={place} language={language} />
+              </button>
+            ) : place.video_id ? (
+              <Link className={ROW} href={`/watch/${place.video_id}?t=${place.start_ms}`}>
+                <Place place={place} language={language} />
+              </Link>
+            ) : (
+              <div className={ROW}>
+                <Place place={place} language={language} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {more > 0 && <span className="px-1 text-xs text-text-3">and {more} more</span>}
+    </section>
+  );
+}

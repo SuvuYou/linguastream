@@ -90,6 +90,7 @@ export function useSaveWord(videoId: string) {
       }),
     onSuccess: (saved, target) => {
       writeStatus(queryClient, videoId, saved);
+      void queryClient.invalidateQueries({ queryKey: ["vocabulary-word"] });
       queryClient.setQueriesData<WordLookup>({ queryKey: lookupKey(videoId) }, (lookup) =>
         lookup && lookup.lemma === saved.lemma
           ? {
@@ -99,6 +100,10 @@ export function useSaveWord(videoId: string) {
             }
           : lookup,
       );
+      void queryClient.invalidateQueries({
+        queryKey: lookupKey(videoId),
+        predicate: (query) => (query.state.data as WordLookup | undefined)?.lemma === saved.lemma,
+      });
       toast.success(
         saved.already_saved
           ? `"${saved.lemma}" is already saved from this line`

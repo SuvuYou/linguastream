@@ -6,9 +6,10 @@ import { createWrapper } from "@/helpers/tests/providers";
 import { VideoPlayerFactoryContext } from "@/hooks/useVideoPlayer";
 import type { VideoPlayer, VideoPlayerFactory } from "@/lib/watch/video-player";
 import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, resetMockReview } from "@/mocks/fixtures/review";
+import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
 import ReviewScreen from "./ReviewScreen";
 
-const calls: { grades: unknown[]; undos: string[] } = { grades: [], undos: [] };
+const calls: { grades: unknown[]; undos: string[]; edits: unknown[] } = { grades: [], undos: [], edits: [] };
 const api = { empty: false };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -35,8 +36,10 @@ function fakePlayer() {
 
 beforeEach(() => {
   resetMockReview();
+  resetMockVocabulary();
   calls.grades = [];
   calls.undos = [];
+  calls.edits = [];
   api.empty = false;
   vi.stubGlobal("localStorage", memoryStorage());
   vi.stubGlobal(
@@ -55,6 +58,15 @@ beforeEach(() => {
       if (undo) {
         calls.undos.push(undo[1]!);
         return json(mockUndo(undo[1]!));
+      }
+      const word = /^\/api\/vocabulary\/words\/([^/]+)$/.exec(url.pathname);
+      if (word) {
+        if (init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body));
+          calls.edits.push(body);
+          return json(mockUpdateVocabularyWord(word[1]!, body));
+        }
+        return json(mockVocabularyWord(word[1]!));
       }
       return json({ error: "not found" }, 404);
     }),
@@ -135,6 +147,54 @@ describe("ReviewScreen", () => {
     expect(await screen.findByRole("article", { name: "Card 3" })).toBeInTheDocument();
     expect(calls.undos).toEqual([MOCK_REVIEW_CARDS[2]!.card_id]);
     expect(screen.getByRole("button", { name: /^Easy/ })).toBeInTheDocument();
+  });
+
+  it("edits the card in place: translation for this meaning, note and a pinned clip", async () => {
+    renderReview();
+    const user = userEvent.setup();
+    await screen.findByRole("article", { name: "Card 1" });
+    await user.click(screen.getByRole("heading", { name: "Review" }));
+    await user.keyboard("e");
+
+    const form = within(await card().findByRole("form", { name: "Edit word" }));
+    expect(form.getByText(/meaning 1: harbour, port/)).toBeInTheDocument();
+    await user.type(form.getByRole("textbox", { name: /Your translation/ }), "port");
+    await user.keyboard("3");
+    expect(calls.grades).toEqual([]);
+    await user.selectOptions(form.getByRole("combobox", { name: "Clip on the front" }), "Always: Ein Tag in Hamburg: Hafen, Fischmarkt und Speicherstadt · 0:42");
+    await user.type(form.getByRole("textbox", { name: /Note/ }), "Hamburg{Control>}{Enter}{/Control}");
+
+    await waitFor(() =>
+      expect(calls.edits).toEqual([
+        {
+          sense_translation: { entry_word: "Hafen", entry_pos: "noun", sense_index: 0, gloss: "harbour, port", text: "port3" },
+          note: "Hamburg",
+          front_connection_id: expect.any(String),
+        },
+      ]),
+    );
+    expect(
+      await card().findByText((_, el) => el?.tagName === "P" && el.textContent === "Am Hafen gibt es frische Fischbrötchen."),
+    ).toBeInTheDocument();
+    await user.keyboard(" ");
+    expect(card().getByText("port3", { selector: "p" })).toHaveTextContent("port3your translation");
+    expect(card().getByText("Hamburg")).toBeInTheDocument();
+    expect(card().getByRole("link", { name: "Open in video" })).toHaveAttribute(
+      "href",
+      `/watch/${MOCK_REVIEW_CARDS[0]!.front!.video_id}?t=42000`,
+    );
+  });
+
+  it("opens the editor from the button and leaves the card unchanged on cancel", async () => {
+    renderReview();
+    const user = userEvent.setup();
+    await screen.findByRole("article", { name: "Card 1" });
+    await user.click(screen.getByRole("button", { name: /Edit card/ }));
+    const form = within(await card().findByRole("form", { name: "Edit word" }));
+    await user.click(form.getByRole("button", { name: "Cancel" }));
+    expect(card().queryByRole("form")).toBeNull();
+    expect(card().getByText("Hafen", { selector: "mark" })).toBeInTheDocument();
+    expect(calls.edits).toEqual([]);
   });
 
   it("says when nothing is due", async () => {

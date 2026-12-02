@@ -4,6 +4,7 @@ import type {
   WordForm,
   Line,
   PackWord,
+  PersonalMeaning,
   SavedWord,
   SetWordSense,
   WordSense,
@@ -197,6 +198,36 @@ const INITIAL_STATUSES: Record<string, WordStatus> = {
 let statuses = new Map<string, WordStatus>(Object.entries(INITIAL_STATUSES));
 let saved = new Map<string, Set<string>>();
 let choices = new Map<string, SetWordSense>();
+let wordIds = new Map<string, string>();
+let personal = new Map<string, PersonalMeaning>();
+
+export function mockWordIdOf(lemma: string): string {
+  let id = wordIds.get(lemma);
+  if (!id) {
+    id = `0190f3c2-7d1a-7c00-8c00-${String(wordIds.size + 1).padStart(12, "0")}`;
+    wordIds.set(lemma, id);
+  }
+  return id;
+}
+
+export function mockSavedLemma(wordId: string): string | undefined {
+  for (const [lemma, id] of wordIds) if (id === wordId && saved.has(lemma)) return lemma;
+  return undefined;
+}
+
+export function mockSavedPlaces(lemma: string): string[] {
+  return [...(saved.get(lemma) ?? [])];
+}
+
+export function mockPersonal(lemma: string): PersonalMeaning | null {
+  if (!saved.has(lemma)) return null;
+  const id = mockWordIdOf(lemma);
+  return personal.get(id) ?? { word_id: id, own_translation: null, sense_translations: [], note: null };
+}
+
+export function setMockPersonal(meaning: PersonalMeaning) {
+  personal.set(meaning.word_id, meaning);
+}
 
 const CONTEXT_GLOSS: Record<string, string> = { ruhig: "quiet", Morgen: "morning", Hafen: "harbour", sein: "to be" };
 
@@ -228,6 +259,8 @@ export function resetMockWordStatuses() {
   statuses = new Map(Object.entries(INITIAL_STATUSES));
   saved = new Map();
   choices = new Map();
+  wordIds = new Map();
+  personal = new Map();
 }
 
 export function mockSaveWord(videoId: string, line: Line, i: number): SavedWord | undefined {
@@ -318,6 +351,7 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
       ai: null,
       connections: 0,
       saved_here: false,
+      personal: null,
     };
   const packed = glossOf(word.lemma);
   return {
@@ -332,5 +366,6 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
     ai: AI_WORDS[word.lemma] ?? null,
     connections: saved.get(word.lemma)?.size ?? 0,
     saved_here: saved.get(word.lemma)?.has(`${videoId}:${line.index}`) ?? false,
+    personal: mockPersonal(word.lemma),
   };
 }

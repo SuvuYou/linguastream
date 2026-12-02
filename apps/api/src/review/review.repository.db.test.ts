@@ -44,7 +44,8 @@ describe("ReviewRepository (Postgres)", () => {
     expect(due.map((c) => c.id)).toEqual([first.id, second.id]);
     expect(due[1]!.word).toMatchObject({ lemma: "Hund", nativeLanguage: "uk", connectionCount: 2 });
     expect(due[1]!.word.connections.map((c) => c.sentence).sort()).toEqual(["Hund 0", "Hund 1"]);
-    expect(due[1]!.word.connections[0]!.lineWords).toEqual([]);
+    expect(due[1]!.word.connections[0]!.line).toBeNull();
+    expect(due[1]!.frontConnection).toBeNull();
     expect(await repo.dueCards(a.id, NOW, 1)).toHaveLength(1);
     expect(await repo.dueCount(a.id, NOW)).toBe(2);
   });

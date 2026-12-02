@@ -8,6 +8,7 @@ import { processingHandlers } from "./processing";
 import { userHandlers } from "./user";
 import { watchHandlers } from "./watch";
 import { reviewHandlers } from "./review";
+import { vocabularyHandlers } from "./vocabulary";
 import { wordsHandlers } from "./words";
 
 export const handlerGroups: Record<string, RequestHandler[]> = {
@@ -20,6 +21,7 @@ export const handlerGroups: Record<string, RequestHandler[]> = {
   library: libraryHandlers,
   words: wordsHandlers,
   review: reviewHandlers,
+  vocabulary: vocabularyHandlers,
 };
 
 export function selectHandlers(setting: string | undefined): RequestHandler[] {

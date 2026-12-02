@@ -59,6 +59,7 @@ export class WordLookupService {
         ai: null,
         connections: 0,
         saved_here: false,
+        personal: null,
       };
     }
 
@@ -102,6 +103,7 @@ export class WordLookupService {
       ai,
       connections: saved.connections,
       saved_here: saved.savedHere,
+      personal: saved.personal,
     };
   }
 }

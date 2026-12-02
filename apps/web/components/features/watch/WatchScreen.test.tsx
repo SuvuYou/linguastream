@@ -19,6 +19,7 @@ import type {
   VideoPlayerEvents,
   VideoPlayerFactory,
 } from "@/lib/watch/video-player";
+import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
 import { MOCK_VIDEO_IDS, mockVideos } from "@/mocks/fixtures/watch";
 import {
   mockSaveWord,
@@ -41,6 +42,7 @@ const api = {
   failStatus: false,
   statusChanges: [] as unknown[],
   senseChoices: [] as unknown[],
+  wordEdits: [] as unknown[],
 };
 
 const json = (body: unknown, status = 200) =>
@@ -68,6 +70,15 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
       return json(mockSetWordSense(line, Number(sense[3]), JSON.parse(String(init.body))));
     }
     return json(mockWordSense(line, Number(sense[3])));
+  }
+  const vocabularyWord = /^\/api\/vocabulary\/words\/([^/]+)$/.exec(url.pathname);
+  if (vocabularyWord) {
+    if (init?.method === "PATCH") {
+      const body = JSON.parse(String(init.body));
+      api.wordEdits.push(body);
+      return json(mockUpdateVocabularyWord(vocabularyWord[1]!, body));
+    }
+    return json(mockVocabularyWord(vocabularyWord[1]!));
   }
   const pack = /^\/api\/videos\/([^/]+)\/words$/.exec(url.pathname);
   if (pack) {
@@ -195,7 +206,9 @@ beforeEach(() => {
   api.failStatus = false;
   api.statusChanges = [];
   api.senseChoices = [];
+  api.wordEdits = [];
   resetMockWordStatuses();
+  resetMockVocabulary();
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
     "ResizeObserver",
@@ -909,6 +922,62 @@ describe("WatchScreen", () => {
       const details = within(await screen.findByRole("complementary", { name: "Word details" }));
       expect(details.getByText("Saved from 1 place")).toBeInTheDocument();
       expect(details.getByRole("button", { name: "Saved from this line" })).toBeDisabled();
+    });
+
+    it("edits a saved word's translation for this meaning and jumps back to where it was saved", async () => {
+      const fake = await renderLine();
+      const user = userEvent.setup();
+      await user.click(await word("Hafen"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: Hafen" }));
+      await user.click(await popup.findByRole("button", { name: "Save word" }));
+      await popup.findByRole("button", { name: "Saved from this line" });
+      await user.click(popup.getByRole("button", { name: "Details" }));
+
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      const saved = within(await details.findByRole("region", { name: "Saved from" }));
+      expect(saved.getByText("Hafen").tagName).toBe("MARK");
+      await user.click(saved.getByRole("button"));
+      expect(fake.player.seekTo).toHaveBeenLastCalledWith(line.start_ms / 1000);
+
+      await user.click(await details.findByRole("button", { name: "Edit your translation and note" }));
+      const form = within(details.getByRole("form", { name: "Edit word" }));
+      expect(form.getByText("Dictionary: harbour, port")).toBeInTheDocument();
+      await user.type(form.getByRole("textbox", { name: /Your translation/ }), "port of Hamburg");
+      await user.type(form.getByRole("textbox", { name: /Note/ }), "Hamburger Hafen");
+      await user.click(form.getByRole("button", { name: /Save/ }));
+
+      await waitFor(() =>
+        expect(api.wordEdits).toEqual([
+          {
+            sense_translation: {
+              entry_word: "Hafen",
+              entry_pos: "noun",
+              sense_index: 0,
+              gloss: "harbour, port",
+              text: "port of Hamburg",
+            },
+            note: "Hamburger Hafen",
+          },
+        ]),
+      );
+      expect(await details.findByText("Hamburger Hafen")).toBeInTheDocument();
+      expect(details.getAllByText("port of Hamburg").length).toBeGreaterThan(0);
+      expect(details.queryByRole("form", { name: "Edit word" })).toBeNull();
+    });
+
+    it("cancels editing with Escape without saving", async () => {
+      await renderLine();
+      const user = userEvent.setup();
+      await user.click(await word("Hafen"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: Hafen" }));
+      await user.click(await popup.findByRole("button", { name: "Save word" }));
+      await popup.findByRole("button", { name: "Saved from this line" });
+      await user.click(popup.getByRole("button", { name: "Details" }));
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      await user.click(await details.findByRole("button", { name: "Edit your translation and note" }));
+      await user.type(details.getByRole("textbox", { name: /Your translation/ }), "x{Escape}");
+      expect(details.queryByRole("form", { name: "Edit word" })).toBeNull();
+      expect(api.wordEdits).toEqual([]);
     });
 
     it("shows the meaning in this sentence and lets the learner choose another sense", async () => {

@@ -26,6 +26,7 @@ const RESULT: WordLookup = {
   ai: null,
   connections: 0,
   saved_here: false,
+  personal: null,
 };
 
 describe("word lookup API", () => {

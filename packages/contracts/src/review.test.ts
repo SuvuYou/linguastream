@@ -31,7 +31,7 @@ describe("review contracts", () => {
       due: AT,
       reps: 0,
       lapses: 0,
-      word: { id: ID, language: "de", lemma: "Hund", status: "learning", own_translation: null, note: null },
+      word: { id: ID, language: "de", lemma: "Hund", status: "learning", own_translation: null, sense_translations: [], note: null },
       native_language: "uk",
       front: null,
       connections: 0,

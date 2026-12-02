@@ -2,7 +2,7 @@
 
 import type { ReviewCard, ReviewRating } from "@linguastream/contracts";
 import { useQueryClient } from "@tanstack/react-query";
-import { RotateCcw } from "lucide-react";
+import { Pencil, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
   type Direction,
 } from "@/lib/review/intervals";
 import { cn } from "@/lib/utils";
+import CardEditor, { withEdits } from "./CardEditor";
 import { CardBack, CardFront } from "./ReviewCardView";
 
 interface Answer {
@@ -103,6 +104,7 @@ export default function ReviewScreen() {
   const [position, setPosition] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [answers, setAnswers] = useState<Answer[]>([]);
+  const [editing, setEditing] = useState(false);
   const direction = useSyncExternalStore<Direction>(subscribeDirection, readDirection, () => "word");
   const [loadedAt, setLoadedAt] = useState<unknown>(null);
   const shownAt = useRef(0);
@@ -152,8 +154,12 @@ export default function ReviewScreen() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target)) return;
-      if (event.key === " " && card) {
+      if (editing || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || isTyping(event.target))
+        return;
+      if ((event.key === "e" || event.key === "E") && card) {
+        event.preventDefault();
+        setEditing(true);
+      } else if (event.key === " " && card) {
         if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
         setRevealed((shown) => !shown);
@@ -163,7 +169,12 @@ export default function ReviewScreen() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [card, answer]);
+  }, [card, answer, editing]);
+
+  const saveEdits = (detail: Parameters<typeof withEdits>[1]) => {
+    setCards((list) => list.map((c, i) => (i === position ? withEdits(c, detail) : c)));
+    setEditing(false);
+  };
 
   const changeDirection = (next: Direction) => writeDirection(next);
 
@@ -197,11 +208,23 @@ export default function ReviewScreen() {
         <Summary answers={answers} onUndo={undoLast} undoing={undo.isPending} />
       ) : (
         <>
+          {!editing && (
+            <Button variant="ghost" size="sm" onClick={() => setEditing(true)} className="-mb-2 self-end text-text-2">
+              <Pencil className="size-3.5" aria-hidden="true" /> Edit card
+              <kbd className="ml-1 rounded-xs border border-current/30 px-1 font-mono text-[11px]">E</kbd>
+            </Button>
+          )}
           <article aria-label={`Card ${answers.length + 1}`} className="flex flex-col gap-4 rounded-2xl bg-panel p-5">
-            <CardFront key={`front-${card.card_id}`} card={card} direction={direction} />
-            {revealed && <CardBack card={card} direction={direction} />}
+            {editing ? (
+              <CardEditor card={card} onSaved={saveEdits} onCancel={() => setEditing(false)} />
+            ) : (
+              <>
+                <CardFront key={`front-${card.card_id}`} card={card} direction={direction} />
+                {revealed && <CardBack card={card} direction={direction} />}
+              </>
+            )}
           </article>
-          {revealed ? (
+          {editing ? null : revealed ? (
             <div className="grid grid-cols-4 gap-2 @max-[600px]:grid-cols-2" role="group" aria-label="How well did you know it?">
               {RATINGS.map(({ rating, key, label }) => (
                 <button

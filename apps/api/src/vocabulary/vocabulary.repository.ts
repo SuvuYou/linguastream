@@ -1,6 +1,35 @@
 import { Injectable } from "@nestjs/common";
-import type { SavedWord, SensePick, SetWordStatus, WordStatus } from "@linguastream/contracts";
+import {
+  PLACES_MAX,
+  type PersonalMeaning,
+  type SavedWord,
+  type SensePick,
+  type SenseTranslation,
+  type SetWordStatus,
+  type WordStatus,
+} from "@linguastream/contracts";
 import { db } from "@linguastream/db";
+import { PLACE_SELECT, personalOf, type PlaceRow } from "./places";
+
+export interface WordRow {
+  id: string;
+  language: string;
+  lemma: string;
+  status: WordStatus;
+  ownTranslation: string | null;
+  senseTranslations: unknown;
+  note: string | null;
+  frontConnectionId: string | null;
+  placesTotal: number;
+  places: PlaceRow[];
+}
+
+export interface WordChanges {
+  ownTranslation?: string | null;
+  note?: string | null;
+  senseTranslations?: SenseTranslation[];
+  frontConnectionId?: string | null;
+}
 
 @Injectable()
 export class VocabularyRepository {
@@ -34,12 +63,68 @@ export class VocabularyRepository {
     language: string,
     lemma: string,
     lineId: string,
-  ): Promise<{ connections: number; savedHere: boolean }> {
-    const [connections, here] = await Promise.all([
-      db.connection.count({ where: { word: { userId, language, lemma } } }),
-      db.connection.count({ where: { lineId, word: { userId, language, lemma } } }),
-    ]);
-    return { connections, savedHere: here > 0 };
+  ): Promise<{ connections: number; savedHere: boolean; personal: PersonalMeaning | null }> {
+    const word = await db.vocabularyWord.findUnique({
+      where: { userId_language_lemma: { userId, language, lemma } },
+      select: {
+        id: true,
+        savedAt: true,
+        ownTranslation: true,
+        senseTranslations: true,
+        note: true,
+        _count: { select: { connections: true } },
+      },
+    });
+    if (!word) return { connections: 0, savedHere: false, personal: null };
+    const here = await db.connection.count({ where: { lineId, wordId: word.id } });
+    return {
+      connections: word._count.connections,
+      savedHere: here > 0,
+      personal: word.savedAt ? personalOf(word) : null,
+    };
+  }
+
+  async word(userId: string, wordId: string): Promise<WordRow | null> {
+    const row = await db.vocabularyWord.findFirst({
+      where: { id: wordId, userId, savedAt: { not: null } },
+      select: {
+        id: true,
+        language: true,
+        lemma: true,
+        status: true,
+        ownTranslation: true,
+        senseTranslations: true,
+        note: true,
+        card: { select: { frontConnectionId: true } },
+        _count: { select: { connections: true } },
+        connections: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: PLACES_MAX, select: PLACE_SELECT },
+      },
+    });
+    if (!row) return null;
+    const { card, _count, connections, ...word } = row;
+    return {
+      ...word,
+      frontConnectionId: card?.frontConnectionId ?? null,
+      placesTotal: _count.connections,
+      places: connections,
+    };
+  }
+
+  async hasConnection(wordId: string, connectionId: string): Promise<boolean> {
+    return (await db.connection.count({ where: { id: connectionId, wordId } })) > 0;
+  }
+
+  async update(wordId: string, { frontConnectionId, senseTranslations, ...fields }: WordChanges): Promise<void> {
+    await db.$transaction(async (tx) => {
+      const data = { ...fields, ...(senseTranslations ? { senseTranslations } : {}) };
+      if (Object.keys(data).length > 0) await tx.vocabularyWord.update({ where: { id: wordId }, data });
+      if (frontConnectionId !== undefined)
+        await tx.card.upsert({
+          where: { wordId },
+          create: { wordId, frontConnectionId },
+          update: { frontConnectionId },
+        });
+    });
   }
 
   async save(userId: string, input: SaveInput): Promise<SavedWord> {

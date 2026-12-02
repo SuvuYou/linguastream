@@ -1,15 +1,13 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
-  SensePick as ReviewMeaning,
   type ReviewCard,
-  type ReviewConnection,
   type ReviewGrade,
   type ReviewGraded,
   type ReviewQueue,
 } from "@linguastream/contracts";
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "../dictionary/word-pack";
-import { vocabularyLemma } from "../processing/index/lemma-counts";
+import { senseTranslationsOf, toPlace } from "../vocabulary/places";
 import { ReviewRepository, type DueCard } from "./review.repository";
 import { ReviewScheduler } from "./scheduler";
 
@@ -107,9 +105,9 @@ export class ReviewService {
       },
       word.nativeLanguage,
     );
-    const pick = word.connections.length
-      ? word.connections[Math.floor(this.random() * word.connections.length)]!
-      : null;
+    const pick =
+      card.frontConnection ??
+      (word.connections.length ? word.connections[Math.floor(this.random() * word.connections.length)]! : null);
     return {
       card_id: card.id,
       state: card.state,
@@ -122,24 +120,11 @@ export class ReviewService {
         lemma: word.lemma,
         status: word.status,
         own_translation: word.ownTranslation,
+        sense_translations: senseTranslationsOf(word.senseTranslations),
         note: word.note,
       },
       native_language: word.nativeLanguage,
-      front: pick && {
-        id: pick.id,
-        video_id: pick.videoId,
-        youtube_video_id: pick.youtubeVideoId,
-        video_title: pick.videoTitle,
-        start_ms: pick.startMs,
-        end_ms: pick.endMs,
-        sentence: pick.sentence,
-        translation: pick.translation,
-        pos: pick.pos,
-        meaning: meaningOf(pick.meaning),
-        highlight: [
-          ...new Set(pick.lineWords.filter((w) => vocabularyLemma(w) === word.lemma).map((w) => w.text)),
-        ],
-      },
+      front: pick && toPlace(pick, word.lemma),
       connections: word.connectionCount,
       gloss: packed.gloss,
       gloss_language: packed.gloss_language,
@@ -149,11 +134,3 @@ export class ReviewService {
     };
   }
 }
-
-function meaningOf(value: unknown): ReviewConnection["meaning"] {
-  const parsed = ReviewMeaning.safeParse(value);
-  return parsed.success
-    ? { entry_word: parsed.data.entry_word, entry_pos: parsed.data.entry_pos, sense_index: parsed.data.sense_index }
-    : null;
-}
-

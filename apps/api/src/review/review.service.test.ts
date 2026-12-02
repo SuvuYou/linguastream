@@ -31,22 +31,26 @@ const connection = (n: number) => ({
   translation: null,
   pos: "NOUN",
   meaning: n === 2 ? { entry_word: "Hund", entry_pos: "noun", sense_index: 0, gloss: "пес", source: "user" } : null,
-  lineWords: [
-    { i: 0, text: "Der", start_ms: 0, lemma: "der", pos: "DET" },
-    { i: 1, text: "Hund", start_ms: 100, lemma: "Hund", pos: "NOUN" },
-    { i: 2, text: `${n}.`, start_ms: 200, lemma: `${n}`, pos: "NUM" },
-  ],
+  line: {
+    words: [
+      { i: 0, text: "Der", start_ms: 0, lemma: "der", pos: "DET" },
+      { i: 1, text: "Hund", start_ms: 100, lemma: "Hund", pos: "NOUN" },
+      { i: 2, text: `${n}.`, start_ms: 200, lemma: `${n}`, pos: "NUM" },
+    ],
+  },
 });
 
-const card = (lemma: string, connections = [connection(1), connection(2)]): DueCard => ({
+const card = (lemma: string, connections = [connection(1), connection(2)], front: DueCard["frontConnection"] = null): DueCard => ({
   id: ID(1),
   ...schedule,
+  frontConnection: front,
   word: {
     id: ID(2),
     language: "de",
     lemma,
     status: "learning",
     ownTranslation: null,
+    senseTranslations: [{ entry_word: "Hund", entry_pos: "noun", sense_index: 0, gloss: "dog (animal)", text: "пес" }, { bad: 1 }],
     note: "my note",
     nativeLanguage: "uk",
     connectionCount: connections.length,
@@ -113,6 +117,15 @@ describe("ReviewService", () => {
       ai: null,
     });
     expect(queue.cards[0]!.next.good).toBe("2026-12-01T10:10:00.000Z");
+    expect(queue.cards[0]!.word.sense_translations).toEqual([
+      { entry_word: "Hund", entry_pos: "noun", sense_index: 0, gloss: "dog (animal)", text: "пес" },
+    ]);
+  });
+
+  it("shows the pinned place on the front instead of a random one", async () => {
+    const { service } = setup([card("Hund", [connection(1), connection(2)], connection(1))]);
+    const [only] = (await service.queue("u1", 20)).cards;
+    expect(only!.front).toMatchObject({ id: ID(1), sentence: "Der Hund 1." });
   });
 
   it("uses the AI entry for a word missing from the dictionary, and no front without connections", async () => {

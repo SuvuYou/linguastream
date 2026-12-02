@@ -1,34 +1,14 @@
 "use client";
 
-import type { ReviewCard } from "@linguastream/contracts";
-import { Fragment } from "react";
+import type { PersonalMeaning, ReviewCard } from "@linguastream/contracts";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import MarkedSentence from "@/components/features/vocabulary/MarkedSentence";
+import type { Direction } from "@/lib/review/intervals";
+import { personalTranslation, senseRefFor, senseTranslation } from "@/lib/vocabulary/personal";
 import { isPicked } from "@/lib/watch/sense";
 import { splitToken } from "@/lib/watch/words";
-import type { Direction } from "@/lib/review/intervals";
 import ClipPlayer from "./ClipPlayer";
-
-function Marked({ text, marks, hidden }: { text: string; marks: readonly string[]; hidden?: boolean }) {
-  const words = text.split(/(\s+)/);
-  return words.map((token, i) => {
-    if (!marks.includes(token)) return <Fragment key={i}>{token}</Fragment>;
-    const { before, core, after } = splitToken(token);
-    return (
-      <Fragment key={i}>
-        {before}
-        <mark
-          className={
-            hidden
-              ? "rounded-xs bg-raised-2 px-1 text-transparent select-none"
-              : "rounded-xs bg-primary px-1 text-primary-foreground"
-          }
-        >
-          {hidden ? core.replace(/./g, "•") : core}
-        </mark>
-        {after}
-      </Fragment>
-    );
-  });
-}
 
 function exampleOf(card: ReviewCard) {
   for (const entry of card.entries)
@@ -42,7 +22,7 @@ function Sentence({ card, hideWord }: { card: ReviewCard; hideWord: boolean }) {
     return (
       <div className="flex flex-col gap-1">
         <p lang={card.word.language} className="text-xl leading-relaxed font-semibold">
-          <Marked text={front.sentence} marks={front.highlight} hidden={hideWord} />
+          <MarkedSentence text={front.sentence} marks={front.highlight} hidden={hideWord} />
         </p>
         {front.translation && hideWord && (
           <p lang={card.native_language} className="text-base text-text-2">
@@ -57,15 +37,32 @@ function Sentence({ card, hideWord }: { card: ReviewCard; hideWord: boolean }) {
   return (
     <div className="flex flex-col gap-1">
       <p lang={card.word.language} className="text-xl leading-relaxed font-semibold">
-        <Marked text={example.example!} marks={marks} hidden={hideWord} />
+        <MarkedSentence text={example.example!} marks={marks} hidden={hideWord} />
       </p>
       <span className="text-xs text-text-3">Dictionary example</span>
     </div>
   );
 }
 
+export function personalOfCard(card: ReviewCard): PersonalMeaning {
+  return {
+    word_id: card.word.id,
+    own_translation: card.word.own_translation,
+    sense_translations: card.word.sense_translations,
+    note: card.word.note,
+  };
+}
+
+export function cardSenseRef(card: ReviewCard) {
+  return senseRefFor(card.entries, card.front?.meaning);
+}
+
+function yoursOf(card: ReviewCard) {
+  return personalTranslation(personalOfCard(card), cardSenseRef(card), card.entries);
+}
+
 function meaningOf(card: ReviewCard) {
-  return card.word.own_translation ?? card.gloss ?? card.ai?.gloss ?? null;
+  return yoursOf(card)?.text ?? card.gloss ?? card.ai?.gloss ?? null;
 }
 
 export function CardFront({ card, direction }: { card: ReviewCard; direction: Direction }) {
@@ -106,7 +103,7 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
       {meaningOf(card) && (
         <p className="text-lg">
           {meaningOf(card)}
-          {card.word.own_translation && <span className="ml-2 text-xs text-text-3">your translation</span>}
+          {yoursOf(card) && <span className="ml-2 text-xs text-text-3">your translation</span>}
         </p>
       )}
       {card.front?.translation && direction === "word" && (
@@ -119,6 +116,11 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
         {card.entries.flatMap((entry, e) =>
           entry.senses.map((sense, s) => {
             const here = isPicked(card.front?.meaning, entry.word, entry.pos, s);
+            const yours = senseTranslation(
+              personalOfCard(card),
+              { entry_word: entry.word, entry_pos: entry.pos, sense_index: s },
+              card.entries,
+            );
             return (
             <li
               key={`${e}-${s}`}
@@ -136,6 +138,11 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
                   </span>
                 )}
               </span>
+              {yours && (
+                <span className="text-sm">
+                  {yours.text} <span className="text-xs text-text-3">your translation</span>
+                </span>
+              )}
               {sense.example && (
                 <span className="text-sm leading-[1.45]">
                   <span lang={card.word.language}>{sense.example}</span>
@@ -152,8 +159,18 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
           {card.ai.parts.join(" + ")} · written by AI
         </p>
       )}
-      {card.connections > 1 && (
-        <span className="text-[13px] text-text-3">Saved from {card.connections} places</span>
+      {(card.front?.video_id || card.connections > 1) && (
+        <div className="flex flex-wrap items-center gap-3 text-[13px] text-text-3">
+          {card.front?.video_id && (
+            <Link
+              href={`/watch/${card.front.video_id}?t=${card.front.start_ms}`}
+              className="inline-flex items-center gap-1.5 rounded-md bg-raised px-2.5 py-1.5 text-foreground transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              <ExternalLink className="size-3.5" aria-hidden="true" /> Open in video
+            </Link>
+          )}
+          {card.connections > 1 && <span>Saved from {card.connections} places</span>}
+        </div>
       )}
     </div>
   );

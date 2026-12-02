@@ -172,17 +172,18 @@ enum StatusSource {
 }
 
 model VocabularyWord {
-  id             String       @id @default(uuid(7)) @db.Uuid
-  userId         String       @map("user_id") @db.Uuid
-  language       String
-  lemma          String
-  status         WordStatus
-  statusSource   StatusSource @map("status_source")
-  savedAt        DateTime?    @map("saved_at") @db.Timestamptz(6)
-  ownTranslation String?      @map("own_translation")
-  note           String?
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                String       @id @default(uuid(7)) @db.Uuid
+  userId            String       @map("user_id") @db.Uuid
+  language          String
+  lemma             String
+  status            WordStatus
+  statusSource      StatusSource @map("status_source")
+  savedAt           DateTime?    @map("saved_at") @db.Timestamptz(6)
+  ownTranslation    String?      @map("own_translation")
+  senseTranslations Json         @default("[]") @map("sense_translations")
+  note              String?
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   connections Connection[]
@@ -210,9 +211,10 @@ model Connection {
   grammar        Json     @default("{}")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  word  VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
-  video Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)
-  line  Line?          @relation(fields: [lineId], references: [id], onDelete: SetNull)
+  word    VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  video   Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  line    Line?          @relation(fields: [lineId], references: [id], onDelete: SetNull)
+  frontOf Card[]
 
   @@index([wordId])
   @@index([videoId])
@@ -259,21 +261,23 @@ enum CardState {
 }
 
 model Card {
-  id            String    @id @default(uuid(7)) @db.Uuid
-  wordId        String    @unique @map("word_id") @db.Uuid
-  due           DateTime  @default(now()) @db.Timestamptz(6)
-  stability     Float     @default(0)
-  difficulty    Float     @default(0)
-  scheduledDays Int       @default(0) @map("scheduled_days")
-  learningSteps Int       @default(0) @map("learning_steps")
-  reps          Int       @default(0)
-  lapses        Int       @default(0)
-  state         CardState @default(new)
-  lastReview    DateTime? @map("last_review") @db.Timestamptz(6)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  id                String    @id @default(uuid(7)) @db.Uuid
+  wordId            String    @unique @map("word_id") @db.Uuid
+  due               DateTime  @default(now()) @db.Timestamptz(6)
+  stability         Float     @default(0)
+  difficulty        Float     @default(0)
+  scheduledDays     Int       @default(0) @map("scheduled_days")
+  learningSteps     Int       @default(0) @map("learning_steps")
+  reps              Int       @default(0)
+  lapses            Int       @default(0)
+  state             CardState @default(new)
+  lastReview        DateTime? @map("last_review") @db.Timestamptz(6)
+  frontConnectionId String?   @map("front_connection_id") @db.Uuid
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  word       VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
-  reviewLogs ReviewLog[]
+  word            VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  frontConnection Connection?    @relation(fields: [frontConnectionId], references: [id], onDelete: SetNull)
+  reviewLogs      ReviewLog[]
 
   @@map("cards")
 }
