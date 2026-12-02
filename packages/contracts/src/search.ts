@@ -16,6 +16,16 @@ export const TextRange = z.object({
 
 export type TextRange = z.infer<typeof TextRange>;
 
+export const SearchClipWord = z.object({
+  i: z.number().int().nonnegative(),
+  text: z.string(),
+  lemma: z.string(),
+  matched: z.boolean(),
+  saved: z.boolean(),
+});
+
+export type SearchClipWord = z.infer<typeof SearchClipWord>;
+
 export const SearchClip = z.object({
   video_id: z.uuid(),
   youtube_video_id: z.string(),
@@ -27,6 +37,8 @@ export const SearchClip = z.object({
   translation: z.string().nullable(),
   match: SearchMatch,
   marks: z.array(TextRange),
+  words: z.array(SearchClipWord),
+  word_i: z.number().int().nonnegative().nullable(),
 });
 
 export type SearchClip = z.infer<typeof SearchClip>;

@@ -277,6 +277,10 @@ export function mockSaveWord(videoId: string, line: Line, i: number): SavedWord 
   return { language: "de", lemma, status: mockWordStatus(lemma), connections: places.size, already_saved: already };
 }
 
+export function mockSavedHere(lemma: string, videoId: string, index: number): boolean {
+  return saved.get(lemma)?.has(`${videoId}:${index}`) ?? false;
+}
+
 export function setMockWordStatus(lemma: string, status: WordStatus) {
   statuses.set(lemma, status);
 }

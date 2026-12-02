@@ -11,7 +11,7 @@ import { DictionaryRepository, glossKey } from "../dictionary/dictionary.reposit
 import { glossKeyOf, pickEntry, shortGloss } from "../dictionary/word-pack";
 import type { StoredWord } from "../processing/analyse/analyse";
 import { VocabularyRepository } from "../vocabulary/vocabulary.repository";
-import { exactMarks, headlineMarks, wordMarks } from "./marks";
+import { clipWords, exactMarks, headlineMarks, wordMarks } from "./marks";
 import { SearchRepository } from "./search.repository";
 import type { LemmaFormRow } from "./search.sql";
 
@@ -70,12 +70,20 @@ export class SearchService {
       }),
       lemmas && languages && page === 0 ? this.word(userId, languages, [...lemmas]) : null,
     ]);
+    const saved = await this.repository.savedLemmas(userId, rows.map((row) => row.lineId));
     this.logger.debug(`Search took ${Math.round(performance.now() - started)} ms, ${rows[0]?.total ?? 0} hits`);
     return {
       query,
       word,
       items: rows.map((row): SearchClip => {
         const match = KINDS[row.kind]!;
+        const stored = (row.words as StoredWord[] | null) ?? [];
+        const marks = exact
+          ? exactMarks(row.text, query)
+          : match === "word"
+            ? wordMarks(row.text, stored, lemmas ?? new Set())
+            : headlineMarks((match === "translation" ? row.translationHeadline : row.headline) ?? "");
+        const words = clipWords(row.text, stored, match === "translation" ? [] : marks, saved.get(row.lineId) ?? new Set());
         return {
           video_id: row.videoId,
           youtube_video_id: row.youtubeVideoId,
@@ -86,11 +94,9 @@ export class SearchService {
           text: row.text,
           translation: row.translation,
           match,
-          marks: exact
-            ? exactMarks(row.text, query)
-            : match === "word"
-              ? wordMarks(row.text, (row.words as StoredWord[] | null) ?? [], lemmas ?? new Set())
-              : headlineMarks((match === "translation" ? row.translationHeadline : row.headline) ?? ""),
+          marks,
+          words: [...words.filter((w) => w.matched), ...words.filter((w) => !w.matched)],
+          word_i: match === "word" ? (words.find((w) => w.matched)?.i ?? null) : null,
         };
       }),
       page,

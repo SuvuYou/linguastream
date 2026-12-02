@@ -117,3 +117,10 @@ export function lemmasOfForm(language: string, form: string) {
   return Prisma.sql`
     SELECT DISTINCT lemma FROM dictionary_forms WHERE language = ${language} AND form_lower = lower(${form})`;
 }
+
+export function savedLemmas(userId: string, lineIds: string[]) {
+  return Prisma.sql`
+    SELECT DISTINCT c.line_id AS "lineId", w.lemma
+    FROM connections c JOIN vocabulary_words w ON w.id = c.word_id
+    WHERE w.user_id = ${userId}::uuid AND c.line_id = ANY(${lineIds}::uuid[])`;
+}

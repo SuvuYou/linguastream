@@ -1,7 +1,7 @@
 "use client";
 
 import type { SearchClip, SearchMatch, SearchWord } from "@linguastream/contracts";
-import { ChevronLeft, ChevronRight, Play, Search } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Play, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -9,7 +9,7 @@ import ClipPlayer from "@/components/features/review/ClipPlayer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLibrarySearch } from "@/hooks/useLibrarySearch";
+import { useLibrarySearch, useSaveClipWord } from "@/hooks/useLibrarySearch";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { coverTint, thumbnailUrl } from "@/lib/library/format";
 import { markedPieces } from "@/lib/search/marks";
@@ -112,17 +112,27 @@ function ClipRow({
   id,
   selected,
   previewing,
+  picking,
+  saving,
+  failed,
   onHover,
   onOpen,
   onPreview,
+  onMakeCard,
+  onSave,
 }: {
   clip: SearchClip;
   id: string;
   selected: boolean;
   previewing: boolean;
+  picking: boolean;
+  saving: number | null;
+  failed: boolean;
   onHover(): void;
   onOpen(): void;
   onPreview(): void;
+  onMakeCard(): void;
+  onSave(i: number): void;
 }) {
   const [thumbFailed, setThumbFailed] = useState(false);
   const translationMatch = clip.match === "translation";
@@ -167,16 +177,81 @@ function ClipRow({
         <span className="truncate text-xs text-text-3">
           {clip.video_title} · <span className="font-mono">{formatTime(clip.start_ms)}</span>
         </span>
+        {picking && (
+          <div role="group" aria-label="Pick a word to save" className="mt-1.5 flex flex-wrap gap-1.5">
+            {clip.words.map((w) => (
+              <button
+                key={w.i}
+                type="button"
+                lang="de"
+                disabled={w.saved || saving !== null}
+                aria-label={w.saved ? `${w.text}, saved` : `Save ${w.text}`}
+                onClick={() => onSave(w.i)}
+                className={cn(
+                  "flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[13px] transition-colors hover:bg-raised hover:text-foreground disabled:pointer-events-none",
+                  w.matched ? "text-accent-text" : "text-text-2",
+                  w.saved && "border-transparent bg-raised-2 text-text-3",
+                )}
+              >
+                {w.saved && <Check aria-hidden="true" className="size-3" />}
+                {saving === w.i ? "Saving…" : w.text}
+              </button>
+            ))}
+            {clip.words.length === 0 && <span className="text-xs text-text-3">No words to save in this line.</span>}
+            {failed && <span className="text-xs text-destructive">Couldn&apos;t save</span>}
+          </div>
+        )}
         {previewing && (
           <div className="mt-2 w-full max-w-[360px]">
             <ClipPlayer clip={clip} autoPlay />
           </div>
         )}
       </div>
-      <Button size="sm" variant="secondary" onClick={onOpen} className={cn(!selected && "invisible")} tabIndex={selected ? 0 : -1}>
-        Open
-      </Button>
+      <span className="flex items-center gap-2">
+        <Button size="sm" variant="secondary" onClick={onOpen} tabIndex={selected ? 0 : -1} className={cn(!selected && "invisible")}>
+          Open
+        </Button>
+        <MakeCardButton clip={clip} picking={picking} saving={saving !== null} failed={failed} selected={selected} onClick={onMakeCard} />
+      </span>
     </div>
+  );
+}
+
+const savedWord = (clip: SearchClip) => clip.word_i !== null && clip.words.some((w) => w.i === clip.word_i && w.saved);
+
+function MakeCardButton({
+  clip,
+  picking,
+  saving,
+  failed,
+  selected,
+  onClick,
+}: {
+  clip: SearchClip;
+  picking: boolean;
+  saving: boolean;
+  failed: boolean;
+  selected: boolean;
+  onClick(): void;
+}) {
+  if (savedWord(clip))
+    return (
+      <span className="flex h-8 items-center gap-1 px-2 text-xs text-text-2">
+        <Check aria-hidden="true" className="size-3.5" /> Saved
+      </span>
+    );
+  const direct = clip.word_i !== null;
+  return (
+    <Button
+      size="sm"
+      onClick={onClick}
+      disabled={direct && saving}
+      aria-expanded={direct ? undefined : picking}
+      tabIndex={selected ? 0 : -1}
+      className={cn(!selected && !saving && "invisible")}
+    >
+      {direct && saving ? "Saving…" : direct && failed ? "Couldn't save" : "Make card"}
+    </Button>
   );
 }
 
@@ -221,6 +296,8 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
   const search = useLibrarySearch(query, page, exact);
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
+  const [picking, setPicking] = useState<string | null>(null);
+  const save = useSaveClipWord();
   const listRef = useRef<HTMLDivElement>(null);
   const clips = search.data?.items ?? [];
   const word = search.data?.word ?? null;
@@ -235,10 +312,21 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
     router.push(`/watch/${clip.video_id}?t=${clip.start_ms}`);
   };
 
+  const makeCard = (clip: SearchClip | undefined) => {
+    if (!clip) return;
+    if (clip.word_i === null) setPicking(picking === key(clip) ? null : key(clip));
+    else if (!savedWord(clip) && !save.isPending) save.mutate({ clip, i: clip.word_i });
+  };
+
+  const savingOn = (clip: SearchClip) =>
+    save.isPending && save.variables && key(save.variables.clip) === key(clip) ? save.variables.i : null;
+  const failedOn = (clip: SearchClip) => save.isError && !!save.variables && key(save.variables.clip) === key(clip);
+
   const goTo = (next: number) => {
     setPage(next);
     setSelected(0);
     setPreview(null);
+    setPicking(null);
     if (listRef.current) listRef.current.scrollTop = 0;
   };
 
@@ -250,7 +338,8 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
         setSelected((index) => Math.max(0, Math.min(clips.length - 1, index + (event.key === "ArrowDown" ? 1 : -1))));
       } else if (event.key === "Enter") {
         event.preventDefault();
-        open(clips[selected]);
+        if (event.metaKey || event.ctrlKey) makeCard(clips[selected]);
+        else open(clips[selected]);
       }
     };
     input?.addEventListener("keydown", onKeyDown);
@@ -310,9 +399,14 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
                 id={`search-clip-${index}`}
                 selected={index === selected}
                 previewing={preview === key(clip)}
+                picking={picking === key(clip)}
+                saving={savingOn(clip)}
+                failed={failedOn(clip)}
                 onHover={() => setSelected(index)}
                 onOpen={() => open(clip)}
                 onPreview={() => setPreview(preview === key(clip) ? null : key(clip))}
+                onMakeCard={() => makeCard(clip)}
+                onSave={(i) => save.mutate({ clip, i })}
               />
             </Fragment>
           ))}
@@ -324,6 +418,9 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
         </span>
         <span>
           <kbd className={KBD}>↵</kbd> open
+        </span>
+        <span>
+          <kbd className={KBD}>⌘↵</kbd> make card
         </span>
         <span className="ml-auto font-mono tabular-nums">
           {pageCount > 1 ? `${from}–${from + clips.length - 1} of ${total}` : `${total} ${total === 1 ? "clip" : "clips"}`}

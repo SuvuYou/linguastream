@@ -1,6 +1,6 @@
 import { SEARCH_PAGE_SIZE, type Line, type SearchClip, type SearchMatch, type SearchPage, type TextRange } from "@linguastream/contracts";
 import { mockVideos } from "./watch";
-import { lemmaOf } from "./words";
+import { lemmaOf, mockSavedHere } from "./words";
 
 const bare = (word: string) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
@@ -19,6 +19,16 @@ function ranges(text: string, words: readonly string[]): TextRange[] {
 
 function clip(videoId: string, line: Line, match: SearchMatch, marks: TextRange[]): SearchClip {
   const { video } = mockVideos[videoId]!;
+  let cursor = 0;
+  const words = line.words.flatMap((w) => {
+    const at = line.text.indexOf(w.text, cursor);
+    cursor = at + w.text.length;
+    const text = bare(w.text);
+    if (!w.lemma || !text) return [];
+    const start = at + w.text.indexOf(text);
+    const matched = marks.some((m) => m.start < start + text.length && m.end > start);
+    return [{ i: w.i, text, lemma: w.lemma, matched, saved: mockSavedHere(w.lemma, videoId, line.index) }];
+  });
   return {
     video_id: video.id,
     youtube_video_id: video.youtube_video_id,
@@ -30,6 +40,8 @@ function clip(videoId: string, line: Line, match: SearchMatch, marks: TextRange[
     translation: line.translation,
     match,
     marks,
+    words: [...words.filter((w) => w.matched), ...words.filter((w) => !w.matched)],
+    word_i: match === "word" ? (words.find((w) => w.matched)?.i ?? null) : null,
   };
 }
 

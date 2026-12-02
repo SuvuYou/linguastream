@@ -18,13 +18,28 @@ vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
 }));
 
-const api = { fail: false, override: null as ((q: string, page: number) => SearchPage) | null, calls: [] as string[] };
+const api = {
+  fail: false,
+  saveFail: false,
+  override: null as ((q: string, page: number) => SearchPage) | null,
+  calls: [] as string[],
+  saves: [] as string[],
+};
 
 function stubApi() {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input), "http://localhost");
+      if (url.pathname.endsWith("/save")) {
+        api.saves.push(url.pathname);
+        if (api.saveFail) return new Response(JSON.stringify({ error: "boom" }), { status: 500 });
+        const lemma = url.pathname.split("/").at(-2) === "999" ? "x" : "Hafen";
+        return new Response(
+          JSON.stringify({ language: "de", lemma, status: "learning", connections: 1, already_saved: false }),
+          { status: 200 },
+        );
+      }
       if (url.pathname !== "/api/library/search") return new Response("{}", { status: 404 });
       api.calls.push(url.search);
       if (api.fail) return new Response(JSON.stringify({ error: "boom" }), { status: 500 });
@@ -78,8 +93,10 @@ const dialog = () => within(screen.getByRole("dialog", { name: "Search your vide
 
 beforeEach(() => {
   api.fail = false;
+  api.saveFail = false;
   api.override = null;
   api.calls = [];
+  api.saves = [];
   nav.push.mockClear();
   vi.mocked(factory).mockClear();
   useSearchOverlay.setState({ open: false, query: "", exact: false });
@@ -214,6 +231,68 @@ describe("SearchOverlay", () => {
     fireEvent.keyDown(screen.getByRole("combobox"), { code: "KeyE", key: "´", altKey: true });
     expect(button).toHaveAttribute("aria-pressed", "false");
     expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: false });
+  });
+
+  it("makes a card from a word match with the button or Ctrl+Enter, then shows it saved", async () => {
+    renderOverlay();
+    const user = await searchFor("Hafen");
+    const options = await dialog().findAllByRole("option");
+    const [first, second] = mockSearch("Hafen", 0).items;
+    await user.click(within(options[0]!).getByRole("button", { name: "Make card" }));
+    expect(api.saves).toEqual([`/api/videos/${first!.video_id}/lines/${first!.line_index}/words/${first!.word_i}/save`]);
+    expect(await within(dialog().getAllByRole("option")[0]!).findByText("Saved")).toBeInTheDocument();
+    expect(within(dialog().getAllByRole("option")[0]!).queryByRole("button", { name: "Make card" })).toBeNull();
+    expect(within(dialog().getByRole("region", { name: "Word" })).getByText("Learning")).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter", ctrlKey: true });
+    await waitFor(() => expect(api.saves).toHaveLength(2));
+    expect(api.saves[1]).toBe(`/api/videos/${second!.video_id}/lines/${second!.line_index}/words/${second!.word_i}/save`);
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it("picks a word to save on a phrase match, matched words first", async () => {
+    const base = mockSearch("Hafen", 0).items[0]!;
+    const words = [
+      { i: 3, text: "Hafen", lemma: "Hafen", matched: true, saved: false },
+      { i: 0, text: "Wir", lemma: "wir", matched: false, saved: true },
+      { i: 1, text: "fangen", lemma: "anfangen", matched: false, saved: false },
+    ];
+    api.override = (q, page) => ({
+      query: q,
+      word: null,
+      items: [{ ...base, match: "phrase", word_i: null, words }],
+      page,
+      page_size: 20,
+      total: 1,
+    });
+    renderOverlay();
+    const user = await searchFor("am Hafen");
+    const option = (await dialog().findAllByRole("option"))[0]!;
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter", metaKey: true });
+    const group = within(await within(option).findByRole("group", { name: "Pick a word to save" }));
+    expect(group.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Save Hafen", "Wir, saved", "Save fangen"]);
+    expect(group.getByRole("button", { name: "Wir, saved" })).toBeDisabled();
+    expect(api.saves).toEqual([]);
+    await user.click(group.getByRole("button", { name: "Save Hafen" }));
+    expect(api.saves).toEqual([`/api/videos/${base.video_id}/lines/${base.line_index}/words/3/save`]);
+    expect(await group.findByRole("button", { name: "Hafen, saved" })).toBeDisabled();
+    await user.click(within(option).getByRole("button", { name: "Make card" }));
+    expect(within(option).queryByRole("group")).toBeNull();
+  });
+
+  it("shows clips already saved from their line, and a failed save", async () => {
+    const base = mockSearch("Hafen", 0).items[0]!;
+    const saved = { ...base, words: base.words.map((w) => (w.i === base.word_i ? { ...w, saved: true } : w)) };
+    api.override = (q, page) => ({ query: q, word: null, items: [saved, { ...base, line_index: 99 }], page, page_size: 20, total: 2 });
+    api.saveFail = true;
+    renderOverlay();
+    const user = await searchFor("Hafen");
+    const [first, second] = await dialog().findAllByRole("option");
+    expect(within(first!).getByText("Saved")).toBeInTheDocument();
+    await user.hover(second!);
+    await user.click(within(second!).getByRole("button", { name: "Make card" }));
+    expect(await within(second!).findByRole("button", { name: "Couldn't save" })).toBeEnabled();
   });
 
   it("keeps the query while the page stays and clears it when the page changes", async () => {

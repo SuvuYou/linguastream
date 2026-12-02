@@ -138,6 +138,26 @@ describe("SearchRepository (Postgres)", () => {
     expect((await exact(u.id, "Grüß")).map((r) => r.text)).toEqual([]);
   });
 
+  it("finds the lemmas the user saved from given lines, never another user's", async () => {
+    const u = await user();
+    const other = await user();
+    const v = await video(u.id, "Ein Tag", new Date());
+    await track(v.id, [{ text: "Der Hafen.", lemmas: ["Hafen"] }, { text: "Die Stadt.", lemmas: ["Stadt"] }]);
+    const [first, second] = await db.line.findMany({ where: { track: { videoId: v.id } }, orderBy: { index: "asc" } });
+    const connect = async (userId: string, lemma: string, lineId: string) => {
+      const word = await db.vocabularyWord.create({ data: { userId, language: "de", lemma, status: "learning", statusSource: "save" } });
+      await db.connection.create({
+        data: { wordId: word.id, lineId, youtubeVideoId: "yt", videoTitle: "Ein Tag", startMs: 0, endMs: 900, sentence: "Der Hafen." },
+      });
+    };
+    await connect(u.id, "Hafen", first!.id);
+    await connect(other.id, "Stadt", second!.id);
+
+    const saved = await repo.savedLemmas(u.id, [first!.id, second!.id]);
+    expect([...saved].map(([line, lemmas]) => [line, [...lemmas]])).toEqual([[first!.id, ["Hafen"]]]);
+    expect((await repo.savedLemmas(u.id, [])).size).toBe(0);
+  });
+
   it("finds the lemmas a form belongs to in the dictionary", async () => {
     await db.dictionaryForm.createMany({
       data: [

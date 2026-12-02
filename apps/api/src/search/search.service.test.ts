@@ -28,6 +28,7 @@ function setup(rows: SearchRow[], forms: string[] = [], native = "en") {
     languages: vi.fn(async () => ({ learningLanguage: "de", nativeLanguage: native })),
     lemmasOfForm: vi.fn(async () => forms),
     search: vi.fn(async () => rows),
+    savedLemmas: vi.fn(async () => new Map<string, Set<string>>()),
     lemmaForms: vi.fn(async () => [
       { lemma: "gehen", text: "ging", uses: 4 },
       { lemma: "gehen", text: "Geht", uses: 1 },
@@ -121,6 +122,51 @@ describe("SearchService", () => {
     expect(repository.search).toHaveBeenCalledWith(expect.objectContaining({ query: "die", exact: true }));
     expect(page.items[0]).toMatchObject({ match: "word", marks: [{ start: 0, end: 3 }, { start: 11, end: 14 }] });
     expect(page.word).toMatchObject({ lemma: "gehen" });
+  });
+
+  it("lists the line's savable words, matched first, with the word to save and what is already saved", async () => {
+    const { service, repository } = setup(
+      [
+        row({
+          kind: 0,
+          text: "Er ging nach Hause, 2 Mal.",
+          words: [
+            { i: 0, text: "Er", start_ms: 0, lemma: "er", pos: "PRON" },
+            { i: 1, text: "ging", start_ms: 0, lemma: "gehen", pos: "VERB" },
+            { i: 2, text: "nach", start_ms: 0, lemma: "nach", pos: "ADP" },
+            { i: 3, text: "Hause,", start_ms: 0, lemma: "Haus", pos: "NOUN" },
+            { i: 4, text: "2", start_ms: 0, lemma: "2", pos: "NUM" },
+            { i: 5, text: "Mal.", start_ms: 0, lemma: "Mal", pos: "NOUN" },
+          ],
+        }),
+      ],
+      ["gehen"],
+    );
+    repository.savedLemmas.mockResolvedValueOnce(new Map([["l1", new Set(["Haus"])]]));
+    const [clip] = (await service.search("u1", "ging", 0)).items;
+    expect(repository.savedLemmas).toHaveBeenCalledWith("u1", ["l1"]);
+    expect(clip!.word_i).toBe(1);
+    expect(clip!.words.map((w) => [w.i, w.text, w.matched, w.saved])).toEqual([
+      [1, "ging", true, false],
+      [0, "Er", false, false],
+      [2, "nach", false, false],
+      [3, "Hause", false, true],
+      [5, "Mal", false, false],
+    ]);
+  });
+
+  it("has no word to save on phrase and translation matches", async () => {
+    const words = [
+      { i: 0, text: "keine", start_ms: 0, lemma: "kein", pos: "DET" },
+      { i: 1, text: "Ahnung.", start_ms: 0, lemma: "Ahnung", pos: "NOUN" },
+    ];
+    const { service } = setup([
+      row({ kind: 1, text: "keine Ahnung.", words, headline: `keine ${MARK_START}Ahnung${MARK_END}.` }),
+      row({ kind: 3, text: "keine Ahnung.", words, translationHeadline: `${MARK_START}no${MARK_END} idea` }),
+    ]);
+    const [phrase, translation] = (await service.search("u1", "Ahnung haben", 0)).items;
+    expect([phrase!.word_i, phrase!.words.map((w) => [w.text, w.matched])]).toEqual([null, [["Ahnung", true], ["keine", false]]]);
+    expect([translation!.word_i, translation!.words.map((w) => w.matched)]).toEqual([null, [false, false]]);
   });
 
   it("answers an empty page with a total of 0", async () => {

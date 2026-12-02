@@ -38,6 +38,11 @@ describe("search contract", () => {
           translation: null,
           match: "word",
           marks: [{ start: 14, end: 19 }],
+          words: [
+            { i: 1, text: "fangen", lemma: "anfangen", matched: false, saved: false },
+            { i: 3, text: "Hafen", lemma: "Hafen", matched: true, saved: true },
+          ],
+          word_i: 3,
         },
       ],
       page: 0,

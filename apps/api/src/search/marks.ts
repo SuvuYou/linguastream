@@ -1,4 +1,5 @@
-import type { TextRange } from "@linguastream/contracts";
+import type { SearchClipWord, TextRange } from "@linguastream/contracts";
+import { isCountedWord } from "../processing/index/lemma-counts";
 import type { StoredWord } from "../processing/analyse/analyse";
 import { MARK_END, MARK_START } from "./search.sql";
 
@@ -37,4 +38,31 @@ export function exactMarks(text: string, query: string): TextRange[] {
   if (words.length === 0) return [];
   const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.join("[^\\p{L}\\p{N}]+")}(?![\\p{L}\\p{N}])`, "giu");
   return [...text.matchAll(pattern)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+}
+
+export function clipWords(
+  text: string,
+  words: readonly StoredWord[],
+  marks: readonly TextRange[],
+  saved: ReadonlySet<string>,
+): SearchClipWord[] {
+  const out: SearchClipWord[] = [];
+  let cursor = 0;
+  for (const word of words) {
+    const at = text.indexOf(word.text, cursor);
+    if (at < 0) continue;
+    cursor = at + word.text.length;
+    if (!isCountedWord(word)) continue;
+    const [, before = "", core = ""] = EDGES.exec(word.text) ?? [];
+    const start = at + before.length;
+    const end = start + core.length;
+    out.push({
+      i: word.i,
+      text: core || word.text,
+      lemma: word.lemma,
+      matched: marks.some((m) => m.start < end && m.end > start),
+      saved: saved.has(word.lemma),
+    });
+  }
+  return out;
 }
