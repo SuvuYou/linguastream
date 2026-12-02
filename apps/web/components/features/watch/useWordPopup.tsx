@@ -22,6 +22,7 @@ export function useWordPopup(
   video: VideoDetail,
   ready: boolean,
   player: { playing: boolean; toggle(): void; seek(ms: number): void },
+  backLabel?: string,
 ) {
   const statuses = useWordStatuses(video.id, ready);
   const [target, setTarget] = useState<WordTarget | null>(null);
@@ -113,6 +114,7 @@ export function useWordPopup(
           videoId={video.id}
           onSeek={player.seek}
           onClose={() => close(true)}
+          backLabel={backLabel}
         />
       ) : null,
     words: {

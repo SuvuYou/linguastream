@@ -135,6 +135,35 @@ export const WordLookup = z.object({
 
 export type WordLookup = z.infer<typeof WordLookup>;
 
+export const WORD_LEMMA_MAX = 100;
+
+export const WordUse = z.object({
+  line_index: z.number().int().nonnegative(),
+  i: z.number().int().nonnegative(),
+  start_ms: z.number().int().nonnegative(),
+  text: z.string(),
+  marks: z.array(z.string()),
+});
+
+export type WordUse = z.infer<typeof WordUse>;
+
+export const WordUses = z.object({
+  lemma: z.string(),
+  uses: z.array(WordUse),
+});
+
+export type WordUses = z.infer<typeof WordUses>;
+
+export const getWordUsesRoute = defineRoute({
+  method: "GET",
+  path: "/api/videos/:videoId/words/:lemma/uses",
+  params: z.object({
+    videoId: z.uuid(),
+    lemma: z.string().trim().min(1).max(WORD_LEMMA_MAX),
+  }),
+  response: WordUses,
+});
+
 export const lookupWordRoute = defineRoute({
   method: "GET",
   path: "/api/videos/:videoId/lines/:index/words/:i",
@@ -146,7 +175,6 @@ export const lookupWordRoute = defineRoute({
   response: WordLookup,
 });
 
-export const WORD_LEMMA_MAX = 100;
 
 export const SetWordStatus = z.object({
   language: z.string().min(2).max(16),

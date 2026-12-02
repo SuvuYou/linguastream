@@ -15,8 +15,36 @@ export interface LookupLine {
   words: StoredWord[];
 }
 
+export interface UseLine {
+  index: number;
+  startMs: number;
+  text: string;
+  words: StoredWord[];
+}
+
 @Injectable()
 export class WordLookupRepository {
+  async linesWithLemma(userId: string, videoId: string, lemma: string): Promise<UseLine[] | null> {
+    const track = await db.track.findFirst({
+      where: { videoId, status: "ready", video: { userId } },
+      orderBy: { createdAt: "desc" },
+      select: {
+        lines: {
+          where: { lemmas: { has: lemma } },
+          orderBy: { index: "asc" },
+          select: { index: true, startMs: true, text: true, words: true },
+        },
+      },
+    });
+    if (!track) return null;
+    return track.lines.map((line) => ({
+      index: line.index,
+      startMs: line.startMs,
+      text: line.text,
+      words: (line.words as unknown as StoredWord[] | null) ?? [],
+    }));
+  }
+
   async line(userId: string, videoId: string, index: number): Promise<LookupLine | null> {
     const track = await db.track.findFirst({
       where: { videoId, status: "ready", video: { userId } },

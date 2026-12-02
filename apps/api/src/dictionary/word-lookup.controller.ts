@@ -11,6 +11,7 @@ import {
   Res,
 } from "@nestjs/common";
 import {
+  getWordUsesRoute,
   lookupWordRoute,
   saveWordRoute,
   getWordSenseRoute,
@@ -21,6 +22,7 @@ import {
   type RequestParams,
   type SavedWord,
   type WordLookup,
+  type WordUses,
 } from "@linguastream/contracts";
 import type { Response } from "express";
 import type { AuthUser } from "../auth/auth-user";
@@ -41,6 +43,16 @@ export class WordLookupController {
     @Inject(WordSaveService) private readonly saves: WordSaveService,
     @Inject(SenseService) private readonly senses: SenseService,
   ) {}
+
+  @Get(":videoId/words/:lemma/uses")
+  async uses(
+    @CurrentUser() user: AuthUser,
+    @ValidParams(getWordUsesRoute) params: RequestParams<typeof getWordUsesRoute>,
+  ): Promise<WordUses> {
+    const uses = await this.lookups.uses(user.id, params.videoId, params.lemma);
+    if (!uses) throw new NotFoundException({ error: "Video not found" } satisfies ApiError);
+    return uses;
+  }
 
   @Get(":videoId/lines/:index/words/:i")
   async lookup(

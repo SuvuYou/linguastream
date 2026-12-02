@@ -1,0 +1,179 @@
+"use client";
+
+import {
+  coverageGroup,
+  coverageOf,
+  knownPercent,
+  rankBands,
+  type CoverageGroup,
+  type PackWord,
+  type WordColours,
+} from "@linguastream/contracts";
+import { ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+import { subtitleColour } from "@/lib/watch/colours";
+
+const GROUPS: { group: CoverageGroup; label: string; bar: string }[] = [
+  { group: "known", label: "Known", bar: "bg-known" },
+  { group: "learning", label: "Learning", bar: "bg-learning" },
+  { group: "unknown", label: "Unknown", bar: "bg-unknown" },
+];
+
+const USES = [
+  { label: "Used 10+ times", min: 10 },
+  { label: "Used 3–9 times", min: 3 },
+  { label: "Used 1–2 times", min: 1 },
+];
+
+const thousands = (n: number) => n.toLocaleString("en-US").replace(/,/g, " ");
+
+function bandTitle(from: number | null, to: number | null) {
+  if (from === null) return "Not in the frequency list";
+  return to === null ? `Rank ${thousands(from)}+` : `Rank ${thousands(from)} – ${thousands(to)}`;
+}
+
+function distinct(words: readonly PackWord[]) {
+  const counts = { known: 0, learning: 0, unknown: 0 };
+  for (const word of words) counts[coverageGroup(word.status)]++;
+  return counts;
+}
+
+function StatusBar({ counts, className }: { counts: Record<CoverageGroup, number>; className: string }) {
+  const total = counts.known + counts.learning + counts.unknown;
+  return (
+    <span aria-hidden="true" className={cn("flex gap-0.5 overflow-hidden", className)}>
+      {GROUPS.map(({ group, bar }) =>
+        counts[group] > 0 ? <span key={group} className={bar} style={{ width: `${(counts[group] / total) * 100}%` }} /> : null,
+      )}
+    </span>
+  );
+}
+
+function Coverage({ words }: { words: readonly PackWord[] }) {
+  const uses = coverageOf(words);
+  const counts = distinct(words);
+  return (
+    <section aria-label="Coverage" className="flex flex-col gap-2 px-1">
+      <p className="flex items-baseline gap-2">
+        <b className="font-mono text-[26px] leading-none tabular-nums">{knownPercent(uses) ?? 0}%</b>
+        <span className="text-[13px] text-text-3">of the words in this video you know</span>
+      </p>
+      <StatusBar counts={uses} className="h-2 rounded-xs" />
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-2">
+        {GROUPS.map(({ group, label, bar }) => (
+          <span key={group} className="flex items-center gap-1.5">
+            <span aria-hidden="true" className={cn("size-2 rounded-[2px]", bar)} />
+            {label} <span className="font-mono tabular-nums">{counts[group]}</span>
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+function Band({
+  title,
+  words,
+  language,
+  colours,
+  onOpen,
+}: {
+  title: string;
+  words: readonly PackWord[];
+  language: string;
+  colours: WordColours;
+  onOpen(lemma: string, element: HTMLElement): void;
+}) {
+  const [open, setOpen] = useState(false);
+  const groups = USES.map((use, k) => ({
+    label: use.label,
+    words: words.filter((w) => w.count >= use.min && (k === 0 || w.count < USES[k - 1]!.min)),
+  })).filter((group) => group.words.length > 0);
+  return (
+    <section aria-label={title} className="flex flex-col gap-1.5">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="grid min-h-10 w-full grid-cols-[16px_minmax(0,1fr)_56px] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <ChevronRight
+          aria-hidden="true"
+          className={cn("size-4 text-text-3 transition-transform motion-reduce:transition-none", open && "rotate-90")}
+        />
+        <span className="text-[13px] font-semibold">{title}</span>
+        <StatusBar counts={distinct(words)} className="h-1.5 rounded-full bg-raised-2" />
+      </button>
+      {open && (
+        <div className="flex flex-col gap-2.5 pr-2 pb-1.5 pl-[34px]">
+          {groups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-1.5">
+              <h4 className="text-[11px] font-semibold tracking-wide text-text-3">{group.label}</h4>
+              <ul className="flex flex-wrap gap-x-1.5 gap-y-1">
+                {group.words.map((word) => {
+                  const colour = subtitleColour(word.status, colours);
+                  const chip = colour !== undefined && colours.mode === "background";
+                  return (
+                    <li key={word.lemma}>
+                      <button
+                        type="button"
+                        lang={language}
+                        data-lemma={word.lemma}
+                        onClick={(event) => onOpen(word.lemma, event.currentTarget)}
+                        className={cn(
+                          "rounded-xs px-1 text-sm font-semibold transition-[background-color,filter,box-shadow] hover:ring-1 hover:ring-text-3 focus-visible:outline-2 focus-visible:outline-ring",
+                          chip ? cn(colour, "hover:brightness-125") : cn(colour, "hover:bg-raised-2"),
+                        )}
+                      >
+                        {word.lemma}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function WordsPanel({
+  tabs,
+  words,
+  language,
+  colours,
+  onOpen,
+}: {
+  tabs: React.ReactNode;
+  words: readonly PackWord[];
+  language: string;
+  colours: WordColours;
+  onOpen(lemma: string, element: HTMLElement): void;
+}) {
+  const bands = useMemo(() => rankBands(words), [words]);
+  return (
+    <aside
+      aria-label="Words"
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-panel @max-[600px]:rounded-none"
+    >
+      <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-2">{tabs}</div>
+      <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-3.5 pt-0.5 pb-4 [scrollbar-color:var(--raised-2)_transparent] [scrollbar-width:thin]">
+        <Coverage words={words} />
+        <div className="h-px bg-border" />
+        {bands.map((band) => (
+          <Band
+            key={band.from ?? "unranked"}
+            title={bandTitle(band.from, band.to)}
+            words={band.words}
+            language={language}
+            colours={colours}
+            onOpen={onOpen}
+          />
+        ))}
+      </div>
+    </aside>
+  );
+}

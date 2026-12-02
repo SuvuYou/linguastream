@@ -27,6 +27,10 @@
   ::selection {
     background: color-mix(in srgb, var(--primary) 30%, transparent);
   }
+
+  :is(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], summary, select, label[for]):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
 }
 
 .plyr {

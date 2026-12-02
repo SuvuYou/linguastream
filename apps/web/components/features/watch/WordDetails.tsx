@@ -6,6 +6,7 @@ import { Tabs } from "radix-ui";
 import { useState } from "react";
 import SavedFrom from "@/components/features/vocabulary/SavedFrom";
 import WordEditForm from "@/components/features/vocabulary/WordEditForm";
+import UsesInVideo from "./UsesInVideo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUpdateVocabularyWord } from "@/hooks/useVocabulary";
@@ -230,6 +231,7 @@ export default function WordDetails({
   videoId,
   onSeek,
   onClose,
+  backLabel = "Transcript",
 }: {
   lemma: string;
   status: WordStatus | null;
@@ -242,6 +244,7 @@ export default function WordDetails({
   videoId: string;
   onSeek(ms: number): void;
   onClose(): void;
+  backLabel?: string;
 }) {
   const places = savedPlaces(lookup);
   const [editing, setEditing] = useState(false);
@@ -255,7 +258,7 @@ export default function WordDetails({
     >
       <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-2 text-[13px]">
         <Button variant="ghost" size="sm" onClick={onClose} className="gap-1 pr-2.5 pl-1.5">
-          <ChevronLeft className="size-[18px]" /> Transcript
+          <ChevronLeft className="size-[18px]" /> {backLabel}
         </Button>
         <Button variant="ghost" size="icon-sm" aria-label="Close details" onClick={onClose} className="ml-auto">
           <X className="size-[18px]" />
@@ -313,6 +316,9 @@ export default function WordDetails({
           </Tabs.List>
           <Tabs.Content value="meanings" className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 focus-visible:outline-none">
             <Meanings lookup={lookup} choice={sense} />
+            {lookup.lemma && (
+              <UsesInVideo videoId={videoId} lemma={lookup.lemma} language={lookup.language} onSeek={onSeek} />
+            )}
             {personal && (
               <SavedFrom wordId={personal.word_id} videoId={videoId} language={lookup.language} onSeek={onSeek} />
             )}

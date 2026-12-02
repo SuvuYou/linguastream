@@ -2,6 +2,7 @@
 
 import {
   getWordPackRoute,
+  getWordUsesRoute,
   lookupWordRoute,
   saveWordRoute,
   getWordSenseRoute,
@@ -14,13 +15,38 @@ import {
   type WordPack,
 } from "@linguastream/contracts";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/api/client";
 import type { WordStatuses, WordTarget } from "@/lib/watch/words";
 
 const packKey = (videoId: string) => ["word-pack", videoId];
 const lookupKey = (videoId: string) => ["word-lookup", videoId];
+const usesKey = (videoId: string, lemma: string | null) => ["word-uses", videoId, lemma];
+
+export function useWordPack(videoId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: packKey(videoId),
+    queryFn: () => apiRequest(getWordPackRoute, { params: { videoId } }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+const usesQuery = (videoId: string, lemma: string) => ({
+  queryKey: usesKey(videoId, lemma),
+  queryFn: () => apiRequest(getWordUsesRoute, { params: { videoId, lemma } }),
+  staleTime: 5 * 60_000,
+});
+
+export function useWordUses(videoId: string, lemma: string | null) {
+  return useQuery({ ...usesQuery(videoId, lemma ?? ""), enabled: !!lemma });
+}
+
+export function useFetchWordUses(videoId: string) {
+  const queryClient = useQueryClient();
+  return useCallback((lemma: string) => queryClient.fetchQuery(usesQuery(videoId, lemma)), [queryClient, videoId]);
+}
 
 export function useWordStatuses(videoId: string, enabled: boolean): WordStatuses | undefined {
   const pack = useQuery({

@@ -66,6 +66,7 @@ export default function TranscriptPanel({
   colours,
   markSpoken,
   onSeek,
+  tabs,
 }: {
   video: VideoDetail;
   lines: Line[];
@@ -78,6 +79,7 @@ export default function TranscriptPanel({
   colours: WordColours;
   markSpoken: boolean;
   onSeek(ms: number): void;
+  tabs?: React.ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -155,9 +157,11 @@ export default function TranscriptPanel({
       className="relative flex min-h-0 flex-col overflow-hidden rounded-3xl bg-panel @max-[600px]:rounded-none"
     >
       <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-2">
-        <h2 className="flex h-[34px] items-center rounded-md bg-tab-on px-2 text-[13px] font-semibold text-accent-text">
-          Transcript
-        </h2>
+        {tabs ?? (
+          <h2 className="flex h-[34px] items-center rounded-md bg-tab-on px-2 text-[13px] font-semibold text-accent-text">
+            Transcript
+          </h2>
+        )}
         <div className="flex min-w-0 flex-1 items-center justify-end gap-1">
           {state === "ready" && (
             <>

@@ -11,6 +11,7 @@ import type {
   WordLookup,
   WordPack,
   WordStatus,
+  WordUses,
 } from "@linguastream/contracts";
 
 const FORMS: Record<string, string | null> = {
@@ -375,5 +376,17 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
     connections: saved.get(word.lemma)?.size ?? 0,
     saved_here: saved.get(word.lemma)?.has(`${videoId}:${line.index}`) ?? false,
     personal: mockPersonal(word.lemma),
+  };
+}
+
+export function mockWordUses(lines: readonly Line[], lemma: string): WordUses {
+  return {
+    lemma,
+    uses: lines.flatMap((line) => {
+      const words = line.words.filter((word) => word.lemma === lemma);
+      return words.length === 0
+        ? []
+        : [{ line_index: line.index, i: words[0]!.i, start_ms: line.start_ms, text: line.text, marks: words.map((w) => w.text) }];
+    }),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coverageOf, rankBands } from "./coverage.js";
+import { coverageOf, knownPercent, rankBandOf, rankBands } from "./coverage.js";
 import type { WordStatus } from "./words.js";
 
 const word = (lemma: string, count: number, rank: number | null, status: WordStatus = "unknown") => ({
@@ -27,8 +27,30 @@ describe("coverageOf", () => {
   });
 });
 
+describe("knownPercent", () => {
+  it("rounds the known share of word uses, and has none without words", () => {
+    expect(knownPercent({ known: 43, learning: 5, unknown: 3 })).toBe(84);
+    expect(knownPercent({ known: 0, learning: 0, unknown: 0 })).toBeNull();
+  });
+});
+
+describe("rankBandOf", () => {
+  it("uses steps of 500 up to 4 000, 1 000 up to 8 000, 2 000 up to 16 000, then one open band", () => {
+    expect(rankBandOf(1)).toEqual({ from: 1, to: 500 });
+    expect(rankBandOf(500)).toEqual({ from: 1, to: 500 });
+    expect(rankBandOf(501)).toEqual({ from: 501, to: 1000 });
+    expect(rankBandOf(4000)).toEqual({ from: 3501, to: 4000 });
+    expect(rankBandOf(4001)).toEqual({ from: 4001, to: 5000 });
+    expect(rankBandOf(8000)).toEqual({ from: 7001, to: 8000 });
+    expect(rankBandOf(8001)).toEqual({ from: 8001, to: 10000 });
+    expect(rankBandOf(16000)).toEqual({ from: 14001, to: 16000 });
+    expect(rankBandOf(16001)).toEqual({ from: 16001, to: null });
+    expect(rankBandOf(90000)).toEqual({ from: 16001, to: null });
+  });
+});
+
 describe("rankBands", () => {
-  it("groups words in bands of 500, most used first, unranked words last", () => {
+  it("groups words in rank bands, most used first, unranked words last", () => {
     const bands = rankBands([
       word("Möwe", 1, 9000),
       word("sein", 12, 2),
@@ -42,7 +64,7 @@ describe("rankBands", () => {
     expect(bands.map(({ from, to, words }) => [from, to, words.map((w) => w.lemma)])).toEqual([
       [1, 500, ["der", "sein", "Schiff"]],
       [501, 1000, ["Boot", "Hafen"]],
-      [8501, 9000, ["Möwe"]],
+      [8001, 10000, ["Möwe"]],
       [null, null, ["Alster", "Fischbrötchen"]],
     ]);
   });

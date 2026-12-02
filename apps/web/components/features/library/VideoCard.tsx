@@ -1,6 +1,6 @@
 "use client";
 
-import type { LibraryVideo } from "@linguastream/contracts";
+import { knownPercent, type Coverage, type LibraryVideo } from "@linguastream/contracts";
 import { CircleAlert, LoaderCircle, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -47,6 +47,25 @@ function StatusOverlay({ state }: { state: CardState }) {
           : `${state.stage} ${state.percent}%`}
       </span>
     </div>
+  );
+}
+
+function CoverageBar({ coverage }: { coverage: Coverage }) {
+  const percent = knownPercent(coverage);
+  if (percent === null) return null;
+  const total = coverage.known + coverage.learning + coverage.unknown;
+  const width = (n: number) => `${(n / total) * 100}%`;
+  return (
+    <>
+      <span className="absolute bottom-2.5 left-2 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
+        {percent}% known
+      </span>
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 flex h-1 gap-px">
+        <span className="bg-known" style={{ width: width(coverage.known) }} />
+        <span className="bg-learning" style={{ width: width(coverage.learning) }} />
+        <span className="bg-unknown" style={{ width: width(coverage.unknown) }} />
+      </span>
+    </>
   );
 }
 
@@ -112,8 +131,9 @@ export default function VideoCard({
             />
           )}
           <StatusOverlay state={state} />
+          {state.kind === "ready" && video.coverage && <CoverageBar coverage={video.coverage} />}
           {state.kind === "ready" && video.duration_ms !== null && (
-            <span className="absolute right-2 bottom-2 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
+            <span className="absolute right-2 bottom-2.5 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
               {formatTime(video.duration_ms)}
             </span>
           )}

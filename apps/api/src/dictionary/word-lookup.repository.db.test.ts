@@ -85,4 +85,33 @@ describe("WordLookupRepository (Postgres)", () => {
     await second.track("failed", new Date(), "Kaputt.");
     expect(await repo.line(second.user.id, second.video.id, 0)).toBeNull();
   });
+
+  it("lists the lines of the newest ready track that use a lemma, only for the owner", async () => {
+    const { user, video, track } = await setup();
+    const { track: ready } = await track("ready", new Date("2026-11-01"), "Der Hund.");
+    await db.line.update({ where: { trackId_index: { trackId: ready.id, index: 0 } }, data: { lemmas: ["der", "Hund"] } });
+    await db.line.create({
+      data: { trackId: ready.id, index: 1, startMs: 900, endMs: 1800, text: "Die Katze.", rawText: "Die Katze.", words: [], lemmas: ["Katze"] },
+    });
+    await db.line.create({
+      data: {
+        trackId: ready.id,
+        index: 2,
+        startMs: 1800,
+        endMs: 2700,
+        text: "Hunde!",
+        rawText: "Hunde!",
+        words: [{ i: 0, text: "Hunde!", start_ms: 1800, lemma: "Hund", pos: "NOUN" }],
+        lemmas: ["Hund"],
+      },
+    });
+    const other = await setup();
+
+    expect(await repo.linesWithLemma(user.id, video.id, "Hund")).toEqual([
+      { index: 0, startMs: 0, text: "Der Hund.", words: [{ i: 0, text: "Hund", start_ms: 0, lemma: "Hund", pos: "NOUN" }] },
+      { index: 2, startMs: 1800, text: "Hunde!", words: [{ i: 0, text: "Hunde!", start_ms: 1800, lemma: "Hund", pos: "NOUN" }] },
+    ]);
+    expect(await repo.linesWithLemma(user.id, video.id, "Maus")).toEqual([]);
+    expect(await repo.linesWithLemma(other.user.id, video.id, "Hund")).toBeNull();
+  });
 });

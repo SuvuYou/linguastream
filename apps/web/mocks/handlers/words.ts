@@ -1,5 +1,6 @@
 import {
   getWordPackRoute,
+  getWordUsesRoute,
   lookupWordRoute,
   saveWordRoute,
   getWordSenseRoute,
@@ -15,6 +16,7 @@ import {
   mockWordLookup,
   mockWordPack,
   mockWordSense,
+  mockWordUses,
   setMockWordStatus,
 } from "../fixtures/words";
 import { mockRoute } from "../mockRoute";
@@ -23,6 +25,10 @@ export const wordsHandlers = [
   mockRoute(getWordPackRoute, ({ params }) => {
     const entry = mockVideos[params.videoId!];
     return entry && mockWordPack(entry.video.id, entry.lines);
+  }),
+  mockRoute(getWordUsesRoute, ({ params }) => {
+    const entry = mockVideos[params.videoId!];
+    return entry && mockWordUses(entry.lines, params.lemma!);
   }),
   mockRoute(lookupWordRoute, ({ params }) => {
     const line = mockVideos[params.videoId!]?.lines.find((l) => l.index === Number(params.index));

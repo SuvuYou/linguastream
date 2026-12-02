@@ -1,5 +1,6 @@
 import {
   PROCESSING_EVENT_NAME,
+  knownPercent,
   type LibraryVideo,
   type ProcessingEvent,
 } from "@linguastream/contracts";
@@ -122,6 +123,8 @@ describe("LibraryScreen", () => {
     expect(card(ready)).toHaveAttribute("href", `/watch/${ready.id}`);
     const article = card(ready).closest("article")!;
     expect(within(article).getByText(/^\d+:\d{2}$/)).toBeInTheDocument();
+    expect(within(article).getByText(`${knownPercent(ready.coverage!)}% known`)).toBeInTheDocument();
+    expect(within(card(preparing).closest("article")!).queryByText(/% known$/)).toBeNull();
     expect(article.querySelector("img")).toHaveAttribute(
       "src",
       `https://i.ytimg.com/vi/${ready.youtube_video_id}/mqdefault.jpg`,

@@ -38,7 +38,12 @@ const LINE: LookupLine = {
 };
 
 function setup(line: LookupLine | null = LINE) {
-  const lookups = { line: vi.fn(async () => line) };
+  const lookups = {
+    line: vi.fn(async () => line),
+    linesWithLemma: vi.fn(async (_userId: string, videoId: string) =>
+      videoId === VIDEO && line ? [{ index: 7, startMs: 9000, text: line.text, words: line.words }] : null,
+    ),
+  };
   const dictionary = {
     fullEntries: vi.fn(async (_language: string, lemma: string) =>
       lemma === "Essen" ? [entry("essen", "verb", ["to eat"]), entry("Essen", "noun", ["food; meal", "dinner"])] : [],
@@ -65,6 +70,17 @@ function setup(line: LookupLine | null = LINE) {
 const ask = (i: number, index = 7) => ({ userId: "u1", videoId: VIDEO, index, i });
 
 describe("WordLookupService", () => {
+  it("lists a lemma's counted uses, the verb of a separable verb once and not its particle", async () => {
+    const { service, lookups } = setup();
+    expect(await service.uses("u1", VIDEO, "anfangen")).toEqual({
+      lemma: "anfangen",
+      uses: [{ line_index: 7, i: 2, start_ms: 9000, text: LINE.text, marks: ["fängt", "an,"] }],
+    });
+    expect(lookups.linesWithLemma).toHaveBeenCalledWith("u1", VIDEO, "anfangen");
+    expect((await service.uses("u1", VIDEO, "Anna"))!.uses).toEqual([]);
+    expect(await service.uses("u1", "0190f3c2-7d1a-7c00-8a00-00000000dead", "Essen")).toBeNull();
+  });
+
   it("returns the line, the word, its status, rank, native gloss and every entry, exact spelling first", async () => {
     const { service, lookups, dictionary, vocabulary } = setup();
     const result = await service.lookup(ask(1));

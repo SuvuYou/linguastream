@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { DictionaryEntry, WordLookup } from "@linguastream/contracts";
-import { vocabularyLemma } from "../processing/index/lemma-counts";
+import type { DictionaryEntry, WordLookup, WordUses } from "@linguastream/contracts";
+import { isCountedWord, vocabularyLemma } from "../processing/index/lemma-counts";
 import { VocabularyRepository } from "../vocabulary/vocabulary.repository";
 import { DictionaryRepository, glossKey } from "./dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "./word-pack";
@@ -31,6 +31,25 @@ export class WordLookupService {
     @Inject(DictionaryRepository) private readonly dictionary: DictionaryRepository,
     @Inject(VocabularyRepository) private readonly vocabulary: VocabularyRepository,
   ) {}
+
+  async uses(userId: string, videoId: string, lemma: string): Promise<WordUses | null> {
+    const lines = await this.lookups.linesWithLemma(userId, videoId, lemma);
+    if (!lines) return null;
+    return {
+      lemma,
+      uses: lines.flatMap((line) =>
+        line.words
+          .filter((word) => isCountedWord(word) && word.lemma === lemma)
+          .map((word) => ({
+            line_index: line.index,
+            i: word.i,
+            start_ms: line.startMs,
+            text: line.text,
+            marks: line.words.filter((w) => w.i === word.i || w.particle_of === word.i).map((w) => w.text),
+          })),
+      ),
+    };
+  }
 
   async lookup({ userId, videoId, index, i }: LookupRequest): Promise<WordLookup | null> {
     const line = await this.lookups.line(userId, videoId, index);

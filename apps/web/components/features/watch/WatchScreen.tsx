@@ -2,6 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { useCallback, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProcessingToasts from "@/components/features/processing/ProcessingToasts";
@@ -13,7 +14,7 @@ import { useShortcuts } from "@/hooks/useShortcuts";
 import { useVideo } from "@/hooks/useVideo";
 import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
-import { useWordTranslations } from "@/hooks/useWords";
+import { useFetchWordUses, useWordPack, useWordTranslations } from "@/hooks/useWords";
 import { ApiRequestError } from "@/lib/api/client";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
@@ -22,11 +23,13 @@ import type {
   VideoDetail,
 } from "@linguastream/contracts";
 import ControlBar from "./ControlBar";
+import SidebarTabs, { type SidebarTab } from "./SidebarTabs";
 import TranscriptPanel, { trackState } from "./TranscriptPanel";
 import TranslateButton from "./TranslateButton";
 import { useWordPopup } from "./useWordPopup";
 import VideoStage from "./VideoStage";
 import WatchHeader from "./WatchHeader";
+import WordsPanel from "./WordsPanel";
 
 const LINE_KEYS: Record<string, keyof LineTargets> = {
   KeyA: "previous",
@@ -127,12 +130,31 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
   );
   const navigable = state === "ready" && player.status === "ready";
   const lineList = lines.lines;
+  const [tab, setTab] = useState<SidebarTab>("transcript");
+  const pack = useWordPack(video.id, state === "ready");
+  const packWords = pack.data?.words ?? [];
+  const tabs: SidebarTab[] = packWords.length > 0 ? ["transcript", "words"] : ["transcript"];
+  const shownTab = tabs.includes(tab) ? tab : "transcript";
   const { words, popup, details } = useWordPopup(
     video,
     state === "ready",
     player,
+    shownTab === "words" ? "Words" : "Transcript",
   );
   const translations = useWordTranslations(video.id, state === "ready");
+  const fetchUses = useFetchWordUses(video.id);
+  const { onSelect } = words;
+  const openWord = useCallback(
+    async (lemma: string, element: HTMLElement) => {
+      try {
+        const first = (await fetchUses(lemma)).uses[0];
+        if (first) onSelect({ index: first.line_index, i: first.i, lemma }, element);
+      } catch {
+        toast.error(`Couldn't open "${lemma}". Try again.`);
+      }
+    },
+    [fetchUses, onSelect],
+  );
 
   const jumpToLine = useCallback(
     (target: keyof LineTargets) => {
@@ -205,7 +227,16 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
         </>
       }
       side={
-        details ?? (
+        details ??
+        (shownTab === "words" ? (
+          <WordsPanel
+            tabs={<SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />}
+            words={packWords}
+            language={video.language}
+            colours={colours}
+            onOpen={(lemma, element) => void openWord(lemma, element)}
+          />
+        ) : (
         <TranscriptPanel
           video={video}
           lines={lines.lines}
@@ -218,8 +249,9 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
           colours={colours}
           markSpoken={markSpoken}
           onSeek={player.seek}
+          tabs={<SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />}
         />
-        )
+        ))
       }
     />
   );

@@ -32,6 +32,7 @@ import {
   mockWordLookup,
   mockWordSense,
   mockWordPack,
+  mockWordUses,
   resetMockWordStatuses,
   setMockWordStatus,
 } from "@/mocks/fixtures/words";
@@ -83,6 +84,8 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
     }
     return json(mockVocabularyWord(vocabularyWord[1]!));
   }
+  const uses = /^\/api\/videos\/([^/]+)\/words\/([^/]+)\/uses$/.exec(url.pathname);
+  if (uses) return json(mockWordUses(mockVideos[uses[1]!]!.lines, decodeURIComponent(uses[2]!)));
   const pack = /^\/api\/videos\/([^/]+)\/words$/.exec(url.pathname);
   if (pack) {
     const entry = mockVideos[pack[1]!]!;
@@ -923,6 +926,34 @@ describe("WatchScreen", () => {
       await user.click(next.getByRole("button", { name: "Transcript" }));
       expect(await screen.findByRole("complementary", { name: "Transcript" })).toBeInTheDocument();
       expect(fake.player.play).toHaveBeenCalledTimes(2);
+    });
+
+    it("lists the video's words in a Words tab; a word opens the popup, then details with its uses", async () => {
+      const fake = await renderLine();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("tab", { name: "Words" }));
+      const words = within(await screen.findByRole("complementary", { name: "Words" }));
+      expect(screen.queryByRole("complementary", { name: "Transcript" })).toBeNull();
+      expect(words.getByText("of the words in this video you know")).toBeInTheDocument();
+
+      for (const band of words.getAllByRole("button", { expanded: false })) await user.click(band);
+      await user.click(words.getByRole("button", { name: "Hafen" }));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: Hafen" }));
+      await user.click(await popup.findByRole("button", { name: "Details" }));
+
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      expect(await details.findByRole("heading", { level: 2, name: "Hafen" })).toBeInTheDocument();
+      const uses = within(await details.findByRole("region", { name: "In this video" }));
+      const first = uses.getAllByRole("button")[0]!;
+      expect(within(first).getByText("Hafen")).toHaveProperty("tagName", "MARK");
+      await user.click(first);
+      const firstUse = mockWordUses(mockVideos[MOCK_VIDEO_IDS.normal]!.lines, "Hafen").uses[0]!;
+      expect(fake.player.seekTo).toHaveBeenLastCalledWith(firstUse.start_ms / 1000);
+
+      await user.click(details.getByRole("button", { name: "Words" }));
+      expect(await screen.findByRole("complementary", { name: "Words" })).toBeInTheDocument();
+      await user.click(screen.getByRole("tab", { name: "Transcript" }));
+      expect(await screen.findByRole("complementary", { name: "Transcript" })).toBeInTheDocument();
     });
 
     it("saves a word from the popup once per line and shows it in the details", async () => {

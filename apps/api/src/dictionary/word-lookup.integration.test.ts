@@ -1,6 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
-import { SavedWord, WordLookup, WordSense } from "@linguastream/contracts";
+import { SavedWord, WordLookup, WordSense, WordUses } from "@linguastream/contracts";
 import request from "supertest";
 import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
 import { WordLookupService } from "./word-lookup.service";
@@ -31,12 +31,17 @@ const RESULT: WordLookup = {
 
 describe("word lookup API", () => {
   let app: INestApplication;
-  let lookups: { lookup: ReturnType<typeof vi.fn> };
+  let lookups: { lookup: ReturnType<typeof vi.fn>; uses: ReturnType<typeof vi.fn> };
   let saves: { save: ReturnType<typeof vi.fn> };
   let senses: { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    lookups = { lookup: vi.fn(async ({ userId, i }: { userId: string; i: number }) => (userId === "user-1" && i === 1 ? RESULT : null)) };
+    lookups = {
+      lookup: vi.fn(async ({ userId, i }: { userId: string; i: number }) => (userId === "user-1" && i === 1 ? RESULT : null)),
+      uses: vi.fn(async (_userId: string, videoId: string, lemma: string) =>
+        videoId === VIDEO_ID ? { lemma, uses: [{ line_index: 4, i: 1, start_ms: 9000, text: "Der Hund bellt.", marks: ["Hund"] }] } : null,
+      ),
+    };
     saves = {
       save: vi.fn(async ({ i }: { i: number }) =>
         i === 1 ? { language: "de", lemma: "Hund", status: "learning", connections: 1, already_saved: false } : null,
@@ -87,6 +92,23 @@ describe("word lookup API", () => {
     await get(`/api/videos/${VIDEO_ID}/lines/-1/words/1`).expect(400);
     await get(`/api/videos/nope/lines/4/words/1`).expect(400);
     await request(app.getHttpServer()).get(`/api/videos/${VIDEO_ID}/lines/4/words/1`).expect(401);
+  });
+
+  describe("GET uses", () => {
+    it("lists the lemma's uses in the video, with an encoded lemma", async () => {
+      const res = await get(`/api/videos/${VIDEO_ID}/words/${encodeURIComponent("Lehrer:in")}/uses`).expect(200);
+      expect(WordUses.parse(res.body)).toEqual({
+        lemma: "Lehrer:in",
+        uses: [{ line_index: 4, i: 1, start_ms: 9000, text: "Der Hund bellt.", marks: ["Hund"] }],
+      });
+      expect(lookups.uses).toHaveBeenCalledWith("user-1", VIDEO_ID, "Lehrer:in");
+    });
+
+    it("answers 404 for a video that isn't the user's, 400 for a bad id and 401 without a session", async () => {
+      await get("/api/videos/0190f3c2-7d1a-7c00-8a00-00000000dead/words/Hund/uses").expect(404);
+      await get("/api/videos/nope/words/Hund/uses").expect(400);
+      await request(app.getHttpServer()).get(`/api/videos/${VIDEO_ID}/words/Hund/uses`).expect(401);
+    });
   });
 
   describe("POST save", () => {
