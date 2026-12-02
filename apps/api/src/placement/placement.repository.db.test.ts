@@ -62,6 +62,26 @@ describe("PlacementRepository (Postgres)", () => {
     expect(bands.every((b) => b.sample.length === 0 && b.coverage === 0)).toBe(true);
   });
 
+  it("ranks the preview line's words, leaving names and words off the list unranked", async () => {
+    await db.lemmaFrequency.createMany({
+      data: [
+        { language: "de", word: "heute", count: 900n, rank: 120 },
+        { language: "de", word: "ich", count: 5000n, rank: 3 },
+        { language: "de", word: "frühstücken", count: 10n, rank: 9000 },
+      ],
+    });
+    const preview = await repo.preview("de");
+    expect(preview.slice(0, 3)).toEqual([
+      { text: "Heute", rank: 120 },
+      { text: "zeige", rank: null },
+      { text: "ich", rank: 3 },
+    ]);
+    expect(preview.find((w) => w.text === "Hamburg")).toEqual({ text: "Hamburg", rank: null });
+    expect(preview.find((w) => w.text === "frühstückt.")).toEqual({ text: "frühstückt.", rank: 9000 });
+    expect(preview.find((w) => w.text === "mich")).toEqual({ text: "mich", rank: 3 });
+    expect(await repo.preview("pt")).toEqual([]);
+  });
+
   it("marks words up to the rank known, and lowering removes only placement words that aren't saved", async () => {
     await seedFrequencies();
     const learner = await user();

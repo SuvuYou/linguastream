@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { PLACEMENT_BANDS, PLACEMENT_SAMPLE_SIZE, type PlacementBand } from "@linguastream/contracts";
+import { PLACEMENT_BANDS, PLACEMENT_SAMPLE_SIZE, type PlacementBand, type PreviewWord } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
 import { bandCoverage, bandSamples } from "./placement.sql";
+import { PREVIEW_SENTENCES } from "./preview";
 
 const INSERT_BATCH = 1_000;
 
@@ -26,6 +27,17 @@ export class PlacementRepository {
         sample: samples.filter((row) => row.to_rank === toRank).map((row) => row.word),
       };
     });
+  }
+
+  async preview(language: string): Promise<PreviewWord[]> {
+    const tokens = PREVIEW_SENTENCES[language] ?? [];
+    const lemmas = [...new Set(tokens.flatMap((t) => (t.lemma ? [t.lemma] : [])))];
+    const rows =
+      lemmas.length === 0
+        ? []
+        : await db.lemmaFrequency.findMany({ where: { language, word: { in: lemmas } }, select: { word: true, rank: true } });
+    const ranks = new Map(rows.map((row) => [row.word, row.rank]));
+    return tokens.map((t) => ({ text: t.text, rank: (t.lemma && ranks.get(t.lemma)) || null }));
   }
 
   /**

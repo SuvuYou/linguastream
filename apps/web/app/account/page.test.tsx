@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import Account from "./page";
 
-describe("account content page", () => {
-  it("should render the page", () => {
-    render(<Account />);
+vi.mock("@/components/features/account/AccountScreen", () => ({
+  default: () => <h1>Account</h1>,
+}));
 
-    expect(screen.getByText(/Account/i)).toBeInTheDocument();
+describe("account page", () => {
+  it("renders the account screen", () => {
+    render(<Account />);
+    expect(screen.getByRole("heading", { name: "Account" })).toBeInTheDocument();
   });
 });

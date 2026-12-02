@@ -6,11 +6,12 @@ import { PlacementRepository } from "./placement.repository";
 
 describe("/api/placement", () => {
   let app: INestApplication;
-  let repo: { bands: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
+  let repo: { bands: ReturnType<typeof vi.fn>; preview: ReturnType<typeof vi.fn>; save: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     repo = {
       bands: vi.fn(async () => [{ from_rank: 1, to_rank: 100, coverage: 0.52, sample: ["und", "haben"] }]),
+      preview: vi.fn(async () => [{ text: "Heute", rank: 120 }]),
       save: vi.fn(async () => 1000),
     };
     app = await createTestApp({ providers: [{ token: PlacementRepository, value: repo }] });

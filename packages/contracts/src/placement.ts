@@ -18,10 +18,18 @@ export const PlacementBand = z.object({
 
 export type PlacementBand = z.infer<typeof PlacementBand>;
 
+export const PreviewWord = z.object({
+  text: z.string(),
+  rank: z.number().int().positive().nullable(),
+});
+
+export type PreviewWord = z.infer<typeof PreviewWord>;
+
 export const PlacementBands = z.object({
   language: z.string(),
   current_rank: z.number().int().nonnegative().nullable(),
   bands: z.array(PlacementBand),
+  preview: z.array(PreviewWord),
 });
 
 export type PlacementBands = z.infer<typeof PlacementBands>;

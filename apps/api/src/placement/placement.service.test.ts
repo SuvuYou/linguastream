@@ -1,9 +1,10 @@
-import type { PlacementBand } from "@linguastream/contracts";
+import type { PlacementBand, PreviewWord } from "@linguastream/contracts";
 import type { UserProfile } from "../users/users.repository";
 import type { PlacementRepository } from "./placement.repository";
 import { PlacementService } from "./placement.service";
 
 const band: PlacementBand = { from_rank: 1, to_rank: 100, coverage: 0.5, sample: ["und"] };
+const preview: PreviewWord[] = [{ text: "Heute", rank: 120 }];
 
 const profile = (fields: Partial<UserProfile> = {}): UserProfile => ({
   id: "user-1",
@@ -21,6 +22,7 @@ const profile = (fields: Partial<UserProfile> = {}): UserProfile => ({
 function setup(found: UserProfile | null = profile()) {
   const repo = {
     bands: vi.fn<PlacementRepository["bands"]>(async () => [band]),
+    preview: vi.fn<PlacementRepository["preview"]>(async () => preview),
     save: vi.fn<PlacementRepository["save"]>(async () => 42),
   };
   const users = { findProfile: vi.fn(async () => found) };
@@ -30,9 +32,10 @@ function setup(found: UserProfile | null = profile()) {
 describe("PlacementService", () => {
   it("returns the bands for the learning language with the user's current rank, built once", async () => {
     const { repo, service } = setup();
-    expect(await service.bands("user-1")).toEqual({ language: "de", current_rank: 300, bands: [band] });
+    expect(await service.bands("user-1")).toEqual({ language: "de", current_rank: 300, bands: [band], preview });
     await service.bands("user-1");
     expect(repo.bands).toHaveBeenCalledTimes(1);
+    expect(repo.preview).toHaveBeenCalledTimes(1);
     expect(repo.bands).toHaveBeenCalledWith("de");
   });
 

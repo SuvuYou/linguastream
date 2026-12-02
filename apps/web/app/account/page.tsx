@@ -1,3 +1,5 @@
+import AccountScreen from "@/components/features/account/AccountScreen";
+
 export default function Account() {
-  return <div>Account</div>;
+  return <AccountScreen />;
 }

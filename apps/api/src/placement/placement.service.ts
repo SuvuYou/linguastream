@@ -1,11 +1,11 @@
 import { Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import type { ApiError, PlacementBand, PlacementBands, PlacementRank, PlacementSaved } from "@linguastream/contracts";
+import type { ApiError, PlacementBands, PlacementRank, PlacementSaved } from "@linguastream/contracts";
 import { UsersRepository, type UserProfile } from "../users/users.repository";
 import { PlacementRepository } from "./placement.repository";
 
 @Injectable()
 export class PlacementService {
-  private readonly cache = new Map<string, Promise<PlacementBand[]>>();
+  private readonly cache = new Map<string, Promise<Pick<PlacementBands, "bands" | "preview">>>();
 
   constructor(
     @Inject(PlacementRepository) private readonly placement: PlacementRepository,
@@ -15,13 +15,15 @@ export class PlacementService {
   async bands(userId: string): Promise<PlacementBands> {
     const profile = await this.profile(userId);
     const language = profile.learningLanguage;
-    let bands = this.cache.get(language);
-    if (!bands) {
-      bands = this.placement.bands(language);
-      this.cache.set(language, bands);
-      bands.catch(() => this.cache.delete(language));
+    let data = this.cache.get(language);
+    if (!data) {
+      data = Promise.all([this.placement.bands(language), this.placement.preview(language)]).then(
+        ([bands, preview]) => ({ bands, preview }),
+      );
+      this.cache.set(language, data);
+      data.catch(() => this.cache.delete(language));
     }
-    return { language, current_rank: profile.placementRank, bands: await bands };
+    return { language, current_rank: profile.placementRank, ...(await data) };
   }
 
   async place(userId: string, rank: PlacementRank): Promise<PlacementSaved> {

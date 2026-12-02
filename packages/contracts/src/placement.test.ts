@@ -25,8 +25,13 @@ describe("placement contracts", () => {
       language: "de",
       current_rank: null,
       bands: [{ from_rank: 1, to_rank: 100, coverage: 0.52, sample: ["und", "haben"] }],
+      preview: [
+        { text: "Heute", rank: 120 },
+        { text: "Hamburg", rank: null },
+      ],
     };
     expect(PlacementBands.parse(bands)).toEqual(bands);
     expect(PlacementBands.safeParse({ ...bands, bands: [{ ...bands.bands[0], coverage: 1.2 }] }).success).toBe(false);
+    expect(PlacementBands.safeParse({ ...bands, preview: [{ text: "und", rank: 0 }] }).success).toBe(false);
   });
 });

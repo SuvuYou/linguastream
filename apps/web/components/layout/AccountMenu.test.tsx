@@ -61,6 +61,12 @@ describe("AccountMenu", () => {
     expect(router.refresh).toHaveBeenCalled();
   });
 
+  it("links to the Account page", async () => {
+    render(<AccountMenu />);
+    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    expect(await screen.findByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/account");
+  });
+
   it("still offers sign out while the account is loading", async () => {
     vi.mocked(useUser).mockReturnValue({ data: undefined } as UseQueryResult<CurrentUser>);
     render(<AccountMenu />);
