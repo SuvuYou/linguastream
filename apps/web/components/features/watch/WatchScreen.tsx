@@ -12,6 +12,7 @@ import { useShortcuts } from "@/hooks/useShortcuts";
 import { useVideo } from "@/hooks/useVideo";
 import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
+import { useWordTranslations } from "@/hooks/useWords";
 import { ApiRequestError } from "@/lib/api/client";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
@@ -126,6 +127,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
     state === "ready",
     player,
   );
+  const translations = useWordTranslations(video.id, state === "ready");
 
   const jumpToLine = useCallback(
     (target: keyof LineTargets) => {
@@ -205,6 +207,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
           followKey={followKey}
           visibility={visibility}
           statuses={words.statuses}
+          translations={translations}
           onSeek={player.seek}
         />
         )

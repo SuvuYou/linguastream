@@ -193,8 +193,10 @@ function renderWatch(videoId: string, fake = fakePlayer(), startMs = 0) {
 
 const transcript = async () =>
   within(await screen.findByRole("complementary", { name: "Transcript" }));
+const lineText = (text: string) => (_: string, element: Element | null) =>
+  !!element?.hasAttribute("lang") && element.textContent === text;
 const firstLine = async (text: string) =>
-  (await (await transcript()).findAllByText(text))[0]!;
+  (await (await transcript()).findAllByText(lineText(text)))[0]!;
 
 beforeEach(() => {
   api.preferences = {
@@ -364,8 +366,10 @@ describe("WatchScreen", () => {
     );
 
     expect(panel.getAllByText(/Fischmarkt/).length).toBeGreaterThan(0);
-    expect(panel.queryByText("Guten Morgen aus Hamburg!")).toBeNull();
-    const marks = panel.getAllByText("Fischmarkt", { selector: "mark" });
+    expect(panel.queryByText(lineText("Guten Morgen aus Hamburg!"))).toBeNull();
+    const marks = panel.getAllByText(
+      (_, element) => element?.tagName === "MARK" && element.textContent === "Fischmarkt",
+    );
     expect(marks.length).toBeGreaterThan(0);
     expect(marks[0]!.closest("[lang]")).toHaveAttribute("lang", "de");
 
@@ -381,7 +385,7 @@ describe("WatchScreen", () => {
       "false",
     );
     expect(
-      (await panel.findAllByText("Guten Morgen aus Hamburg!")).length,
+      (await panel.findAllByText(lineText("Guten Morgen aus Hamburg!"))).length,
     ).toBeGreaterThan(0);
   });
 
@@ -691,9 +695,9 @@ describe("WatchScreen", () => {
         ),
       );
 
-      expect(within(video()).queryByText(first.text)).toBeNull();
+      expect(within(video()).queryByText(lineText(first.text))).toBeNull();
       expect(within(video()).getByText(first.translation!)).toBeInTheDocument();
-      expect((await transcript()).queryByText(first.text)).toBeNull();
+      expect((await transcript()).queryByText(lineText(first.text))).toBeNull();
       await waitFor(() =>
         expect(api.preferences.subtitle_visibility).toEqual({
           original: "hide",
@@ -727,7 +731,7 @@ describe("WatchScreen", () => {
       renderWatch(MOCK_VIDEO_IDS.normal, fakePlayer(), first.start_ms + 100);
       const panel = await transcript();
       expect((await panel.findAllByText("Hidden")).length).toBeGreaterThan(0);
-      expect(within(video()).queryByText(first.text)).toBeNull();
+      expect(within(video()).queryByText(lineText(first.text))).toBeNull();
       expect(within(video()).queryByText(first.translation!)).toBeNull();
     });
 

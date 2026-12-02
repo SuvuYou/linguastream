@@ -47,7 +47,10 @@ function setup({ native = "uk", lemmas = ["Hund", "laufen", "Schulterblick"], im
         new Map<number, MissingWordAnswer>(items.map((_, i) => [i, { pos: "noun", gender: "m", gloss: "погляд", parts: [] }])),
     ),
   };
-  const vocabulary = { statuses: vi.fn(async () => new Map([["Hund", "known" as const]])) };
+  const vocabulary = {
+    statuses: vi.fn(async () => new Map([["Hund", "known" as const]])),
+    ownTranslations: vi.fn(async () => new Map([["Hund", "мій пес"]])),
+  };
   const service = new WordPackService(
     dictionary as unknown as DictionaryRepository,
     packs as unknown as WordPackRepository,
@@ -78,6 +81,8 @@ describe("WordPackService.build", () => {
       ["Schulterblick", "погляд", "uk", "ai", null, "unknown"],
     ]);
     expect(vocabulary.statuses).toHaveBeenCalledWith("u1", "de", ["Hund", "laufen", "Schulterblick"]);
+    expect(pack?.words.map((w) => w.own_translation)).toEqual(["мій пес", null, null]);
+    expect(vocabulary.ownTranslations).toHaveBeenCalledWith("u1", "de", ["Hund", "laufen", "Schulterblick"]);
     expect(dictionary.aiWords).toHaveBeenCalledWith("de", "uk", ["Schulterblick"]);
   });
 });

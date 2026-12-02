@@ -6,59 +6,74 @@ import type {
 import { Fragment, memo } from "react";
 import { matchRanges, type TextRange } from "@/lib/watch/lines";
 import { cn } from "@/lib/utils";
-import { splitToken, statusOf, type WordStatuses } from "@/lib/watch/words";
+import { statusOf, wordRanges, type WordRange, type WordStatuses } from "@/lib/watch/words";
 
 const TEXT_STATUS: Partial<Record<WordStatus, string>> = {
   unknown: "text-unknown",
   learning: "text-learning",
 };
 
+type WordSpan = WordRange & { colour?: string };
+
 interface Piece {
   text: string;
-  colour?: string;
+  word?: WordSpan;
   matched: boolean;
 }
 
-function colourSpans(line: Line, statuses: WordStatuses | undefined) {
-  const spans: { start: number; end: number; colour: string }[] = [];
-  if (!statuses) return spans;
-  let cursor = 0;
-  for (const word of line.words) {
-    const at = line.text.indexOf(word.text, cursor);
-    if (at === -1) continue;
-    cursor = at + word.text.length;
-    const status = statusOf(statuses, word.lemma);
-    const colour = status && TEXT_STATUS[status];
-    if (!colour) continue;
-    const { before, core } = splitToken(word.text);
-    spans.push({ start: at + before.length, end: at + before.length + core.length, colour });
-  }
-  return spans;
+function wordSpans(line: Line, statuses: WordStatuses | undefined): WordSpan[] {
+  return wordRanges(line).map((range) => {
+    const status = statusOf(statuses, range.lemma);
+    return { ...range, colour: (status && TEXT_STATUS[status]) || undefined };
+  });
 }
 
-function pieces(text: string, spans: ReturnType<typeof colourSpans>, ranges: readonly TextRange[]): Piece[] {
+function pieces(text: string, spans: readonly WordSpan[], ranges: readonly TextRange[]): Piece[] {
   const cuts = new Set([0, text.length]);
   for (const s of spans) cuts.add(s.start).add(s.end);
   for (const [start, end] of ranges) cuts.add(start).add(end);
   const points = [...cuts].sort((x, y) => x - y);
   const out: Piece[] = [];
-  for (let n = 0; n < points.length - 1; n++) {
-    const [start, end] = [points[n]!, points[n + 1]!];
+  for (let k = 0; k < points.length - 1; k++) {
+    const [start, end] = [points[k]!, points[k + 1]!];
     if (start === end) continue;
     out.push({
       text: text.slice(start, end),
-      colour: spans.find((s) => s.start <= start && end <= s.end)?.colour,
+      word: spans.find((s) => s.start <= start && end <= s.end),
       matched: ranges.some(([from, to]) => from <= start && end <= to),
     });
   }
   return out;
 }
 
-function Piece({ piece }: { piece: Piece }) {
-  return piece.colour ? <span className={piece.colour}>{piece.text}</span> : piece.text;
+const SPOKEN = "underline decoration-primary decoration-2 underline-offset-[5px] [text-decoration-skip-ink:none]";
+
+function Piece({ piece, spoken }: { piece: Piece; spoken: number }) {
+  const { word } = piece;
+  if (!word) return piece.text;
+  const isSpoken = word.n === spoken;
+  if (!word.colour && !isSpoken) return piece.text;
+  return (
+    <span
+      data-spoken={isSpoken ? "" : undefined}
+      className={cn(word.colour, isSpoken && SPOKEN)}
+    >
+      {piece.text}
+    </span>
+  );
 }
 
-function MarkedText({ text, spans, query }: { text: string; spans: ReturnType<typeof colourSpans>; query: string }) {
+function MarkedText({
+  text,
+  spans,
+  query,
+  spoken,
+}: {
+  text: string;
+  spans: readonly WordSpan[];
+  query: string;
+  spoken: number;
+}) {
   const ranges = matchRanges(text, query);
   if (spans.length === 0 && ranges.length === 0) return text;
   const runs: Piece[][] = [];
@@ -67,17 +82,17 @@ function MarkedText({ text, spans, query }: { text: string; spans: ReturnType<ty
     if (last && last[0]!.matched === piece.matched) last.push(piece);
     else runs.push([piece]);
   }
-  return runs.map((run, n) =>
+  return runs.map((run, k) =>
     run[0]!.matched ? (
-      <mark key={n} className="rounded-[calc(4px*var(--r))] bg-foreground/20 font-semibold text-inherit">
-        {run.map((piece, k) => (
-          <Piece key={k} piece={piece} />
+      <mark key={k} className="rounded-[calc(4px*var(--r))] bg-foreground/20 font-semibold text-inherit">
+        {run.map((piece, j) => (
+          <Piece key={j} piece={piece} spoken={spoken} />
         ))}
       </mark>
     ) : (
-      <Fragment key={n}>
-        {run.map((piece, k) => (
-          <Piece key={k} piece={piece} />
+      <Fragment key={k}>
+        {run.map((piece, j) => (
+          <Piece key={j} piece={piece} spoken={spoken} />
         ))}
       </Fragment>
     ),
@@ -96,6 +111,7 @@ function TranscriptLine({
   translationVisibility,
   statuses,
   query,
+  spoken = -1,
   onSeek,
   setRef,
 }: {
@@ -107,6 +123,7 @@ function TranscriptLine({
   translationVisibility: TrackVisibility;
   statuses: WordStatuses | undefined;
   query: string;
+  spoken?: number;
   onSeek(ms: number): void;
   setRef(index: number, element: HTMLButtonElement | null): void;
 }) {
@@ -128,6 +145,7 @@ function TranscriptLine({
       {showOriginal && (
         <span
           lang={language}
+          data-line={line.index}
           className={cn(
             "text-[13px] leading-[1.45] font-medium",
             state === "past" && "text-text-3",
@@ -135,7 +153,7 @@ function TranscriptLine({
             originalVisibility === "blur" && BLURRED,
           )}
         >
-          <MarkedText text={line.text} spans={colourSpans(line, statuses)} query={query} />
+          <MarkedText text={line.text} spans={wordSpans(line, statuses)} query={query} spoken={spoken} />
         </span>
       )}
       {showTranslation && (
@@ -146,7 +164,7 @@ function TranscriptLine({
             translationVisibility === "blur" && BLURRED,
           )}
         >
-          <MarkedText text={line.translation!} spans={[]} query={query} />
+          <MarkedText text={line.translation!} spans={[]} query={query} spoken={-1} />
         </span>
       )}
       {!showOriginal && !showTranslation && (

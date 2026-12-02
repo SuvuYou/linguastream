@@ -36,6 +36,25 @@ export function useWordStatuses(videoId: string, enabled: boolean): WordStatuses
   );
 }
 
+export function useWordTranslations(videoId: string, enabled: boolean): ReadonlyMap<string, string> | undefined {
+  const pack = useQuery({
+    queryKey: packKey(videoId),
+    queryFn: () => apiRequest(getWordPackRoute, { params: { videoId } }),
+    enabled,
+    staleTime: 5 * 60_000,
+  });
+  const words = pack.data?.words;
+  return useMemo(() => {
+    if (!words) return undefined;
+    const map = new Map<string, string>();
+    for (const word of words) {
+      const text = word.own_translation ?? word.gloss;
+      if (text) map.set(word.lemma, text);
+    }
+    return map;
+  }, [words]);
+}
+
 export function useWordLookup(videoId: string, target: WordTarget | null) {
   return useQuery({
     queryKey: [...lookupKey(videoId), target?.index, target?.i],

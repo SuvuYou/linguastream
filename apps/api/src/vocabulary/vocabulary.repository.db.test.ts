@@ -35,6 +35,20 @@ describe("VocabularyRepository (Postgres)", () => {
     expect(await db.vocabularyWord.count({ where: { userId: a.id } })).toBe(2);
   });
 
+  it("reads own translations for the given lemmas, only the user's and only those set", async () => {
+    const a = await user();
+    const b = await user();
+    await db.vocabularyWord.createMany({
+      data: [
+        { userId: a.id, language: "de", lemma: "Hund", status: "learning", statusSource: "save", ownTranslation: "мій пес" },
+        { userId: a.id, language: "de", lemma: "Katze", status: "learning", statusSource: "save" },
+        { userId: b.id, language: "de", lemma: "Katze", status: "learning", statusSource: "save", ownTranslation: "кіт" },
+      ],
+    });
+    expect(await repo.ownTranslations(a.id, "de", ["Hund", "Katze", "Maus"])).toEqual(new Map([["Hund", "мій пес"]]));
+    expect(await repo.ownTranslations(a.id, "de", [])).toEqual(new Map());
+  });
+
   it("keeps a saved word's row when it goes back to unknown, marked as a manual change", async () => {
     const a = await user();
     await db.vocabularyWord.create({

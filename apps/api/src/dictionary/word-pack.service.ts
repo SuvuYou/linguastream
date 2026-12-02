@@ -33,7 +33,7 @@ export class WordPackService {
     @Inject(DictionaryRepository) private readonly dictionary: DictionaryRepository,
     @Inject(WordPackRepository) private readonly packs: WordPackRepository,
     @Inject(WORD_AI) private readonly ai: WordAi,
-    @Inject(VocabularyRepository) private readonly vocabulary: Pick<VocabularyRepository, "statuses">,
+    @Inject(VocabularyRepository) private readonly vocabulary: Pick<VocabularyRepository, "statuses" | "ownTranslations">,
   ) {}
 
   async build(userId: string, videoId: string): Promise<WordPack | null> {
@@ -42,11 +42,12 @@ export class WordPackService {
     const counts = await this.packs.lemmaCounts(videoId);
     const lemmas = counts.map((c) => c.lemma);
     const { entries, missing } = await this.lookup(target, lemmas);
-    const [ranks, translations, aiWords, statuses] = await Promise.all([
+    const [ranks, translations, aiWords, statuses, own] = await Promise.all([
       this.dictionary.ranks(target.language, lemmas),
       this.dictionary.glossTranslations(target.language, target.nativeLanguage, [...entries.values()].map(glossKeyOf)),
       this.dictionary.aiWords(target.language, target.nativeLanguage, missing),
       this.vocabulary.statuses(userId, target.language, lemmas),
+      this.vocabulary.ownTranslations(userId, target.language, lemmas),
     ]);
     const words: PackWord[] = counts.map(({ lemma, count }) => {
       const entry = entries.get(lemma) ?? null;
@@ -59,6 +60,7 @@ export class WordPackService {
           ai: aiWords.get(lemma) ?? null,
           rank: ranks.get(lemma) ?? null,
           status: statuses.get(lemma) ?? "unknown",
+          ownTranslation: own.get(lemma) ?? null,
         },
         target.nativeLanguage,
       );

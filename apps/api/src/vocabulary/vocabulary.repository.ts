@@ -42,6 +42,15 @@ export class VocabularyRepository {
     return new Map(rows.map((r) => [r.lemma, r.status]));
   }
 
+  async ownTranslations(userId: string, language: string, lemmas: string[]): Promise<Map<string, string>> {
+    if (lemmas.length === 0) return new Map();
+    const rows = await db.vocabularyWord.findMany({
+      where: { userId, language, lemma: { in: lemmas }, ownTranslation: { not: null } },
+      select: { lemma: true, ownTranslation: true },
+    });
+    return new Map(rows.map((r) => [r.lemma, r.ownTranslation!]));
+  }
+
   async status(userId: string, language: string, lemma: string): Promise<WordStatus> {
     const row = await db.vocabularyWord.findUnique({
       where: { userId_language_lemma: { userId, language, lemma } },

@@ -7,10 +7,11 @@ import type {
   WordStatus,
 } from "@linguastream/contracts";
 import { Pause } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { activeIndex } from "@/lib/watch/lines";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
+import { currentWord, wordStarts } from "@/lib/watch/word-timing";
 import {
   splitToken,
   statusOf,
@@ -26,17 +27,35 @@ export interface SubtitleWordActions {
   onCycle(lemma: string): void;
 }
 
+export const SPOKEN =
+  "underline decoration-primary decoration-[3px] underline-offset-[8px] [text-decoration-skip-ink:none]";
+
 const COLOURED: Partial<Record<WordStatus, string>> = {
   unknown: "bg-unknown text-unknown-ink",
   learning: "bg-learning text-learning-ink",
 };
 
+function SpokenText({ text }: { text: string }) {
+  const { before, core, after } = splitToken(text);
+  return (
+    <>
+      {before}
+      <span data-spoken="" className={SPOKEN}>
+        {core}
+      </span>
+      {after}
+    </>
+  );
+}
+
 function SubtitleWords({
   line,
   words,
+  spoken,
 }: {
   line: Line;
   words: SubtitleWordActions;
+  spoken: number;
 }) {
   if (line.words.length === 0) return line.text;
   const last = line.words.length - 1;
@@ -46,7 +65,7 @@ function SubtitleWords({
     if (!lemma)
       return (
         <Fragment key={word.i}>
-          {word.text}
+          {n === spoken ? <SpokenText text={word.text} /> : word.text}
           {space}
         </Fragment>
       );
@@ -62,6 +81,7 @@ function SubtitleWords({
         <button
           type="button"
           data-word=""
+          data-spoken={n === spoken ? "" : undefined}
           aria-haspopup="dialog"
           aria-expanded={selected}
           onClick={(event) =>
@@ -77,6 +97,7 @@ function SubtitleWords({
           className={cn(
             "pointer-events-auto cursor-pointer rounded-xs px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
             !colour && "-mx-1",
+            n === spoken && SPOKEN,
             selected
               ? "bg-primary text-primary-foreground"
               : (colour ?? "hover:bg-raised-2"),
@@ -136,6 +157,8 @@ export default function SubtitleLines({
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
+  const starts = useMemo(() => (line ? wordStarts(line) : []), [line]);
+  const spoken = useClockValue(clock, (ms) => currentWord(starts, ms));
   if (!line) return null;
   const showOriginal = visibility.original !== "hide";
   const showTranslation =
@@ -163,7 +186,7 @@ export default function SubtitleLines({
           )}
         >
           <SubtitleText visibility={visibility.original}>
-            <SubtitleWords line={line} words={words} />
+            <SubtitleWords line={line} words={words} spoken={spoken} />
           </SubtitleText>
         </p>
       )}

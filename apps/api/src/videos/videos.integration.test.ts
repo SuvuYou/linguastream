@@ -52,6 +52,7 @@ const PACK: WordPack = {
       rank: 812,
       parts: [],
       status: "learning",
+      own_translation: null,
     },
   ],
 };
@@ -73,7 +74,7 @@ describe("videos API", () => {
       findVideo: vi.fn(async (userId: string, videoId: string) =>
         userId === "user-1" && videoId === VIDEO_ID ? view(true) : null,
       ),
-      linesInWindow: vi.fn(async () => [{ index: 0, start_ms: 0, end_ms: 900, text: "Hallo", translation: null, words: [{ i: 0, text: "Hallo", lemma: "hallo" }] }]),
+      linesInWindow: vi.fn(async () => [{ index: 0, start_ms: 0, end_ms: 900, text: "Hallo", translation: null, words: [{ i: 0, text: "Hallo", lemma: "hallo", start_ms: 0 }] }]),
       listVideos: vi.fn(async (_userId: string, page: number) => ({
         items: [
           {
@@ -127,7 +128,7 @@ describe("videos API", () => {
     expect(LineWindow.parse(res.body)).toEqual({
       from_ms: 0,
       to_ms: 300000,
-      lines: [{ index: 0, start_ms: 0, end_ms: 900, text: "Hallo", translation: null, words: [{ i: 0, text: "Hallo", lemma: "hallo" }] }],
+      lines: [{ index: 0, start_ms: 0, end_ms: 900, text: "Hallo", translation: null, words: [{ i: 0, text: "Hallo", lemma: "hallo", start_ms: 0 }] }],
     });
     expect(repo.linesInWindow).toHaveBeenCalledWith(TRACK_ID, null, 0, 300000);
   });

@@ -38,6 +38,7 @@ describe("pickEntry", () => {
 describe("packWord", () => {
   it("uses the translated gloss in the native language, else the English one", () => {
     const base = { lemma: "Hund", count: 3, entry: entry({}), ai: null, rank: 812, status: "learning" as const };
+    expect(packWord({ ...base, translation: null, ownTranslation: "мій пес" }, "uk").own_translation).toBe("мій пес");
     expect(packWord({ ...base, translation: "собака" }, "uk")).toEqual({
       lemma: "Hund",
       count: 3,
@@ -51,6 +52,7 @@ describe("packWord", () => {
       rank: 812,
       parts: [],
       status: "learning",
+      own_translation: null,
     });
     expect(packWord({ ...base, translation: null }, "uk")).toMatchObject({ gloss: "dog", gloss_language: "en" });
     expect(packWord({ ...base, translation: "собака" }, "en")).toMatchObject({ gloss: "dog", gloss_language: "en" });
@@ -75,6 +77,7 @@ describe("packWord", () => {
       rank: null,
       parts: ["Schulter", "Blick"],
       status: "unknown",
+      own_translation: null,
     });
     expect(packWord({ lemma: "xyz", count: 1, entry: null, translation: null, ai: null, rank: null, status: "unknown" }, "uk")).toMatchObject({
       gloss: null,

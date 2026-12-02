@@ -22,6 +22,7 @@ export const PackWord = z.object({
   rank: z.number().int().positive().nullable(),
   parts: z.array(z.string()),
   status: WordStatus,
+  own_translation: z.string().nullable(),
 });
 
 export type PackWord = z.infer<typeof PackWord>;

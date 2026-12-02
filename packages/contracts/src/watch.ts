@@ -95,6 +95,7 @@ export const LineWord = z.object({
   i: z.number().int().nonnegative(),
   text: z.string(),
   lemma: z.string().nullable(),
+  start_ms: z.number().int().nonnegative(),
 });
 
 export type LineWord = z.infer<typeof LineWord>;

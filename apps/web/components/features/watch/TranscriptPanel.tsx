@@ -16,6 +16,8 @@ import {
   lastStartedIndex,
 } from "@/lib/watch/lines";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
+import { currentWord, wordStarts } from "@/lib/watch/word-timing";
+import { useHoverTip } from "@/hooks/useHoverTip";
 import type { WordStatuses } from "@/lib/watch/words";
 import TranscriptLine from "./TranscriptLine";
 
@@ -59,6 +61,7 @@ export default function TranscriptPanel({
   followKey,
   visibility,
   statuses,
+  translations,
   onSeek,
 }: {
   video: VideoDetail;
@@ -68,6 +71,7 @@ export default function TranscriptPanel({
   followKey: number;
   visibility: SubtitleVisibility;
   statuses: WordStatuses | undefined;
+  translations?: ReadonlyMap<string, string>;
   onSeek(ms: number): void;
 }) {
   const [query, setQuery] = useState("");
@@ -84,7 +88,13 @@ export default function TranscriptPanel({
 
   const currentPos = useClockValue(clock, (ms) => lastStartedIndex(lines, ms));
   const currentIndex = currentPos >= 0 ? lines[currentPos]!.index : -1;
+  const currentLine = currentPos >= 0 ? lines[currentPos] : undefined;
+  const starts = useMemo(() => (currentLine ? wordStarts(currentLine) : []), [currentLine]);
+  const spoken = useClockValue(clock, (ms) =>
+    currentLine && ms < currentLine.end_ms ? currentWord(starts, ms) : -1,
+  );
   const shown = useMemo(() => filterLines(lines, query), [lines, query]);
+  const hover = useHoverTip(lines, translations, video.language);
   const groups = useMemo(() => groupByMarker(shown), [shown]);
   const filtering = query.trim() !== "";
   const following = !filtering && pausedUntil === 0;
@@ -225,6 +235,10 @@ export default function TranscriptPanel({
 
       <div
         ref={listRef}
+        onPointerMove={hover.onPointerMove}
+        onPointerLeave={hover.onPointerLeave}
+        onPointerDown={hover.onPointerDown}
+        onScroll={hover.onScroll}
         onWheel={pauseFollowing}
         onTouchMove={pauseFollowing}
         onKeyDown={(event) =>
@@ -312,6 +326,7 @@ export default function TranscriptPanel({
                     translationVisibility={visibility.translation}
                     statuses={statuses}
                     query={query}
+                    spoken={line.index === currentIndex ? spoken : -1}
                     onSeek={seekTo}
                     setRef={setRef}
                   />
@@ -337,6 +352,7 @@ export default function TranscriptPanel({
             Back to current line
           </button>
         )}
+      {hover.tip}
     </aside>
   );
 }

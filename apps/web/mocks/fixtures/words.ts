@@ -314,6 +314,8 @@ function glossOf(lemma: string): Pick<PackWord, "gloss" | "gloss_language" | "so
   };
 }
 
+export const MOCK_OWN_TRANSLATIONS: Record<string, string> = { Hafen: "harbour (where we meet)" };
+
 export function mockWordPack(videoId: string, lines: readonly Line[]): WordPack {
   const counts = new Map<string, number>();
   for (const line of lines)
@@ -323,7 +325,13 @@ export function mockWordPack(videoId: string, lines: readonly Line[]): WordPack 
     video_id: videoId,
     language: "de",
     native_language: "en",
-    words: [...counts].map(([lemma, count]) => ({ lemma, count, ...glossOf(lemma), status: mockWordStatus(lemma) })),
+    words: [...counts].map(([lemma, count]) => ({
+      lemma,
+      count,
+      ...glossOf(lemma),
+      status: mockWordStatus(lemma),
+      own_translation: MOCK_OWN_TRANSLATIONS[lemma] ?? null,
+    })),
   };
 }
 

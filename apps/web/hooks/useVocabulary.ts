@@ -29,6 +29,7 @@ export function useUpdateVocabularyWord() {
     onSuccess: (detail: VocabularyWordDetail) => {
       queryClient.setQueryData(vocabularyWordKey(detail.word_id), detail);
       void queryClient.invalidateQueries({ queryKey: ["word-lookup"] });
+      void queryClient.invalidateQueries({ queryKey: ["word-pack"] });
     },
     onError: () => toast.error("Couldn't save your changes"),
   });

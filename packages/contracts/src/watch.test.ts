@@ -75,12 +75,13 @@ describe("watch contracts", () => {
       text: "Der Hund, 2026!",
       translation: null,
       words: [
-        { i: 0, text: "Der", lemma: "der" },
-        { i: 1, text: "Hund,", lemma: "Hund" },
-        { i: 2, text: "2026!", lemma: null },
+        { i: 0, text: "Der", lemma: "der", start_ms: 0 },
+        { i: 1, text: "Hund,", lemma: "Hund", start_ms: 300 },
+        { i: 2, text: "2026!", lemma: null, start_ms: 600 },
       ],
     };
     expect(Line.parse(line)).toEqual(line);
     expect(Line.safeParse({ ...line, words: undefined }).success).toBe(false);
+    expect(Line.safeParse({ ...line, words: [{ i: 0, text: "Der", lemma: "der" }] }).success).toBe(false);
   });
 });

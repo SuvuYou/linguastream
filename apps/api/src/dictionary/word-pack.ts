@@ -46,10 +46,11 @@ export interface PackInput {
   ai: AiWord | null;
   rank: number | null;
   status: WordStatus;
+  ownTranslation?: string | null;
 }
 
 export function packWord(input: PackInput, nativeLanguage: string): PackWord {
-  const { lemma, count, entry, ai, rank, status } = input;
+  const { lemma, count, entry, ai, rank, status, ownTranslation } = input;
   if (entry) {
     const english = entry.firstGloss ? shortGloss(entry.firstGloss) : null;
     const translated = nativeLanguage !== "en" ? input.translation : null;
@@ -66,6 +67,7 @@ export function packWord(input: PackInput, nativeLanguage: string): PackWord {
       rank,
       parts: [],
       status,
+      own_translation: ownTranslation ?? null,
     };
   }
   return {
@@ -81,5 +83,6 @@ export function packWord(input: PackInput, nativeLanguage: string): PackWord {
     rank,
     parts: ai?.parts ?? [],
     status,
+    own_translation: ownTranslation ?? null,
   };
 }

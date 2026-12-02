@@ -23,6 +23,7 @@ const word = {
   rank: 812,
   parts: [],
   status: "unknown",
+    own_translation: null,
 };
 
 describe("word pack contract", () => {

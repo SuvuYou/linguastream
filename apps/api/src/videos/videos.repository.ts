@@ -208,6 +208,7 @@ export class VideosRepository {
         i: word.i,
         text: word.text,
         lemma: vocabularyLemma(word),
+        start_ms: word.start_ms,
       })),
     }));
   }
