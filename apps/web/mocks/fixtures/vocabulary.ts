@@ -1,11 +1,11 @@
 import {
-  WORD_PLACES_PAGE_SIZE,
+  WORD_CONNECTIONS_PAGE_SIZE,
   type ConnectionDeleted,
   type ReviewConnection,
   type UpdateVocabularyWord,
   type VocabularyWordDetail,
-  type WordPlaceVideo,
-  type WordPlaces,
+  type WordConnectionVideo,
+  type WordConnections,
 } from "@linguastream/contracts";
 import { MOCK_REVIEW_CARDS, MOCK_REVIEW_EXTRA_PLACES } from "./review";
 import { mockVideos } from "./watch";
@@ -110,15 +110,14 @@ function lemmaOfWord(wordId: string): string | undefined {
 
 const bare = (text: string) => text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
-export function mockWordPlaces(wordId: string, page: number): WordPlaces | undefined {
+export function mockWordConnections(wordId: string, page: number): WordConnections | undefined {
   const lemma = lemmaOfWord(wordId);
   if (!lemma) return undefined;
   const saved = new Set(mockSavedPlaces(lemma));
-  const groups: WordPlaceVideo[] = Object.values(mockVideos).flatMap(({ video, lines }) => {
-    const places = lines.flatMap((line) => {
-      const hit = line.words.find((w) => w.lemma === lemma);
-      if (!hit) return [];
+  const groups: WordConnectionVideo[] = Object.values(mockVideos).flatMap(({ video, lines }) => {
+    const connections = lines.flatMap((line) => {
       const key = `${video.id}:${line.index}`;
+      if (!saved.has(key)) return [];
       let cursor = 0;
       const marks = line.words.flatMap((w) => {
         const at = line.text.indexOf(w.text, cursor);
@@ -127,35 +126,30 @@ export function mockWordPlaces(wordId: string, page: number): WordPlaces | undef
         const start = at + w.text.indexOf(bare(w.text));
         return [{ start, end: start + bare(w.text).length }];
       });
-      const onCard = saved.has(key);
       return [
         {
-          connection_id: onCard ? placeId(key) : null,
-          line_index: line.index,
-          i: hit.i,
+          id: placeId(key),
           start_ms: line.start_ms,
           end_ms: line.end_ms,
           sentence: line.text,
           translation: line.translation,
           marks,
           meaning: null,
-          on_card: onCard,
         },
       ];
     });
-    return places.length
-      ? [{ video_id: video.id, youtube_video_id: video.youtube_video_id, title: video.title, channel_name: video.channel_name ?? null, removed: false, places }]
+    return connections.length
+      ? [{ video_id: video.id, youtube_video_id: video.youtube_video_id, title: video.title, channel_name: video.channel_name ?? null, removed: false, connections }]
       : [];
   });
-  const all = groups.flatMap((g) => g.places);
   return {
     word_id: wordId,
     lemma,
-    totals: { places: all.length, videos: groups.length, on_card: all.filter((p) => p.on_card).length },
+    total: saved.size,
     page,
-    page_size: WORD_PLACES_PAGE_SIZE,
+    page_size: WORD_CONNECTIONS_PAGE_SIZE,
     video_total: groups.length,
-    videos: groups.slice(page * WORD_PLACES_PAGE_SIZE, (page + 1) * WORD_PLACES_PAGE_SIZE),
+    videos: groups.slice(page * WORD_CONNECTIONS_PAGE_SIZE, (page + 1) * WORD_CONNECTIONS_PAGE_SIZE),
   };
 }
 
@@ -164,5 +158,5 @@ export function mockDeleteConnection(wordId: string, connectionId: string): Conn
   const key = [...placeIds].find(([, id]) => id === connectionId)?.[0];
   if (!lemma || !key || !mockSavedPlaces(lemma).includes(key)) return undefined;
   unsaveMockPlace(lemma, key);
-  return { word_id: wordId, on_card: mockSavedPlaces(lemma).length };
+  return { word_id: wordId, connections: mockSavedPlaces(lemma).length };
 }

@@ -2,7 +2,7 @@ import { Controller, Delete, Get, Inject, NotFoundException, Patch, Put } from "
 import {
   deleteConnectionRoute,
   getVocabularyWordRoute,
-  getWordPlacesRoute,
+  getWordConnectionsRoute,
   setWordStatusRoute,
   updateVocabularyWordRoute,
   type ApiError,
@@ -12,14 +12,14 @@ import {
   type RequestQuery,
   type SetWordStatus,
   type VocabularyWordDetail,
-  type WordPlaces,
+  type WordConnections,
 } from "@linguastream/contracts";
 import type { AuthUser } from "../auth/auth-user";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { ValidBody, ValidParams, ValidQuery } from "../http/valid-input.decorators";
 import { VocabularyWordService } from "./vocabulary-word.service";
 import { VocabularyRepository } from "./vocabulary.repository";
-import { WordPlacesService } from "./word-places.service";
+import { WordConnectionsService } from "./word-connections.service";
 
 const notFound = () => new NotFoundException({ error: "Word not found" } satisfies ApiError);
 
@@ -28,7 +28,7 @@ export class VocabularyController {
   constructor(
     @Inject(VocabularyRepository) private readonly vocabulary: VocabularyRepository,
     @Inject(VocabularyWordService) private readonly words: VocabularyWordService,
-    @Inject(WordPlacesService) private readonly places: WordPlacesService,
+    @Inject(WordConnectionsService) private readonly connections: WordConnectionsService,
   ) {}
 
   @Put("status")
@@ -57,13 +57,13 @@ export class VocabularyController {
     return (await this.words.update(user.id, params.wordId, body)) ?? Promise.reject(notFound());
   }
 
-  @Get("words/:wordId/places")
-  async wordPlaces(
+  @Get("words/:wordId/connections")
+  async wordConnections(
     @CurrentUser() user: AuthUser,
-    @ValidParams(getWordPlacesRoute) params: RequestParams<typeof getWordPlacesRoute>,
-    @ValidQuery(getWordPlacesRoute) query: RequestQuery<typeof getWordPlacesRoute>,
-  ): Promise<WordPlaces> {
-    return (await this.places.places(user.id, params.wordId, query.page)) ?? Promise.reject(notFound());
+    @ValidParams(getWordConnectionsRoute) params: RequestParams<typeof getWordConnectionsRoute>,
+    @ValidQuery(getWordConnectionsRoute) query: RequestQuery<typeof getWordConnectionsRoute>,
+  ): Promise<WordConnections> {
+    return (await this.connections.connections(user.id, params.wordId, query.page)) ?? Promise.reject(notFound());
   }
 
   @Delete("words/:wordId/connections/:connectionId")
@@ -71,7 +71,7 @@ export class VocabularyController {
     @CurrentUser() user: AuthUser,
     @ValidParams(deleteConnectionRoute) params: RequestParams<typeof deleteConnectionRoute>,
   ): Promise<ConnectionDeleted> {
-    const deleted = await this.places.deleteConnection(user.id, params.wordId, params.connectionId);
+    const deleted = await this.connections.deleteConnection(user.id, params.wordId, params.connectionId);
     return deleted ?? Promise.reject(new NotFoundException({ error: "Place not found" } satisfies ApiError));
   }
 }

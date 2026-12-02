@@ -96,6 +96,13 @@ describe("WordPlacesService (Postgres)", () => {
     });
     expect(second).toMatchObject({ connection_id: null, on_card: false, i: 1, meaning: { sense_index: 1, gloss: "not necessarily" } });
     expect(page.videos[0]!.places[0]!.meaning).toBeNull();
+
+    const onCard = (await service.places(u.id, w.id, 0, true))!;
+    expect(onCard.totals).toEqual(page.totals);
+    expect([onCard.video_total, onCard.videos.map((v) => [v.title, v.places.map((p) => p.sentence)])]).toEqual([
+      1,
+      [["Kochen", ["Das musst du unbedingt probieren."]]],
+    ]);
   });
 
   it("keeps connections whose line is gone in their video, and those of deleted videos in a last group", async () => {

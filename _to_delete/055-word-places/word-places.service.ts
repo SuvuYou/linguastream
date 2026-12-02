@@ -43,7 +43,7 @@ function meaningOf(value: unknown): WordPlace["meaning"] {
 export class WordPlacesService {
   constructor(@Inject(WordPlacesRepository) private readonly repository: WordPlacesRepository) {}
 
-  async places(userId: string, wordId: string, page: number): Promise<WordPlaces | null> {
+  async places(userId: string, wordId: string, page: number, onCardOnly = false): Promise<WordPlaces | null> {
     const word = await this.repository.word(userId, wordId);
     if (!word) return null;
     const [hits, connections] = await Promise.all([
@@ -67,11 +67,13 @@ export class WordPlacesService {
     const videoIds = [...new Set([...hits.map((h) => h.videoId), ...orphans.flatMap((c) => (c.videoId ? [c.videoId] : []))])];
     const videos = await this.repository.videos(userId, videoIds);
     const known = new Set(videos.map((v) => v.id));
-    const groups: Group[] = videos.map((video) => ({
-      video,
-      hits: hits.filter((h) => h.videoId === video.id),
-      orphans: orphans.filter((c) => c.videoId === video.id),
-    }));
+    const groups: Group[] = videos
+      .map((video) => ({
+        video,
+        hits: hits.filter((h) => h.videoId === video.id && (!onCardOnly || onCard.has(h.lineId))),
+        orphans: orphans.filter((c) => c.videoId === video.id),
+      }))
+      .filter((group) => group.hits.length + group.orphans.length > 0);
     const removed = orphans.filter((c) => !c.videoId || !known.has(c.videoId));
     if (removed.length > 0) groups.push({ video: null, hits: [], orphans: removed });
 

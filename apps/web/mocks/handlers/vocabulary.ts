@@ -1,11 +1,11 @@
 import {
   deleteConnectionRoute,
   getVocabularyWordRoute,
-  getWordPlacesRoute,
+  getWordConnectionsRoute,
   updateVocabularyWordRoute,
   type UpdateVocabularyWord,
 } from "@linguastream/contracts";
-import { mockDeleteConnection, mockUpdateVocabularyWord, mockVocabularyWord, mockWordPlaces } from "../fixtures/vocabulary";
+import { mockDeleteConnection, mockUpdateVocabularyWord, mockVocabularyWord, mockWordConnections } from "../fixtures/vocabulary";
 import { mockRoute } from "../mockRoute";
 
 export const vocabularyHandlers = [
@@ -13,8 +13,8 @@ export const vocabularyHandlers = [
   mockRoute(updateVocabularyWordRoute, ({ params, body }) =>
     mockUpdateVocabularyWord(params.wordId!, body as UpdateVocabularyWord),
   ),
-  mockRoute(getWordPlacesRoute, ({ params, url }) =>
-    mockWordPlaces(params.wordId!, Number(url.searchParams.get("page") ?? 0)),
+  mockRoute(getWordConnectionsRoute, ({ params, url }) =>
+    mockWordConnections(params.wordId!, Number(url.searchParams.get("page") ?? 0)),
   ),
   mockRoute(deleteConnectionRoute, ({ params }) => mockDeleteConnection(params.wordId!, params.connectionId!)),
 ];

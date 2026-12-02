@@ -50,61 +50,54 @@ export const updateVocabularyWordRoute = defineRoute({
   response: VocabularyWordDetail,
 });
 
-export const WORD_PLACES_PAGE_SIZE = 20;
+export const WORD_CONNECTIONS_PAGE_SIZE = 20;
 
-export const WordPlace = z.object({
-  connection_id: z.uuid().nullable(),
-  line_index: z.number().int().nonnegative().nullable(),
-  i: z.number().int().nonnegative().nullable(),
+export const WordConnection = z.object({
+  id: z.uuid(),
   start_ms: z.number().int().nonnegative(),
   end_ms: z.number().int().nonnegative(),
   sentence: z.string(),
   translation: z.string().nullable(),
   marks: z.array(TextRange),
   meaning: SenseRef.extend({ gloss: z.string().nullable() }).nullable(),
-  on_card: z.boolean(),
 });
 
-export type WordPlace = z.infer<typeof WordPlace>;
+export type WordConnection = z.infer<typeof WordConnection>;
 
-export const WordPlaceVideo = z.object({
+export const WordConnectionVideo = z.object({
   video_id: z.uuid().nullable(),
   youtube_video_id: z.string().nullable(),
   title: z.string(),
   channel_name: z.string().nullable(),
   removed: z.boolean(),
-  places: z.array(WordPlace),
+  connections: z.array(WordConnection),
 });
 
-export type WordPlaceVideo = z.infer<typeof WordPlaceVideo>;
+export type WordConnectionVideo = z.infer<typeof WordConnectionVideo>;
 
-export const WordPlaces = z.object({
+export const WordConnections = z.object({
   word_id: z.uuid(),
   lemma: z.string(),
-  totals: z.object({
-    places: z.number().int().nonnegative(),
-    videos: z.number().int().nonnegative(),
-    on_card: z.number().int().nonnegative(),
-  }),
+  total: z.number().int().nonnegative(),
   page: z.number().int().nonnegative(),
   page_size: z.number().int().positive(),
   video_total: z.number().int().nonnegative(),
-  videos: z.array(WordPlaceVideo),
+  videos: z.array(WordConnectionVideo),
 });
 
-export type WordPlaces = z.infer<typeof WordPlaces>;
+export type WordConnections = z.infer<typeof WordConnections>;
 
-export const getWordPlacesRoute = defineRoute({
+export const getWordConnectionsRoute = defineRoute({
   method: "GET",
-  path: "/api/vocabulary/words/:wordId/places",
+  path: "/api/vocabulary/words/:wordId/connections",
   params: wordParams,
   query: z.object({ page: z.coerce.number().int().nonnegative().default(0) }),
-  response: WordPlaces,
+  response: WordConnections,
 });
 
 export const ConnectionDeleted = z.object({
   word_id: z.uuid(),
-  on_card: z.number().int().nonnegative(),
+  connections: z.number().int().nonnegative(),
 });
 
 export type ConnectionDeleted = z.infer<typeof ConnectionDeleted>;

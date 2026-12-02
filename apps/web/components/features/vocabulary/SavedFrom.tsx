@@ -45,7 +45,12 @@ export default function SavedFrom({
   const more = (word.data?.places_total ?? 0) - places.length;
   return (
     <section aria-label="Saved from" className="flex flex-col gap-2">
-      <h3 className="px-1 pt-1 text-xs font-semibold tracking-wide text-text-3">Saved from</h3>
+      <span className="flex items-center justify-between px-1 pt-1">
+        <h3 className="text-xs font-semibold tracking-wide text-text-3">Saved from</h3>
+        <Link href={`/dashboard/vocabulary/${wordId}/connections`} className="text-xs text-accent-text hover:underline">
+          All places
+        </Link>
+      </span>
       <ul className="flex flex-col gap-1.5">
         {places.map((place) => (
           <li key={place.id}>

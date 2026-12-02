@@ -1,7 +1,7 @@
 "use client";
 
 import type { SearchClip, SearchMatch, SearchWord } from "@linguastream/contracts";
-import { Check, ChevronLeft, ChevronRight, Play, Search } from "lucide-react";
+import { Check, Play, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -11,9 +11,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLibrarySearch, useSaveClipWord } from "@/hooks/useLibrarySearch";
 import { useShortcuts } from "@/hooks/useShortcuts";
+import Pager from "./Pager";
 import { coverTint, thumbnailUrl } from "@/lib/library/format";
 import { markedPieces } from "@/lib/search/marks";
-import { pageSlots } from "@/lib/search/pages";
 import { useSearchOverlay } from "@/lib/search/overlay-store";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/watch/lines";
@@ -252,41 +252,6 @@ function MakeCardButton({
     >
       {direct && saving ? "Saving…" : direct && failed ? "Couldn't save" : "Make card"}
     </Button>
-  );
-}
-
-const PAGE_BUTTON =
-  "flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 font-mono text-xs tabular-nums text-text-2 transition-colors hover:bg-raised hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
-
-function Pager({ page, count, onChange }: { page: number; count: number; onChange(page: number): void }) {
-  if (count <= 1) return null;
-  return (
-    <nav aria-label="Pages" className="flex items-center gap-0.5">
-      <button type="button" aria-label="Previous page" disabled={page === 0} onClick={() => onChange(page - 1)} className={PAGE_BUTTON}>
-        <ChevronLeft aria-hidden="true" className="size-4" />
-      </button>
-      {pageSlots(page, count).map((slot, k) =>
-        slot === "gap" ? (
-          <span key={`gap-${k}`} aria-hidden="true" className="w-6 text-center">
-            …
-          </span>
-        ) : (
-          <button
-            key={slot}
-            type="button"
-            aria-label={`Page ${slot + 1}`}
-            aria-current={slot === page ? "page" : undefined}
-            onClick={() => onChange(slot)}
-            className={cn(PAGE_BUTTON, slot === page && "bg-tab-on font-semibold text-accent-text hover:bg-tab-on hover:text-accent-text")}
-          >
-            {slot + 1}
-          </button>
-        ),
-      )}
-      <button type="button" aria-label="Next page" disabled={page === count - 1} onClick={() => onChange(page + 1)} className={PAGE_BUTTON}>
-        <ChevronRight aria-hidden="true" className="size-4" />
-      </button>
-    </nav>
   );
 }
 

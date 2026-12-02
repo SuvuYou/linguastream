@@ -2,12 +2,12 @@ import { Module } from "@nestjs/common";
 import { VocabularyWordService } from "./vocabulary-word.service";
 import { VocabularyController } from "./vocabulary.controller";
 import { VocabularyRepository } from "./vocabulary.repository";
-import { WordPlacesRepository } from "./word-places.repository";
-import { WordPlacesService } from "./word-places.service";
+import { WordConnectionsRepository } from "./word-connections.repository";
+import { WordConnectionsService } from "./word-connections.service";
 
 @Module({
   controllers: [VocabularyController],
-  providers: [VocabularyRepository, VocabularyWordService, WordPlacesRepository, WordPlacesService],
+  providers: [VocabularyRepository, VocabularyWordService, WordConnectionsRepository, WordConnectionsService],
   exports: [VocabularyRepository],
 })
 export class VocabularyModule {}

@@ -159,7 +159,7 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
           {card.ai.parts.join(" + ")} · written by AI
         </p>
       )}
-      {(card.front?.video_id || card.connections > 1) && (
+      {(card.front?.video_id || card.connections > 0) && (
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-text-3">
           {card.front?.video_id && (
             <Link
@@ -169,7 +169,11 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
               <ExternalLink className="size-3.5" aria-hidden="true" /> Open in video
             </Link>
           )}
-          {card.connections > 1 && <span>Saved from {card.connections} places</span>}
+          {card.connections > 0 && (
+            <Link href={`/dashboard/vocabulary/${card.word.id}/connections`} className="text-accent-text hover:underline">
+              {card.connections > 1 ? `Saved from ${card.connections} places` : "All places"}
+            </Link>
+          )}
         </div>
       )}
     </div>
