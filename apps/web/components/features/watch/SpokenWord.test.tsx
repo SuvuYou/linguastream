@@ -58,7 +58,7 @@ describe("current spoken word", () => {
   it("follows the clock in the video subtitles", () => {
     const clock = createPlaybackClock(1100);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed />,
     );
     expect(spokenIn(container)).toEqual(["Wir"]);
     act(() => clock.set(1750));
@@ -72,7 +72,7 @@ describe("current spoken word", () => {
   it("estimates words that share a start in the subtitles", () => {
     const clock = createPlaybackClock(3000);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed />,
     );
     expect(spokenIn(container)).toEqual(["Alles"]);
     act(() => clock.set(3700));
@@ -103,6 +103,29 @@ describe("current spoken word", () => {
     expect(spokenIn(list)).toEqual(["klar"]);
   });
 
+  it("marks nothing on a video with hand-made captions", () => {
+    const clock = createPlaybackClock(1400);
+    const { container } = render(
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed={false} />,
+    );
+    expect(spokenIn(container)).toEqual([]);
+    render(
+      <TooltipProvider>
+        <TranscriptPanel
+          video={{ ...VIDEO, track: { ...VIDEO.track!, is_auto_captions: false } }}
+          lines={LINES}
+          state="ready"
+          clock={clock}
+          followKey={0}
+          visibility={SHOWN}
+          statuses={undefined}
+          onSeek={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+    expect(spokenIn(document.body)).toEqual([]);
+  });
+
   it("keeps the mark on a blurred subtitle's word", () => {
     const clock = createPlaybackClock(1100);
     const { container } = render(
@@ -113,6 +136,7 @@ describe("current spoken word", () => {
         translationLanguage="en"
         visibility={{ original: "blur", translation: "hide" }}
         words={words}
+        wordTimed
       />,
     );
     expect(container.querySelector("[data-blurred] [data-spoken]")).toHaveTextContent("Wir");

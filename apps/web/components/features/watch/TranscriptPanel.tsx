@@ -89,9 +89,10 @@ export default function TranscriptPanel({
   const currentPos = useClockValue(clock, (ms) => lastStartedIndex(lines, ms));
   const currentIndex = currentPos >= 0 ? lines[currentPos]!.index : -1;
   const currentLine = currentPos >= 0 ? lines[currentPos] : undefined;
+  const wordTimed = video.track?.is_auto_captions === true;
   const starts = useMemo(() => (currentLine ? wordStarts(currentLine) : []), [currentLine]);
   const spoken = useClockValue(clock, (ms) =>
-    currentLine && ms < currentLine.end_ms ? currentWord(starts, ms) : -1,
+    wordTimed && currentLine && ms < currentLine.end_ms ? currentWord(starts, ms) : -1,
   );
   const shown = useMemo(() => filterLines(lines, query), [lines, query]);
   const hover = useHoverTip(lines, translations, video.language);

@@ -147,6 +147,7 @@ export default function SubtitleLines({
   translationLanguage,
   visibility,
   words,
+  wordTimed,
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -154,11 +155,12 @@ export default function SubtitleLines({
   translationLanguage: string | null;
   visibility: SubtitleVisibility;
   words: SubtitleWordActions;
+  wordTimed: boolean;
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
   const starts = useMemo(() => (line ? wordStarts(line) : []), [line]);
-  const spoken = useClockValue(clock, (ms) => currentWord(starts, ms));
+  const spoken = useClockValue(clock, (ms) => (wordTimed ? currentWord(starts, ms) : -1));
   if (!line) return null;
   const showOriginal = visibility.original !== "hide";
   const showTranslation =

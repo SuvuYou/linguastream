@@ -15,6 +15,7 @@ export default function VideoStage({
   translationLanguage,
   visibility,
   words,
+  wordTimed,
   onToggle,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -25,6 +26,7 @@ export default function VideoStage({
   translationLanguage: string | null;
   visibility: SubtitleVisibility;
   words: SubtitleWordActions;
+  wordTimed: boolean;
   onToggle(): void;
 }) {
   return (
@@ -55,6 +57,7 @@ export default function VideoStage({
         translationLanguage={translationLanguage}
         visibility={visibility}
         words={words}
+        wordTimed={wordTimed}
       />
     </div>
   );

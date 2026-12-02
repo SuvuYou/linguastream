@@ -180,6 +180,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
             language={video.language}
             translationLanguage={video.translation_language}
             words={words}
+            wordTimed={video.track?.is_auto_captions === true}
           />
           {popup}
           <ControlBar
