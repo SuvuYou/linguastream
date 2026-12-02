@@ -12,6 +12,10 @@ vi.mock("./AccountMenu", () => ({
   default: () => <button type="button">Account</button>,
 }));
 
+vi.mock("@/components/features/search/SearchOverlay", () => ({
+  default: () => null,
+}));
+
 describe("TopNav", () => {
   it("links the logo and the signed-in pages", () => {
     render(<TopNav />);
@@ -26,6 +30,7 @@ describe("TopNav", () => {
       ["Review", "/dashboard/study"],
     ]);
     expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Search your videos/ })).toBeInTheDocument();
   });
 
   it.each([

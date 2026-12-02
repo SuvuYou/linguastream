@@ -12,6 +12,7 @@ describe("/api/library/search", () => {
     searches = {
       search: vi.fn(async (_userId: string, query: string, page: number) => ({
         query,
+        word: null,
         items: [],
         page,
         page_size: 20,

@@ -1,12 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { db } from "@linguastream/db";
-import { lemmasOfForm, searchLines, type SearchInput, type SearchRow } from "./search.sql";
+import { lemmaForms, lemmasOfForm, searchLines, type LemmaFormRow, type SearchInput, type SearchRow } from "./search.sql";
 
 @Injectable()
 export class SearchRepository {
-  async learningLanguage(userId: string): Promise<string | null> {
-    const user = await db.user.findUnique({ where: { id: userId }, select: { learningLanguage: true } });
-    return user?.learningLanguage ?? null;
+  async languages(userId: string): Promise<{ learningLanguage: string; nativeLanguage: string } | null> {
+    return db.user.findUnique({ where: { id: userId }, select: { learningLanguage: true, nativeLanguage: true } });
+  }
+
+  lemmaForms(userId: string, lemmas: string[]): Promise<LemmaFormRow[]> {
+    return db.$queryRaw<LemmaFormRow[]>(lemmaForms(userId, lemmas));
   }
 
   async lemmasOfForm(language: string, form: string): Promise<string[]> {

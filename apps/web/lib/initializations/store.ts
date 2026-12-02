@@ -51,9 +51,6 @@ interface AppState {
   setSubtitleSettings: (settings: Partial<SubtitleSettings>) => void;
   autoPlay: boolean;
   setAutoPlay: (v: boolean) => void;
-  overlayOpen: boolean;
-  setOverlayOpen: (v: boolean) => void;
-  toggleOverlay: () => void;
   wordProfilesCache: Record<string, WordProfile>; // key: `${word}__${lang}`
   wordDefinitionsCache: Record<string, string>; // key: `${word}__${subtitleLineId}`
   setWordProfilesCache: (key: string, profile: WordProfile) => void;
@@ -73,13 +70,6 @@ export const useAppStore = create<AppState>()(
 
         autoPlay: true,
         setAutoPlay: (v) => set({ autoPlay: v }),
-
-        overlayOpen: false,
-        setOverlayOpen: (v) => {
-          set({ overlayOpen: v });
-        },
-        toggleOverlay: () =>
-          set((state) => ({ overlayOpen: !state.overlayOpen })),
 
         setPreferredSourceLanguage: (language) =>
           set({ preferredSourceLanguage: language }),
@@ -116,7 +106,6 @@ export const useAppStore = create<AppState>()(
       name: "linguastream-store",
       partialize: (state) => {
         const {
-          overlayOpen: _1,
           wordProfilesCache: _2,
           wordDefinitionsCache: _3,
           activeWord: _4,

@@ -9,6 +9,7 @@ import { processingHandlers } from "./processing";
 import { userHandlers } from "./user";
 import { watchHandlers } from "./watch";
 import { reviewHandlers } from "./review";
+import { searchHandlers } from "./search";
 import { vocabularyHandlers } from "./vocabulary";
 import { wordsHandlers } from "./words";
 
@@ -24,6 +25,7 @@ export const handlerGroups: Record<string, RequestHandler[]> = {
   review: reviewHandlers,
   vocabulary: vocabularyHandlers,
   placement: placementHandlers,
+  search: searchHandlers,
 };
 
 export function selectHandlers(setting: string | undefined): RequestHandler[] {

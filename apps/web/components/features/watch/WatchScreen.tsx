@@ -3,7 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProcessingToasts from "@/components/features/processing/ProcessingToasts";
 import { Sonner } from "@/components/ui/sonner";
@@ -28,6 +28,7 @@ import TranscriptPanel, { trackState } from "./TranscriptPanel";
 import TranslateButton from "./TranslateButton";
 import { useWordPopup } from "./useWordPopup";
 import VideoStage from "./VideoStage";
+import SearchOverlay from "@/components/features/search/SearchOverlay";
 import WatchHeader from "./WatchHeader";
 import WordsPanel from "./WordsPanel";
 
@@ -63,6 +64,7 @@ function Layout({
         </div>
       </div>
       <Sonner position="bottom-center" />
+      <SearchOverlay />
       <ProcessingToasts placement="bottom-right" />
     </div>
   );
@@ -103,7 +105,7 @@ function LoadingScreen() {
   );
 }
 
-function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
+function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; word: string | null }) {
   useRefreshOnProcessing(video.id);
   const [clock] = useState(() => createPlaybackClock(startMs));
   const hostRef = useRef<HTMLDivElement>(null);
@@ -135,7 +137,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
   const packWords = pack.data?.words ?? [];
   const tabs: SidebarTab[] = packWords.length > 0 ? ["transcript", "words"] : ["transcript"];
   const shownTab = tabs.includes(tab) ? tab : "transcript";
-  const { words, popup, details } = useWordPopup(
+  const { words, popup, details, openDetails } = useWordPopup(
     video,
     state === "ready",
     player,
@@ -143,6 +145,19 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
   );
   const translations = useWordTranslations(video.id, state === "ready");
   const fetchUses = useFetchWordUses(video.id);
+  const linkedWord = useRef(word);
+  useEffect(() => {
+    const lemma = linkedWord.current;
+    if (!lemma || state !== "ready") return;
+    linkedWord.current = null;
+    fetchUses(lemma).then(
+      ({ uses }) => {
+        const use = uses.find((u) => u.start_ms >= startMs) ?? uses[0];
+        if (use) openDetails({ index: use.line_index, i: use.i, lemma });
+      },
+      () => toast.error(`Couldn't open "${lemma}". Try again.`),
+    );
+  }, [state, fetchUses, openDetails, startMs]);
   const { onSelect } = words;
   const openWord = useCallback(
     async (lemma: string, element: HTMLElement) => {
@@ -260,9 +275,11 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
 export default function WatchScreen({
   videoId,
   startMs,
+  word = null,
 }: {
   videoId: string;
   startMs: number;
+  word?: string | null;
 }) {
   const video = useVideo(videoId);
 
@@ -283,5 +300,5 @@ export default function WatchScreen({
       />
     );
   }
-  return <Watch video={video.data} startMs={startMs} />;
+  return <Watch video={video.data} startMs={startMs} word={word} />;
 }

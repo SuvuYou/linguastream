@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import SearchButton from "@/components/features/search/SearchButton";
+import SearchOverlay from "@/components/features/search/SearchOverlay";
 import AccountMenu from "./AccountMenu";
 
 export const NAV_LINKS = [
@@ -47,7 +49,9 @@ export default function TopNav() {
           );
         })}
       </nav>
+      <SearchButton />
       <AccountMenu />
+      <SearchOverlay />
       </div>
     </header>
   );

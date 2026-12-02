@@ -1,4 +1,3 @@
-import OverlayPlayer from "@/components/features/overlay-player/OverlayPlayer";
 import DeckDetailPage from "@/components/pages/DeckDetailsPage";
 
 export default async function Deck({
@@ -8,10 +7,5 @@ export default async function Deck({
 }) {
   const { deckId } = await params;
 
-  return (
-    <>
-      <DeckDetailPage deckId={deckId} />
-      <OverlayPlayer />
-    </>
-  );
+  return <DeckDetailPage deckId={deckId} />;
 }

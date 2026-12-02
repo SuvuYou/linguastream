@@ -75,6 +75,11 @@ export function useWordPopup(
     [target, playing, toggle, close, detailsOpen],
   );
 
+  const openDetails = useCallback((next: WordTarget) => {
+    setTarget(next);
+    setDetailsOpen(true);
+  }, []);
+
   const setStatus = useCallback(
     (lemma: string, status: WordStatus) => {
       saveStatus({ language: video.language, lemma, status });
@@ -117,6 +122,7 @@ export function useWordPopup(
           backLabel={backLabel}
         />
       ) : null,
+    openDetails,
     words: {
       statuses,
       selected: target,

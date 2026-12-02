@@ -23,6 +23,7 @@ describe("search contract", () => {
   it("accepts a page of clips", () => {
     const page = {
       query: "Hafen",
+      word: { lemma: "Hafen", pos: "noun", gloss: "harbour", gloss_language: "en", status: "learning", forms: ["Hafen"] },
       items: [
         {
           video_id: "0190f3c2-7d1a-7c00-8a00-000000000001",
@@ -42,6 +43,7 @@ describe("search contract", () => {
       total: 1,
     };
     expect(SearchPage.parse(page)).toEqual(page);
+    expect(SearchPage.parse({ ...page, word: null }).word).toBeNull();
     expect(SearchPage.safeParse({ ...page, items: [{ ...page.items[0], match: "fuzzy" }] }).success).toBe(false);
   });
 });

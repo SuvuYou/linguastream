@@ -30,6 +30,31 @@ export interface SearchRow {
   total: number;
 }
 
+function newestTracks(userId: string) {
+  return Prisma.sql`
+      SELECT DISTINCT ON (t.video_id) t.id, t.video_id
+      FROM tracks t JOIN videos v ON v.id = t.video_id
+      WHERE v.user_id = ${userId}::uuid AND t.status = 'ready'
+      ORDER BY t.video_id, t.created_at DESC`;
+}
+
+export interface LemmaFormRow {
+  lemma: string;
+  text: string;
+  uses: number;
+}
+
+export function lemmaForms(userId: string, lemmas: string[]) {
+  return Prisma.sql`
+    WITH newest AS (${newestTracks(userId)})
+    SELECT w->>'lemma' AS lemma, w->>'text' AS text, COUNT(*)::int AS uses
+    FROM lines l
+    JOIN newest n ON n.id = l.track_id
+    CROSS JOIN LATERAL jsonb_array_elements(l.words) AS w
+    WHERE l.lemmas && ${lemmas}::text[] AND w->>'lemma' = ANY(${lemmas}::text[]) AND NOT (w ? 'particle_of')
+    GROUP BY 1, 2`;
+}
+
 export function searchLines({ userId, query, lemmas, limit, offset }: SearchInput) {
   const german = lemmas
     ? Prisma.sql`
@@ -43,12 +68,7 @@ export function searchLines({ userId, query, lemmas, limit, offset }: SearchInpu
       WHERE l.search_vector @@ plainto_tsquery('german_all', ${query})`;
   return Prisma.sql`
     WITH me AS (SELECT native_language FROM users WHERE id = ${userId}::uuid),
-    newest AS (
-      SELECT DISTINCT ON (t.video_id) t.id, t.video_id
-      FROM tracks t JOIN videos v ON v.id = t.video_id
-      WHERE v.user_id = ${userId}::uuid AND t.status = 'ready'
-      ORDER BY t.video_id, t.created_at DESC
-    ),
+    newest AS (${newestTracks(userId)}),
     native AS (
       SELECT lt.line_id, lt.text, lt.search_vector
       FROM line_translations lt

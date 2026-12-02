@@ -177,13 +177,13 @@ function fakePlayer() {
   return { player, factory, state, events: () => events! };
 }
 
-function renderWatch(videoId: string, fake = fakePlayer(), startMs = 0) {
+function renderWatch(videoId: string, fake = fakePlayer(), startMs = 0, word: string | null = null) {
   const Wrapper = createWrapper();
   render(
     <VideoPlayerFactoryContext.Provider value={fake.factory}>
       <TooltipProvider>
         <Wrapper>
-          <WatchScreen videoId={videoId} startMs={startMs} />
+          <WatchScreen videoId={videoId} startMs={startMs} word={word} />
         </Wrapper>
       </TooltipProvider>
     </VideoPlayerFactoryContext.Provider>,
@@ -954,6 +954,14 @@ describe("WatchScreen", () => {
       expect(await screen.findByRole("complementary", { name: "Words" })).toBeInTheDocument();
       await user.click(screen.getByRole("tab", { name: "Transcript" }));
       expect(await screen.findByRole("complementary", { name: "Transcript" })).toBeInTheDocument();
+    });
+
+    it("opens a word's details from the link a search sends, at its first use from the start time", async () => {
+      const lines = mockVideos[MOCK_VIDEO_IDS.normal]!.lines;
+      const use = mockWordUses(lines, "Hafen").uses[0]!;
+      renderWatch(MOCK_VIDEO_IDS.normal, fakePlayer(), use.start_ms, "Hafen");
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      expect(await details.findByRole("heading", { level: 2, name: "Hafen" })).toBeInTheDocument();
     });
 
     it("saves a word from the popup once per line and shows it in the details", async () => {

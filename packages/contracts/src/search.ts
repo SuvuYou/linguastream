@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineRoute } from "./route.js";
+import { WordStatus } from "./words.js";
 
 export const SEARCH_QUERY_MAX = 100;
 export const SEARCH_PAGE_SIZE = 20;
@@ -30,8 +31,22 @@ export const SearchClip = z.object({
 
 export type SearchClip = z.infer<typeof SearchClip>;
 
+export const SEARCH_FORMS_MAX = 8;
+
+export const SearchWord = z.object({
+  lemma: z.string(),
+  pos: z.string().nullable(),
+  gloss: z.string().nullable(),
+  gloss_language: z.string().nullable(),
+  status: WordStatus,
+  forms: z.array(z.string()).max(SEARCH_FORMS_MAX),
+});
+
+export type SearchWord = z.infer<typeof SearchWord>;
+
 export const SearchPage = z.object({
   query: z.string(),
+  word: SearchWord.nullable(),
   items: z.array(SearchClip),
   page: z.number().int().nonnegative(),
   page_size: z.number().int().positive(),

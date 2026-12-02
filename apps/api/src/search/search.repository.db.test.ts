@@ -17,7 +17,7 @@ async function video(userId: string, title: string, createdAt: Date) {
   return db.video.create({ data: { userId, youtubeVideoId: `yt-${n}`, title, language: "de", createdAt } });
 }
 
-async function track(videoId: string, lines: { text: string; lemmas: string[]; translation?: string }[], status: "ready" | "failed" = "ready", createdAt = new Date()) {
+async function track(videoId: string, lines: { text: string; lemmas: string[]; translation?: string; words?: object[] }[], status: "ready" | "failed" = "ready", createdAt = new Date()) {
   n++;
   const t = await db.track.create({
     data: {
@@ -35,7 +35,7 @@ async function track(videoId: string, lines: { text: string; lemmas: string[]; t
   const translation = await db.trackTranslation.create({ data: { trackId: t.id, language: "en", status: "ready" } });
   for (const [index, line] of lines.entries()) {
     const created = await db.line.create({
-      data: { trackId: t.id, index, startMs: index * 1000, endMs: index * 1000 + 900, text: line.text, rawText: line.text, words: [], lemmas: line.lemmas },
+      data: { trackId: t.id, index, startMs: index * 1000, endMs: index * 1000 + 900, text: line.text, rawText: line.text, words: line.words ?? [], lemmas: line.lemmas },
     });
     if (line.translation)
       await db.lineTranslation.create({ data: { translationId: translation.id, lineId: created.id, text: line.translation } });
@@ -122,6 +122,26 @@ describe("SearchRepository (Postgres)", () => {
     });
     expect(await repo.lemmasOfForm("de", "Ging")).toEqual(["gehen"]);
     const u = await user();
-    expect(await repo.learningLanguage(u.id)).toBe("de");
+    expect(await repo.languages(u.id)).toEqual({ learningLanguage: "de", nativeLanguage: "en" });
+  });
+
+  it("counts the forms the user's lines use for some lemmas, without particles or other users", async () => {
+    const u = await user();
+    const other = await user();
+    const mine = await video(u.id, "Mein", new Date());
+    const theirs = await video(other.id, "Fremd", new Date());
+    const w = (i: number, text: string, lemma: string, extra = {}) => ({ i, text, start_ms: 0, lemma, pos: "VERB", ...extra });
+    await track(mine.id, [
+      { text: "Er ging.", lemmas: ["gehen"], words: [w(0, "Er", "er"), w(1, "ging.", "gehen")] },
+      { text: "Sie ging los.", lemmas: ["losgehen"], words: [w(0, "Sie", "sie"), w(1, "ging", "losgehen"), w(2, "los.", "losgehen", { particle_of: 1 })] },
+      { text: "Wir gehen.", lemmas: ["gehen"], words: [w(0, "Wir", "wir"), w(1, "gehen.", "gehen")] },
+    ]);
+    await track(theirs.id, [{ text: "Ging.", lemmas: ["gehen"], words: [w(0, "Ging.", "gehen")] }]);
+    const rows = await repo.lemmaForms(u.id, ["gehen", "losgehen"]);
+    expect(rows.sort((a, b) => a.text.localeCompare(b.text))).toEqual([
+      { lemma: "gehen", text: "gehen.", uses: 1 },
+      { lemma: "losgehen", text: "ging", uses: 1 },
+      { lemma: "gehen", text: "ging.", uses: 1 },
+    ]);
   });
 });

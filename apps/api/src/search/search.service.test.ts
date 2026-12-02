@@ -1,7 +1,9 @@
 import { Logger } from "@nestjs/common";
 import type { SearchRepository } from "./search.repository";
 import { MARK_END, MARK_START, type SearchRow } from "./search.sql";
-import { SearchService } from "./search.service";
+import type { DictionaryRepository } from "../dictionary/dictionary.repository";
+import type { VocabularyRepository } from "../vocabulary/vocabulary.repository";
+import { SearchService, mainLemma } from "./search.service";
 
 const row = (over: Partial<SearchRow>): SearchRow => ({
   lineId: "l1",
@@ -21,13 +23,34 @@ const row = (over: Partial<SearchRow>): SearchRow => ({
   ...over,
 });
 
-function setup(rows: SearchRow[], forms: string[] = []) {
+function setup(rows: SearchRow[], forms: string[] = [], native = "en") {
   const repository = {
-    learningLanguage: vi.fn(async () => "de"),
+    languages: vi.fn(async () => ({ learningLanguage: "de", nativeLanguage: native })),
     lemmasOfForm: vi.fn(async () => forms),
     search: vi.fn(async () => rows),
+    lemmaForms: vi.fn(async () => [
+      { lemma: "gehen", text: "ging", uses: 4 },
+      { lemma: "gehen", text: "Geht", uses: 1 },
+      { lemma: "gehen", text: "geht.", uses: 2 },
+    ]),
   };
-  return { repository, service: new SearchService(repository as unknown as SearchRepository) };
+  const summary = { word: "gehen", pos: "verb", gender: null, plural: null, flags: [], senseCount: 3, firstGloss: "to go; to walk", firstExample: null };
+  const dictionary = {
+    entries: vi.fn(async () => new Map([["gehen", [summary]]])),
+    glossTranslations: vi.fn(async () => new Map([[JSON.stringify(["gehen", "verb", "to go"]), "йти"]])),
+    aiWords: vi.fn(async () => new Map()),
+  };
+  const vocabulary = { status: vi.fn(async () => "known" as const) };
+  return {
+    repository,
+    dictionary,
+    vocabulary,
+    service: new SearchService(
+      repository as unknown as SearchRepository,
+      dictionary as unknown as DictionaryRepository,
+      vocabulary as unknown as VocabularyRepository,
+    ),
+  };
 }
 
 describe("SearchService", () => {
@@ -57,6 +80,22 @@ describe("SearchService", () => {
       offset: 0,
     });
     expect(page.items[0]).toMatchObject({ match: "word", marks: [{ start: 3, end: 7 }] });
+    expect(page.word).toEqual({ lemma: "gehen", pos: "verb", gloss: "to go", gloss_language: "en", status: "known", forms: ["ging", "geht"] });
+  });
+
+  it("gives the word's meaning in the native language when it is cached, and no word on later pages", async () => {
+    const { service, repository, dictionary } = setup([], ["gehen"], "uk");
+    expect((await service.search("u1", "ging", 0)).word).toMatchObject({ gloss: "йти", gloss_language: "uk" });
+    expect(dictionary.glossTranslations).toHaveBeenCalledWith("de", "uk", [{ word: "gehen", pos: "verb", gloss: "to go" }]);
+    repository.lemmaForms.mockClear();
+    expect((await service.search("u1", "ging", 1)).word).toBeNull();
+    expect(repository.lemmaForms).not.toHaveBeenCalled();
+  });
+
+  it("has no word when the library doesn't use any of its lemmas", async () => {
+    const { service, repository } = setup([]);
+    repository.lemmaForms.mockResolvedValueOnce([]);
+    expect((await service.search("u1", "Möwe", 0)).word).toBeNull();
   });
 
   it("sends phrases to full-text search and takes the marks from the headline, for translations from theirs", async () => {
@@ -71,11 +110,27 @@ describe("SearchService", () => {
       ["phrase", [{ start: 10, end: 15 }, { start: 16, end: 22 }]],
       ["translation", [{ start: 6, end: 8 }, { start: 9, end: 13 }]],
     ]);
-    expect(page).toMatchObject({ query: "keine Ahnung", page: 2, page_size: 20, total: 1 });
+    expect(page).toMatchObject({ query: "keine Ahnung", word: null, page: 2, page_size: 20, total: 1 });
+    expect(repository.lemmaForms).not.toHaveBeenCalled();
   });
 
   it("answers an empty page with a total of 0", async () => {
-    const { service } = setup([]);
-    expect(await service.search("u1", "Möwe", 0)).toEqual({ query: "Möwe", items: [], page: 0, page_size: 20, total: 0 });
+    const { service, repository } = setup([]);
+    repository.lemmaForms.mockResolvedValueOnce([]);
+    expect(await service.search("u1", "Möwe", 0)).toEqual({ query: "Möwe", word: null, items: [], page: 0, page_size: 20, total: 0 });
+  });
+});
+
+describe("mainLemma", () => {
+  it("picks the lemma used most and its forms without punctuation, case-merged, most used first", () => {
+    expect(
+      mainLemma([
+        { lemma: "weisen", text: "weiß", uses: 1 },
+        { lemma: "wissen", text: "weiß", uses: 4 },
+        { lemma: "wissen", text: "Weiß,", uses: 1 },
+        { lemma: "wissen", text: "wusste", uses: 2 },
+      ]),
+    ).toEqual({ lemma: "wissen", forms: ["weiß", "wusste"] });
+    expect(mainLemma([])).toBeNull();
   });
 });

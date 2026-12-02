@@ -6,12 +6,12 @@ export default async function Watch({
   searchParams,
 }: {
   params: Promise<{ videoId: string }>;
-  searchParams: Promise<{ t?: string }>;
+  searchParams: Promise<{ t?: string; word?: string }>;
 }) {
   await requireOnboarded();
   const { videoId } = await params;
-  const { t } = await searchParams;
+  const { t, word } = await searchParams;
   const startMs = Math.max(0, Number(t) || 0);
 
-  return <WatchScreen videoId={videoId} startMs={startMs} />;
+  return <WatchScreen videoId={videoId} startMs={startMs} word={word?.trim() || null} />;
 }
