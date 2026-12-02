@@ -1,6 +1,7 @@
 import { db } from "@linguastream/db";
 import { gzipSync } from "node:zlib";
 import { ProcessingRepository } from "./processing.repository";
+import { ANALYSIS_VERSION } from "./analyse/analysis-version";
 
 const repo = new ProcessingRepository();
 
@@ -179,6 +180,7 @@ describe("ProcessingRepository (Postgres)", () => {
     expect(
       (await db.line.findMany({ where: { trackId: track.id, lemmas: { has: "anfangen" } } })).map((l) => l.index),
     ).toEqual([0, 1]);
+    expect((await db.track.findUniqueOrThrow({ where: { id: track.id } })).analysisVersion).toBe(ANALYSIS_VERSION);
   });
 
   it("keeps one translation per language and fills its lines, resuming where it stopped", async () => {
@@ -318,5 +320,122 @@ describe("ProcessingRepository (Postgres)", () => {
 
     await repo.replaceLemmaCounts(newer.id, []);
     expect(await db.videoLemmaCount.count({ where: { videoId: older.videoId } })).toBe(0);
+  });
+
+  describe("re-analysis", () => {
+    async function readyTrack(userId: string | undefined, lemmas: string[], version = 1) {
+      const track = await trackFor(userId, "ready");
+      await repo.replaceLines(track.id, [{ index: 0, startMs: 0, endMs: 900, text: lemmas.join(" ") }]);
+      await repo.saveAnalysis(track.id, [
+        {
+          index: 0,
+          words: lemmas.map((lemma, i) => ({ i, text: lemma, start_ms: i * 300, lemma, pos: "VERB" })),
+          lemmas,
+        },
+      ]);
+      await db.track.update({ where: { id: track.id }, data: { analysisVersion: version } });
+      return track;
+    }
+
+    const analysed = (lemmas: string[]) => [
+      {
+        index: 0,
+        words: lemmas.map((lemma, i) => ({ i, text: lemma, start_ms: i * 300, lemma, pos: "VERB" })),
+        lemmas: [...new Set(lemmas)],
+      },
+    ];
+
+    const status = (userId: string, lemma: string, status: "learning" | "known" = "learning") =>
+      db.vocabularyWord.create({ data: { userId, language: "de", lemma, status, statusSource: "manual" } });
+
+    const lemmasOf = async (userId: string) =>
+      (await db.vocabularyWord.findMany({ where: { userId } })).map((w) => `${w.lemma}:${w.status}`).sort();
+
+    it("lists outdated ready tracks grouped by user and language", async () => {
+      const a = await readyTrack(undefined, ["mussen"]);
+      const b = await readyTrack(a.video.userId, ["gehen"]);
+      await readyTrack(a.video.userId, ["gehen"], ANALYSIS_VERSION);
+      await trackFor(a.video.userId, "failed");
+      const other = await readyTrack(undefined, ["sein"]);
+      const libraries = await repo.outdatedLibraries(ANALYSIS_VERSION);
+      expect(libraries).toEqual([
+        { userId: a.video.userId, language: "de", trackIds: [a.id, b.id] },
+        { userId: other.video.userId, language: "de", trackIds: [other.id] },
+      ]);
+    });
+
+    it("replaces words, lemmas and version, keeping text and translations", async () => {
+      const track = await readyTrack(undefined, ["mussen"]);
+      const translationId = await repo.startTranslation(track.id, "uk");
+      const [line] = await repo.translationLines(track.id, translationId);
+      await repo.saveLineTranslations(translationId, [{ lineId: line!.lineId, text: "мушу" }]);
+
+      await repo.saveReanalysis(track.video, [{ trackId: track.id, lines: analysed(["müssen"]) }], new Map(), 2);
+
+      const [saved] = await db.line.findMany({ where: { trackId: track.id }, include: { translations: true } });
+      expect(saved).toMatchObject({ text: "mussen", lemmas: ["müssen"] });
+      expect((saved!.words as { lemma: string }[])[0]!.lemma).toBe("müssen");
+      expect(saved!.translations.map((t) => t.text)).toEqual(["мушу"]);
+      expect((await db.track.findUniqueOrThrow({ where: { id: track.id } })).analysisVersion).toBe(2);
+    });
+
+    it("moves statuses to corrected lemmas, but not onto an existing row, an ambiguous or a still used lemma", async () => {
+      const track = await readyTrack(undefined, ["mussen", "vollfreuen", "weiß", "dasein", "durchmuss"]);
+      const userId = track.video.userId;
+      await readyTrack(userId, ["dasein"], ANALYSIS_VERSION);
+      for (const lemma of ["mussen", "vollfreuen", "weiß", "dasein", "durchmuss"]) await status(userId, lemma);
+      await status(userId, "durchmüssen", "known");
+      const word = await db.vocabularyWord.findFirstOrThrow({ where: { userId, lemma: "mussen" } });
+      await db.connection.create({
+        data: { wordId: word.id, youtubeVideoId: "yt", videoTitle: "Video", startMs: 0, endMs: 900, sentence: "Ich muss." },
+      });
+      const theirs = await readyTrack(undefined, ["mussen"]);
+      await status(theirs.video.userId, "mussen");
+
+      const changes = new Map([
+        ["mussen", new Set(["müssen"])],
+        ["vollfreuen", new Set(["freuen"])],
+        ["weiß", new Set(["wissen", "weißen"])],
+        ["dasein", new Set(["sein"])],
+        ["durchmuss", new Set(["durchmüssen"])],
+      ]);
+      const moves = await repo.saveReanalysis(
+        track.video,
+        [{ trackId: track.id, lines: analysed(["müssen", "freuen", "weiß", "sein", "durchmüssen"]) }],
+        changes,
+        2,
+      );
+
+      expect(moves).toEqual([
+        { from: "mussen", to: "müssen" },
+        { from: "vollfreuen", to: "freuen" },
+      ]);
+      expect(await lemmasOf(userId)).toEqual([
+        "dasein:learning",
+        "durchmuss:learning",
+        "durchmüssen:known",
+        "freuen:learning",
+        "müssen:learning",
+        "weiß:learning",
+      ]);
+      expect((await db.connection.findFirstOrThrow({ where: { wordId: word.id } })).sentence).toBe("Ich muss.");
+      expect(await lemmasOf(theirs.video.userId)).toEqual(["mussen:learning"]);
+    });
+
+    it("rolls a dry run back and still reports its moves", async () => {
+      const track = await readyTrack(undefined, ["mussen"]);
+      await status(track.video.userId, "mussen");
+      const moves = await repo.saveReanalysis(
+        track.video,
+        [{ trackId: track.id, lines: analysed(["müssen"]) }],
+        new Map([["mussen", new Set(["müssen"])]]),
+        2,
+        { dryRun: true },
+      );
+      expect(moves).toEqual([{ from: "mussen", to: "müssen" }]);
+      expect(await lemmasOf(track.video.userId)).toEqual(["mussen:learning"]);
+      expect((await db.line.findFirstOrThrow({ where: { trackId: track.id } })).lemmas).toEqual(["mussen"]);
+      expect((await db.track.findUniqueOrThrow({ where: { id: track.id } })).analysisVersion).toBe(1);
+    });
   });
 });

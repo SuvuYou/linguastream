@@ -14,7 +14,7 @@ import {
 import type { ProcessTrackJob } from "./queue-config";
 import { GeminiClient } from "../ai/gemini.client";
 import { DictionaryRepository } from "../dictionary/dictionary.repository";
-import { dictionaryNounLexicon, dictionaryVerbLexicon } from "../dictionary/verb-lexicon";
+import { dictionaryLemmaLexicon, dictionaryVerbLexicon } from "../dictionary/verb-lexicon";
 import { WordPackService } from "../dictionary/word-pack.service";
 import { nlpAnalyser } from "./analyse/nlp-client";
 import { PUNCTUATION_INSTRUCTION } from "../ai/prompts/punctuation";
@@ -51,7 +51,7 @@ export const stepHandlersProvider = {
           responseMimeType: "text/plain",
         }),
       lexicon: dictionaryVerbLexicon(dictionary),
-      nouns: dictionaryNounLexicon(dictionary),
+      lemmas: dictionaryLemmaLexicon(dictionary),
       analyse: nlpAnalyser(),
       translate: geminiTranslator(gemini),
       words,

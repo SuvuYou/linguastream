@@ -9,6 +9,7 @@
     "dev:worker": "nest start --watch --config nest-cli.worker.json",
     "start": "node dist/main",
     "start:worker": "node dist/worker",
+    "reanalyse:dry-run": "nest build && node dist/reanalyse-dry-run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

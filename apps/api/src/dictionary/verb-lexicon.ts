@@ -1,4 +1,4 @@
-import type { NounLexicon } from "../processing/analyse/analyse";
+import type { LemmaLexicon } from "../processing/analyse/analyse";
 import type { VerbLexicon } from "../processing/normalise/join-rule";
 import { DICTIONARY_LANGUAGE, type DictionaryRepository } from "./dictionary.repository";
 
@@ -14,14 +14,26 @@ export function dictionaryVerbLexicon(
   };
 }
 
-export function dictionaryNounLexicon(
-  dictionary: Pick<DictionaryRepository, "isImported" | "nounLemmas">,
+export function dictionaryLemmaLexicon(
+  dictionary: Pick<DictionaryRepository, "isImported" | "nounForms" | "entryWords" | "headwords" | "formLemmas">,
   language = DICTIONARY_LANGUAGE,
-): NounLexicon {
+): LemmaLexicon {
   return {
-    async nounLemmas(forms) {
+    async nounForms(forms) {
       if (!(await dictionary.isImported(language))) return new Map();
-      return dictionary.nounLemmas(language, forms);
+      return dictionary.nounForms(language, forms);
+    },
+    async entryWords(words) {
+      if (!(await dictionary.isImported(language))) return new Set();
+      return dictionary.entryWords(language, words);
+    },
+    async headwords(pos, words) {
+      if (!(await dictionary.isImported(language))) return null;
+      return dictionary.headwords(language, pos, words);
+    },
+    async formLemmas(pos, forms) {
+      if (!(await dictionary.isImported(language))) return new Map();
+      return dictionary.formLemmas(language, pos, forms);
     },
   };
 }

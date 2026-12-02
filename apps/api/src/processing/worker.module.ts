@@ -9,6 +9,7 @@ import { SpendLimiter, clockProvider } from "../usage/spend-limiter";
 import { UsageStore, redisClientProvider } from "../usage/usage-store";
 import { ProcessingRepository } from "./processing.repository";
 import { ProcessingWorker } from "./processing-worker";
+import { ReanalyseService, lineAnalyserProvider } from "./reanalyse/reanalyse.service";
 import { TrackProcessor, stepHandlersProvider } from "./track-processor";
 
 @Module({
@@ -17,6 +18,8 @@ import { TrackProcessor, stepHandlersProvider } from "./track-processor";
     TrackProcessor,
     stepHandlersProvider,
     ProcessingWorker,
+    ReanalyseService,
+    lineAnalyserProvider,
     redisClientProvider,
     UsageStore,
     clockProvider,

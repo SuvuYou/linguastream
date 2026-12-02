@@ -28,21 +28,71 @@ describe("DictionaryRepository (Postgres)", () => {
     expect(await repo.canBeVerb("de", "Hunde")).toBe(false);
   });
 
-  it("maps noun forms to their own entry first, else to a unique noun lemma", async () => {
-    await entry("Beste", "noun", [{ gloss: "best (female person)" }]);
+  it("tells for each noun form whether it has an entry and which other lemmas with an entry list it", async () => {
+    for (const word of ["Beste", "Gute", "Tag", "Tage", "Hund", "Weise", "Weiser"]) await entry(word, "noun", [{ gloss: word }]);
     await db.dictionaryForm.createMany({
       data: [
-        { language: "de", form: "Beste", formLower: "beste", lemma: "Gute", pos: "noun" },
+        { language: "de", form: "Beste", formLower: "beste", lemma: "Beste", pos: "noun" },
+        { language: "de", form: "Tage", formLower: "tage", lemma: "Tage", pos: "noun" },
+        { language: "de", form: "Tage", formLower: "tage", lemma: "Tag", pos: "noun" },
         { language: "de", form: "Hunde", formLower: "hunde", lemma: "Hund", pos: "noun" },
-        { language: "de", form: "Leiter", formLower: "leiter", lemma: "Leiter", pos: "noun" },
+        { language: "de", form: "Hunde", formLower: "hunde", lemma: "Hunde", pos: "noun" },
+        { language: "de", form: "Hunde", formLower: "hunde", lemma: "Hund", pos: "noun" },
         { language: "de", form: "Weisen", formLower: "weisen", lemma: "Weise", pos: "noun" },
         { language: "de", form: "Weisen", formLower: "weisen", lemma: "Weiser", pos: "noun" },
         { language: "de", form: "geht", formLower: "geht", lemma: "gehen", pos: "verb" },
       ],
     });
-    const found = await repo.nounLemmas("de", ["Beste", "Hunde", "Weisen", "geht"]);
-    expect(Object.fromEntries(found)).toEqual({ Beste: "Beste", Hunde: "Hund" });
-    expect((await repo.nounLemmas("de", [])).size).toBe(0);
+    const found = await repo.nounForms("de", ["Beste", "Tage", "Hunde", "Weisen", "geht", "beste"]);
+    expect(Object.fromEntries(found)).toEqual({
+      Beste: { entry: true, lemmas: [] },
+      Tage: { entry: true, lemmas: ["Tag"] },
+      Hunde: { entry: false, lemmas: ["Hund"] },
+      Weisen: { entry: false, lemmas: ["Weise", "Weiser"] },
+    });
+    expect((await repo.nounForms("de", [])).size).toBe(0);
+  });
+
+  it("finds entries of any part of speech by exact spelling", async () => {
+    await entry("danke", "intj", [{ gloss: "thanks" }]);
+    await entry("Muss", "noun", [{ gloss: "necessity" }]);
+    expect(await repo.entryWords("de", ["danke", "muss", "Muss", "mussen"])).toEqual(new Set(["danke", "Muss"]));
+    expect((await repo.entryWords("de", [])).size).toBe(0);
+  });
+
+  it("finds headwords of some parts of speech, case-insensitively", async () => {
+    await entry("müssen", "verb", [{ gloss: "must" }]);
+    await entry("Essen", "noun", [{ gloss: "food" }]);
+    await entry("essen", "verb", [{ gloss: "to eat" }]);
+    await entry("voll", "adj", [{ gloss: "full" }]);
+    await entry("später", "adv", [{ gloss: "later" }]);
+    expect(await repo.headwords("de", ["verb"], ["Müssen", "essen", "voll", "mussen"])).toEqual(new Set(["müssen", "essen"]));
+    expect(await repo.headwords("de", ["adj", "adv"], ["voll", "später"])).toEqual(new Set(["voll", "später"]));
+    expect((await repo.headwords("de", ["verb"], [])).size).toBe(0);
+  });
+
+  it("maps forms to their lemma only when exactly one lemma with an entry has them", async () => {
+    for (const [word, pos] of [["müssen", "verb"], ["anfühlen", "verb"], ["wissen", "verb"], ["weißen", "verb"], ["gut", "adj"], ["spät", "adj"], ["später", "adv"]] as const)
+      await entry(word, pos, [{ gloss: word }]);
+    await db.dictionaryForm.createMany({
+      data: [
+        { language: "de", form: "muss", formLower: "muss", lemma: "müssen", pos: "verb" },
+        { language: "de", form: "muss", formLower: "muss", lemma: "muss", pos: "verb" },
+        { language: "de", form: "angefühlt", formLower: "angefühlt", lemma: "anfühlen", pos: "verb" },
+        { language: "de", form: "angefühlt", formLower: "angefühlt", lemma: "anfühlen", pos: "verb" },
+        { language: "de", form: "Muss", formLower: "muss", lemma: "Muss", pos: "noun" },
+        { language: "de", form: "weiß", formLower: "weiß", lemma: "wissen", pos: "verb" },
+        { language: "de", form: "weiß", formLower: "weiß", lemma: "weißen", pos: "verb" },
+        { language: "de", form: "besser", formLower: "besser", lemma: "gut", pos: "adj" },
+        { language: "de", form: "später", formLower: "später", lemma: "spät", pos: "adj" },
+        { language: "de", form: "später", formLower: "später", lemma: "später", pos: "adv" },
+      ],
+    });
+    const found = await repo.formLemmas("de", ["verb"], ["Muss", "angefühlt", "weiß", "besser"]);
+    expect(Object.fromEntries(found)).toEqual({ muss: "müssen", angefühlt: "anfühlen" });
+    expect(Object.fromEntries(await repo.formLemmas("de", ["adj"], ["besser", "später"]))).toEqual({ besser: "gut", später: "spät" });
+    expect(Object.fromEntries(await repo.formLemmas("de", ["adj", "adv"], ["besser", "später"]))).toEqual({ besser: "gut" });
+    expect((await repo.formLemmas("de", ["verb"], [])).size).toBe(0);
   });
 
   it("groups entries by lowercase word with their first sense", async () => {

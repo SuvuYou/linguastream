@@ -71,6 +71,7 @@ model Track {
   rawJson3          Bytes            @map("raw_json3")
   contentHash       String           @map("content_hash")
   processingVersion Int              @map("processing_version")
+  analysisVersion   Int              @default(1) @map("analysis_version")
   status            ProcessingStatus @default(pending)
   progress          Int              @default(0)
   errorCode         String?          @map("error_code")

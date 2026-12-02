@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { ProcessingErrorCode } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
 import type { AnalysedLine, StoredLine, StoredWord } from "./analyse/analyse";
+import { ANALYSIS_VERSION } from "./analyse/analysis-version";
 import type { NormalisedLine, Normalisation } from "./normalise/normalise";
 import type { LemmaCount } from "./index/lemma-counts";
 import {
@@ -9,9 +10,23 @@ import {
   updateLineTextsAndWords,
   updateLineWordsAndLemmas,
   upsertLineTranslations,
+  usedLemmas,
 } from "./processing.sql";
+import { planMoves, type LemmaChanges, type LemmaMove } from "./reanalyse/lemma-moves";
 import type { ParsedLine } from "./steps/parse-json3";
 import type { SourceLine, TranslatedLine, TranslationReport } from "./translate/translate";
+
+export interface OutdatedLibrary {
+  userId: string;
+  language: string;
+  trackIds: string[];
+}
+
+class DryRun extends Error {
+  constructor(readonly moves: LemmaMove[]) {
+    super("dry run");
+  }
+}
 
 export interface OpenTranslation {
   track: TrackSummary;
@@ -144,7 +159,10 @@ export class ProcessingRepository {
     const indexes = lines.map((line) => line.index);
     const words = lines.map((line) => JSON.stringify(line.words));
     const lemmas = lines.map((line) => JSON.stringify(line.lemmas));
-    await db.$executeRaw(updateLineWordsAndLemmas(trackId, indexes, words, lemmas));
+    await db.$transaction([
+      db.$executeRaw(updateLineWordsAndLemmas(trackId, indexes, words, lemmas)),
+      db.track.update({ where: { id: trackId }, data: { analysisVersion: ANALYSIS_VERSION } }),
+    ]);
   }
 
   async translationTarget(trackId: string): Promise<{ sourceLanguage: string; targetLanguage: string } | null> {
@@ -251,5 +269,84 @@ export class ProcessingRepository {
     const newest = new Map<string, string>();
     for (const track of tracks) if (!newest.has(track.videoId)) newest.set(track.videoId, track.id);
     return [...newest.values()];
+  }
+
+  async outdatedLibraries(version: number): Promise<OutdatedLibrary[]> {
+    const tracks = await db.track.findMany({
+      where: { status: "ready", analysisVersion: { lt: version } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, video: { select: { userId: true, language: true } } },
+    });
+    const libraries = new Map<string, OutdatedLibrary>();
+    for (const { id, video } of tracks) {
+      const key = `${video.userId}|${video.language}`;
+      const library = libraries.get(key) ?? { userId: video.userId, language: video.language, trackIds: [] };
+      library.trackIds.push(id);
+      libraries.set(key, library);
+    }
+    return [...libraries.values()];
+  }
+
+  async saveReanalysis(
+    library: Pick<OutdatedLibrary, "userId" | "language">,
+    tracks: { trackId: string; lines: AnalysedLine[] }[],
+    changes: LemmaChanges,
+    version: number,
+    { dryRun = false } = {},
+  ): Promise<LemmaMove[]> {
+    try {
+      return await this.reanalysisTransaction(library, tracks, changes, version, dryRun);
+    } catch (err) {
+      if (err instanceof DryRun) return err.moves;
+      throw err;
+    }
+  }
+
+  private reanalysisTransaction(
+    { userId, language }: Pick<OutdatedLibrary, "userId" | "language">,
+    tracks: { trackId: string; lines: AnalysedLine[] }[],
+    changes: LemmaChanges,
+    version: number,
+    dryRun: boolean,
+  ): Promise<LemmaMove[]> {
+    return db.$transaction(
+      async (tx) => {
+        for (const { trackId, lines } of tracks) {
+          await tx.$executeRaw(
+            updateLineWordsAndLemmas(
+              trackId,
+              lines.map((line) => line.index),
+              lines.map((line) => JSON.stringify(line.words)),
+              lines.map((line) => JSON.stringify(line.lemmas)),
+            ),
+          );
+          await tx.track.update({ where: { id: trackId }, data: { analysisVersion: version } });
+        }
+        const used =
+          changes.size === 0
+            ? []
+            : await tx.$queryRaw<{ lemma: string }[]>(usedLemmas(userId, language, [...changes.keys()]));
+        const moves = planMoves(changes, new Set(used.map((row) => row.lemma)));
+        const rows = await tx.vocabularyWord.findMany({
+          where: { userId, language, lemma: { in: moves.flatMap((m) => [m.from, m.to]) } },
+          select: { lemma: true },
+        });
+        const has = new Set(rows.map((row) => row.lemma));
+        const made: LemmaMove[] = [];
+        for (const move of moves) {
+          if (!has.has(move.from) || has.has(move.to)) continue;
+          await tx.vocabularyWord.update({
+            where: { userId_language_lemma: { userId, language, lemma: move.from } },
+            data: { lemma: move.to },
+          });
+          has.delete(move.from);
+          has.add(move.to);
+          made.push(move);
+        }
+        if (dryRun) throw new DryRun(made);
+        return made;
+      },
+      { timeout: 120_000 },
+    );
   }
 }

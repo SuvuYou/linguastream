@@ -1,7 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import type { DictionaryEntry, DictionarySense, WordForm } from "@linguastream/contracts";
+import type {
+  DictionaryEntry,
+  DictionarySense,
+  WordForm,
+} from "@linguastream/contracts";
 import { db } from "@linguastream/db";
 import type { AiWord, EntrySummary } from "./word-pack";
+import type { NounForm } from "../processing/analyse/analyse";
 
 export const DICTIONARY_LANGUAGE = "de";
 
@@ -37,7 +42,10 @@ export class DictionaryRepository {
 
   async isImported(language: string): Promise<boolean> {
     if (this.imported.has(language)) return true;
-    const found = await db.dictionaryEntry.findFirst({ where: { language }, select: { id: true } });
+    const found = await db.dictionaryEntry.findFirst({
+      where: { language },
+      select: { id: true },
+    });
     if (found) this.imported.add(language);
     return !!found;
   }
@@ -50,11 +58,23 @@ export class DictionaryRepository {
     return !!found;
   }
 
-  async entries(language: string, lemmas: string[]): Promise<Map<string, EntrySummary[]>> {
+  async entries(
+    language: string,
+    lemmas: string[],
+  ): Promise<Map<string, EntrySummary[]>> {
     const lower = [...new Set(lemmas.map((l) => l.toLowerCase()))];
     const rows = await db.dictionaryEntry.findMany({
       where: { language, wordLower: { in: lower } },
-      select: { word: true, wordLower: true, pos: true, gender: true, plural: true, flags: true, senses: true, senseCount: true },
+      select: {
+        word: true,
+        wordLower: true,
+        pos: true,
+        gender: true,
+        plural: true,
+        flags: true,
+        senses: true,
+        senseCount: true,
+      },
     });
     const byLower = new Map<string, EntrySummary[]>();
     for (const row of rows) {
@@ -69,18 +89,34 @@ export class DictionaryRepository {
         firstGloss: first?.gloss ?? null,
         firstExample: first?.example ?? null,
       };
-      byLower.set(row.wordLower, [...(byLower.get(row.wordLower) ?? []), summary]);
+      byLower.set(row.wordLower, [
+        ...(byLower.get(row.wordLower) ?? []),
+        summary,
+      ]);
     }
     return byLower;
   }
 
-  async fullEntries(language: string, lemma: string): Promise<DictionaryEntry[]> {
+  async fullEntries(
+    language: string,
+    lemma: string,
+  ): Promise<DictionaryEntry[]> {
     const rows = await db.dictionaryEntry.findMany({
       where: { language, wordLower: lemma.toLowerCase() },
       orderBy: [{ senseCount: "desc" }, { id: "asc" }],
-      select: { word: true, pos: true, gender: true, plural: true, flags: true, senses: true },
+      select: {
+        word: true,
+        pos: true,
+        gender: true,
+        plural: true,
+        flags: true,
+        senses: true,
+      },
     });
-    return rows.map((row) => ({ ...row, senses: ((row.senses as Sense[] | null) ?? []).map(fullSense) }));
+    return rows.map((row) => ({
+      ...row,
+      senses: ((row.senses as Sense[] | null) ?? []).map(fullSense),
+    }));
   }
 
   async forms(language: string, lemma: string): Promise<WordForm[]> {
@@ -99,26 +135,108 @@ export class DictionaryRepository {
     });
   }
 
-  async nounLemmas(language: string, forms: string[]): Promise<Map<string, string>> {
+  async nounForms(
+    language: string,
+    forms: string[],
+  ): Promise<Map<string, NounForm>> {
     if (forms.length === 0) return new Map();
-    const [entries, formRows] = await Promise.all([
-      db.dictionaryEntry.findMany({
-        where: { language, pos: "noun", word: { in: forms } },
-        select: { word: true },
-      }),
-      db.dictionaryForm.findMany({
-        where: { language, pos: "noun", form: { in: forms } },
-        select: { form: true, lemma: true },
-      }),
-    ]);
-    const out = new Map(entries.map((e) => [e.word, e.word]));
-    const byForm = new Map<string, Set<string>>();
-    for (const row of formRows) byForm.set(row.form, (byForm.get(row.form) ?? new Set()).add(row.lemma));
-    for (const [form, lemmas] of byForm) if (!out.has(form) && lemmas.size === 1) out.set(form, [...lemmas][0]!);
+    const formRows = await db.dictionaryForm.findMany({
+      where: { language, pos: "noun", form: { in: forms } },
+      select: { form: true, lemma: true },
+    });
+    const entries = new Set(
+      (
+        await db.dictionaryEntry.findMany({
+          where: {
+            language,
+            pos: "noun",
+            word: {
+              in: [...new Set([...forms, ...formRows.map((row) => row.lemma)])],
+            },
+          },
+          select: { word: true },
+          distinct: ["word"],
+        })
+      ).map((row) => row.word),
+    );
+    const out = new Map<string, NounForm>();
+    const of = (form: string) =>
+      out.get(form) ??
+      out.set(form, { entry: entries.has(form), lemmas: [] }).get(form)!;
+    for (const form of forms) if (entries.has(form)) of(form);
+    for (const row of formRows) {
+      if (row.lemma === row.form || !entries.has(row.lemma)) continue;
+      const found = of(row.form);
+      if (!found.lemmas.includes(row.lemma)) found.lemmas.push(row.lemma);
+    }
     return out;
   }
+  async entryWords(language: string, words: string[]): Promise<Set<string>> {
+    if (words.length === 0) return new Set();
+    const rows = await db.dictionaryEntry.findMany({
+      where: { language, word: { in: [...new Set(words)] } },
+      select: { word: true },
+      distinct: ["word"],
+    });
+    return new Set(rows.map((row) => row.word));
+  }
 
-  async ranks(language: string, lemmas: string[]): Promise<Map<string, number>> {
+  async headwords(
+    language: string,
+    pos: string[],
+    words: string[],
+  ): Promise<Set<string>> {
+    if (words.length === 0) return new Set();
+    const rows = await db.dictionaryEntry.findMany({
+      where: {
+        language,
+        pos: { in: pos },
+        wordLower: { in: [...new Set(words.map((w) => w.toLowerCase()))] },
+      },
+      select: { wordLower: true },
+      distinct: ["wordLower"],
+    });
+    return new Set(rows.map((row) => row.wordLower));
+  }
+
+  async formLemmas(
+    language: string,
+    pos: string[],
+    forms: string[],
+  ): Promise<Map<string, string>> {
+    if (forms.length === 0) return new Map();
+    const rows = await db.dictionaryForm.findMany({
+      where: {
+        language,
+        pos: { in: pos },
+        formLower: { in: [...new Set(forms.map((f) => f.toLowerCase()))] },
+      },
+      select: { formLower: true, lemma: true },
+    });
+    const entries = await this.headwords(
+      language,
+      pos,
+      rows.map((row) => row.lemma),
+    );
+    const byForm = new Map<string, Set<string>>();
+    for (const row of rows) {
+      if (!entries.has(row.lemma.toLowerCase())) continue;
+      byForm.set(
+        row.formLower,
+        (byForm.get(row.formLower) ?? new Set()).add(row.lemma),
+      );
+    }
+    return new Map(
+      [...byForm]
+        .filter(([, lemmas]) => lemmas.size === 1)
+        .map(([form, lemmas]) => [form, [...lemmas][0]!]),
+    );
+  }
+
+  async ranks(
+    language: string,
+    lemmas: string[],
+  ): Promise<Map<string, number>> {
     const rows = await db.lemmaFrequency.findMany({
       where: { language, word: { in: lemmas } },
       select: { word: true, rank: true },
@@ -126,7 +244,11 @@ export class DictionaryRepository {
     return new Map(rows.map((r) => [r.word, r.rank]));
   }
 
-  async glossTranslations(language: string, target: string, keys: GlossKey[]): Promise<Map<string, string>> {
+  async glossTranslations(
+    language: string,
+    target: string,
+    keys: GlossKey[],
+  ): Promise<Map<string, string>> {
     if (keys.length === 0) return new Map();
     const rows = await db.glossTranslation.findMany({
       where: {
@@ -139,26 +261,52 @@ export class DictionaryRepository {
     return new Map(rows.map((r) => [glossKey(r), r.text]));
   }
 
-  async saveGlossTranslations(language: string, target: string, items: (GlossKey & { text: string })[]) {
+  async saveGlossTranslations(
+    language: string,
+    target: string,
+    items: (GlossKey & { text: string })[],
+  ) {
     if (items.length === 0) return;
     await db.glossTranslation.createMany({
-      data: items.map((item) => ({ language, targetLanguage: target, ...item })),
+      data: items.map((item) => ({
+        language,
+        targetLanguage: target,
+        ...item,
+      })),
       skipDuplicates: true,
     });
   }
 
-  async aiWords(language: string, target: string, lemmas: string[]): Promise<Map<string, AiWord>> {
+  async aiWords(
+    language: string,
+    target: string,
+    lemmas: string[],
+  ): Promise<Map<string, AiWord>> {
     const rows = await db.aiWordEntry.findMany({
       where: { language, targetLanguage: target, lemma: { in: lemmas } },
-      select: { lemma: true, pos: true, gender: true, gloss: true, parts: true },
+      select: {
+        lemma: true,
+        pos: true,
+        gender: true,
+        gloss: true,
+        parts: true,
+      },
     });
     return new Map(rows.map(({ lemma, ...word }) => [lemma, word]));
   }
 
-  async saveAiWords(language: string, target: string, words: (AiWord & { lemma: string })[]) {
+  async saveAiWords(
+    language: string,
+    target: string,
+    words: (AiWord & { lemma: string })[],
+  ) {
     if (words.length === 0) return;
     await db.aiWordEntry.createMany({
-      data: words.map((word) => ({ language, targetLanguage: target, ...word })),
+      data: words.map((word) => ({
+        language,
+        targetLanguage: target,
+        ...word,
+      })),
       skipDuplicates: true,
     });
   }

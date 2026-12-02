@@ -2,7 +2,7 @@ import type { ProcessingStep, TranslationErrorCode } from "@linguastream/contrac
 import { Logger } from "@nestjs/common";
 import { gunzipSync } from "node:zlib";
 import type { SpendLimiter } from "../../usage/spend-limiter";
-import { analyseLines, type NounLexicon } from "../analyse/analyse";
+import { analyseLines, type LemmaLexicon } from "../analyse/analyse";
 import type { Analyser } from "../analyse/nlp-client";
 import type { VerbLexicon } from "../normalise/join-rule";
 import { normalise } from "../normalise/normalise";
@@ -31,7 +31,7 @@ export type StepHandler = (context: StepContext) => Promise<void>;
 export interface StepDeps {
   punctuate: Punctuator;
   lexicon: VerbLexicon | null;
-  nouns?: NounLexicon | null;
+  lemmas?: LemmaLexicon | null;
   analyse: Analyser;
   translate: Translator;
   retryDelayMs?: number;
@@ -68,7 +68,7 @@ export function createStepHandlers(deps: StepDeps): Partial<Record<ProcessingSte
       const lines = await context.repository.lineWords(context.trackId);
       await context.repository.saveAnalysis(
         context.trackId,
-        await analyseLines(lines, deps.analyse, deps.nouns ?? null),
+        await analyseLines(lines, deps.analyse, deps.lemmas ?? null),
       );
     },
     translate: async (context) => {

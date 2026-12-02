@@ -29,3 +29,14 @@ export function insertLemmaCounts(videoId: string, lemmas: string[], counts: num
     SELECT ${videoId}::uuid, v.lemma, v.count
     FROM unnest(${lemmas}::text[], ${counts}::int[]) AS v(lemma, count)`;
 }
+
+export function usedLemmas(userId: string, language: string, lemmas: string[]) {
+  return Prisma.sql`
+    SELECT DISTINCT l AS lemma
+    FROM lines
+    JOIN tracks t ON t.id = lines.track_id
+    JOIN videos v ON v.id = t.video_id
+    CROSS JOIN LATERAL unnest(lines.lemmas) AS l
+    WHERE v.user_id = ${userId}::uuid AND v.language = ${language} AND t.status = 'ready'
+      AND lines.lemmas && ${lemmas}::text[] AND l = ANY(${lemmas}::text[])`;
+}

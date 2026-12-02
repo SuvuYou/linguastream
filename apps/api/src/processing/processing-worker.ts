@@ -17,6 +17,7 @@ import {
   type ProcessTrackJob,
 } from "./queue-config";
 import { describeError } from "./processing-error";
+import { ReanalyseService } from "./reanalyse/reanalyse.service";
 import { TrackProcessor } from "./track-processor";
 
 export const WORKER_CONCURRENCY = 2;
@@ -32,6 +33,8 @@ export class ProcessingWorker implements OnModuleInit, OnModuleDestroy {
     @Inject(TrackProcessor) private readonly processor: TrackProcessor,
     @Inject(ProcessingRepository)
     private readonly repository: ProcessingRepository,
+    @Inject(ReanalyseService)
+    private readonly reanalysis: Pick<ReanalyseService, "run">,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -53,7 +56,7 @@ export class ProcessingWorker implements OnModuleInit, OnModuleDestroy {
       this.logger.error(`Worker error: ${err.name}`),
     );
     await this.enqueuePending();
-    this.backfill = this.backfillWordData();
+    this.backfill = this.reanalysis.run().then(() => this.backfillWordData());
     this.logger.log(
       `Processing worker started (concurrency ${WORKER_CONCURRENCY})`,
     );

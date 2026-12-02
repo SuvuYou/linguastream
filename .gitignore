@@ -78,3 +78,6 @@ packages/db/perf/results.md
 __pycache__/
 .pytest_cache/
 .venv/
+
+# Backup
+*.dump

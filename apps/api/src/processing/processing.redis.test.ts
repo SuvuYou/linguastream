@@ -8,6 +8,7 @@ import { ProcessingEvents } from "./processing-events";
 import { ProcessingQueue } from "./processing-queue";
 import type { ProcessingRepository, TrackSummary } from "./processing.repository";
 import { ProcessingWorker } from "./processing-worker";
+import type { ReanalyseService } from "./reanalyse/reanalyse.service";
 import { PROCESSING_QUEUE } from "./queue-config";
 import type { StepHandler } from "./steps";
 import { TrackProcessor } from "./track-processor";
@@ -47,6 +48,7 @@ describe("processing queue (Redis)", { timeout: 15_000 }, () => {
   let translate: ReturnType<typeof vi.fn<StepHandler>>;
   let index: ReturnType<typeof vi.fn<StepHandler>>;
   let worker: ProcessingWorker;
+  let reanalysis: { run: ReturnType<typeof vi.fn<ReanalyseService["run"]>> };
   let queue: ProcessingQueue;
   let events: ProcessingEvents;
 
@@ -74,7 +76,8 @@ describe("processing queue (Redis)", { timeout: 15_000 }, () => {
     index = vi.fn<StepHandler>(async () => {});
     const repository = fakeRepository(tracks) as unknown as ProcessingRepository;
     const spend = { canSpend: vi.fn(async () => true), record: vi.fn(async () => {}) };
-    worker = new ProcessingWorker(new TrackProcessor(repository, { parse, translate, index }, spend), repository);
+    reanalysis = { run: vi.fn<ReanalyseService["run"]>(async () => []) };
+    worker = new ProcessingWorker(new TrackProcessor(repository, { parse, translate, index }, spend), repository, reanalysis);
     queue = new ProcessingQueue();
     events = new ProcessingEvents(repository);
   });
@@ -183,5 +186,19 @@ describe("processing queue (Redis)", { timeout: 15_000 }, () => {
     await worker.backfill;
     expect(index.mock.calls.map(([context]) => context.trackId)).toEqual([ids(1), ids(2)]);
     expect(Logger.prototype.log).toHaveBeenCalledWith("Word data checked for 1 of 2 video(s)");
+  });
+
+  it("re-analyses outdated tracks before it checks the word data", async () => {
+    withoutCounts = [ids(1)];
+    let reanalysed = false;
+    reanalysis.run.mockImplementation(async () => {
+      expect(index).not.toHaveBeenCalled();
+      reanalysed = true;
+      return [];
+    });
+    await worker.onModuleInit();
+    await worker.backfill;
+    expect(reanalysed).toBe(true);
+    expect(index).toHaveBeenCalledTimes(1);
   });
 });
