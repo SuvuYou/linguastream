@@ -2,72 +2,35 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProcessingToasts from "@/components/features/processing/ProcessingToasts";
 import { Sonner } from "@/components/ui/sonner";
 import { useLineWindows } from "@/hooks/useLineWindows";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
+import { useShortcuts } from "@/hooks/useShortcuts";
 import { useVideo } from "@/hooks/useVideo";
 import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
-import {
-  useSaveWord,
-  useSetWordSense,
-  useSetWordStatus,
-  useWordSense,
-  useWordLookup,
-  useWordStatuses,
-} from "@/hooks/useWords";
 import { ApiRequestError } from "@/lib/api/client";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
-import { senseCount } from "@/lib/watch/sense";
-import {
-  STATUS_LABELS,
-  nextStatus,
-  statusOf,
-  type WordTarget,
-} from "@/lib/watch/words";
 import type {
   SubtitleVisibility,
   VideoDetail,
-  WordStatus,
 } from "@linguastream/contracts";
 import ControlBar from "./ControlBar";
 import TranscriptPanel, { trackState } from "./TranscriptPanel";
 import TranslateButton from "./TranslateButton";
+import { useWordPopup } from "./useWordPopup";
 import VideoStage from "./VideoStage";
 import WatchHeader from "./WatchHeader";
-import WordDetails from "./WordDetails";
-import WordPopup from "./WordPopup";
-
-const TYPING_INPUTS = new Set([
-  "text",
-  "search",
-  "email",
-  "number",
-  "password",
-  "url",
-  "tel",
-]);
 
 const LINE_KEYS: Record<string, keyof LineTargets> = {
   KeyA: "previous",
   KeyS: "repeat",
   KeyD: "next",
 };
-
-function isTyping(target: EventTarget | null) {
-  const el = target as HTMLElement | null;
-  if (!el) return false;
-  if (el instanceof HTMLInputElement) return TYPING_INPUTS.has(el.type);
-  return (
-    el instanceof HTMLTextAreaElement ||
-    el instanceof HTMLSelectElement ||
-    el.isContentEditable
-  );
-}
 
 function Layout({
   header,
@@ -135,140 +98,6 @@ function LoadingScreen() {
   );
 }
 
-function useWordPopup(
-  video: VideoDetail,
-  ready: boolean,
-  player: { playing: boolean; toggle(): void; seek(ms: number): void },
-) {
-  const statuses = useWordStatuses(video.id, ready);
-  const [target, setTarget] = useState<WordTarget | null>(null);
-  const [pausedForWord, setPausedForWord] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
-  const anchorRef = useRef<HTMLElement | null>(null);
-  const lookup = useWordLookup(video.id, target);
-  const { mutate: saveStatus } = useSetWordStatus(video.id);
-  const saveWord = useSaveWord(video.id);
-  const sense = useWordSense(video.id, target, senseCount(lookup.data) > 1);
-  const setSense = useSetWordSense(video.id, target);
-  const senseState = {
-    pick: sense.data?.pick ?? null,
-    loading: sense.isFetching,
-  };
-  const { playing, toggle } = player;
-  const [seenPlaying, setSeenPlaying] = useState(playing);
-  if (playing !== seenPlaying) {
-    setSeenPlaying(playing);
-    if (playing && target) {
-      if (!detailsOpen) setTarget(null);
-      setPausedForWord(false);
-    }
-  }
-
-  const close = useCallback(
-    (resume: boolean) => {
-      setTarget(null);
-      setDetailsOpen(false);
-      setPausedForWord(false);
-      if (pausedForWord && resume) toggle();
-    },
-    [toggle, pausedForWord],
-  );
-
-  const select = useCallback(
-    (next: WordTarget, element: HTMLElement) => {
-      if (target && target.index === next.index && target.i === next.i) {
-        if (!detailsOpen) close(true);
-        return;
-      }
-      anchorRef.current = element;
-      if (playing) {
-        setPausedForWord(true);
-        toggle();
-      }
-      setTarget(next);
-    },
-    [target, playing, toggle, close, detailsOpen],
-  );
-
-  const setStatus = useCallback(
-    (lemma: string, status: WordStatus) => {
-      saveStatus({ language: video.language, lemma, status });
-      setAnnouncement(`${lemma}: ${STATUS_LABELS[status]}`);
-    },
-    [saveStatus, video.language],
-  );
-
-  const cycle = useCallback(
-    (lemma: string) =>
-      setStatus(lemma, nextStatus(statusOf(statuses, lemma) ?? "unknown")),
-    [setStatus, statuses],
-  );
-
-  const status = target
-    ? (statusOf(statuses, target.lemma) ?? lookup.data?.status ?? null)
-    : null;
-
-  const lemma = lookup.data?.lemma ?? target?.lemma ?? "";
-  const changeStatus = (next: WordStatus) => target && setStatus(target.lemma, next);
-  const save = () => target && saveWord.mutate(target);
-  const saving = saveWord.isPending;
-
-  return {
-    details:
-      target && detailsOpen ? (
-        <WordDetails
-          key={`${target.index}-${target.i}`}
-          lemma={lemma}
-          status={status}
-          lookup={lookup.data}
-          isError={lookup.isError}
-          onStatusChange={changeStatus}
-          onSave={save}
-          saving={saving}
-          sense={{ pick: senseState.pick, choosing: setSense.isPending, onChoose: (choice) => setSense.mutate(choice) }}
-          videoId={video.id}
-          onSeek={player.seek}
-          onClose={() => close(true)}
-        />
-      ) : null,
-    words: {
-      statuses,
-      selected: target,
-      pausedForWord,
-      onSelect: select,
-      onCycle: cycle,
-    },
-    popup: (
-      <>
-        <WordPopup
-          anchorRef={anchorRef}
-          open={target !== null && !detailsOpen}
-          language={video.language}
-          state={
-            target && {
-              lemma,
-              status,
-              lookup: lookup.data,
-              isLoading: lookup.isPending,
-              isError: lookup.isError,
-              sense: senseState,
-            }
-          }
-          onStatusChange={changeStatus}
-          onDetails={() => setDetailsOpen(true)}
-          onSave={save}
-          saving={saving}
-          onClose={() => close(true)}
-        />
-        <span role="status" aria-live="polite" className="sr-only">
-          {announcement}
-        </span>
-      </>
-    ),
-  };
-}
-
 function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
   useRefreshOnProcessing(video.id);
   const [clock] = useState(() => createPlaybackClock(startMs));
@@ -308,34 +137,18 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
     [clock, jump, lineList],
   );
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Space" || event.repeat || isTyping(event.target))
-        return;
-      if (
-        event.target instanceof Element &&
-        event.target.closest("button, [role=slider], [role=menuitemradio]")
-      )
-        return;
-      event.preventDefault();
-      toggle();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [toggle]);
-
-  useEffect(() => {
-    if (!navigable) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = LINE_KEYS[event.code];
-      if (!target || event.repeat || isTyping(event.target)) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      event.preventDefault();
-      jumpToLine(target);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navigable, jumpToLine]);
+  useShortcuts([
+    {
+      code: "Space",
+      ignoreWithin: "button, [role=slider], [role=menuitemradio]",
+      run: toggle,
+    },
+    ...Object.entries(LINE_KEYS).map(([code, target]) => ({
+      code,
+      enabled: navigable,
+      run: () => jumpToLine(target),
+    })),
+  ]);
 
   return (
     <Layout

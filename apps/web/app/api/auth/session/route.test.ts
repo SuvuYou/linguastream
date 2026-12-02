@@ -1,6 +1,6 @@
 import { POST, DELETE, RECENT_SIGN_IN_SECONDS } from "./route";
 import { adminAuth } from "@/lib/initializations/firebase/firebase-admin";
-import { db } from "@/lib/initializations/db";
+import { db } from "@linguastream/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import type { DecodedIdToken } from "firebase-admin/auth";
@@ -14,7 +14,7 @@ vi.mock("@/lib/initializations/firebase/firebase-admin", () => ({
   },
 }));
 
-vi.mock("@/lib/initializations/db", () => ({
+vi.mock("@linguastream/db", () => ({
   db: {
     user: {
       upsert: vi.fn(),
