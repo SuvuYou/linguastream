@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import type { UserPreferences } from "@linguastream/contracts";
+import type { PreferencesChange, UserPreferences } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
-import { applyChange, preferencesOf, type PreferencesChange } from "./preferences";
+import { applyChange, preferencesOf } from "./preferences";
 
 @Injectable()
 export class PreferencesRepository {

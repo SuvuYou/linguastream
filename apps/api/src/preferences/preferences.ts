@@ -1,24 +1,54 @@
-import { DEFAULT_PREFERENCES, TrackVisibility, type SubtitleVisibility, type UserPreferences } from "@linguastream/contracts";
+import {
+  DEFAULT_PREFERENCES,
+  mergePreferences,
+  TrackVisibility,
+  WordColourMode,
+  WordSwatch,
+  type StatusColour,
+  type UserPreferences,
+  type WordColours,
+} from "@linguastream/contracts";
 
-export type PreferencesChange = { subtitle_visibility: Partial<SubtitleVisibility> };
-
-function track(value: unknown, fallback: TrackVisibility): TrackVisibility {
-  const parsed = TrackVisibility.safeParse(value);
-  return parsed.success ? parsed.data : fallback;
+function pick<T>(schema: { safeParse(value: unknown): { success: boolean; data?: T } }, value: unknown, fallback: T): T {
+  const parsed = schema.safeParse(value);
+  return parsed.success ? (parsed.data as T) : fallback;
 }
 
-export function preferencesOf(stored: unknown): UserPreferences {
-  const raw = (stored && typeof stored === "object" ? stored : {}) as { subtitle_visibility?: Record<string, unknown> };
-  const visibility = raw.subtitle_visibility ?? {};
-  const defaults = DEFAULT_PREFERENCES.subtitle_visibility;
+type Raw = Record<string, unknown>;
+
+const objectOf = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
+
+function statusColour(value: unknown, fallback: StatusColour): StatusColour {
+  const raw = objectOf(value);
   return {
-    subtitle_visibility: {
-      original: track(visibility.original, defaults.original),
-      translation: track(visibility.translation, defaults.translation),
-    },
+    on: typeof raw.on === "boolean" ? raw.on : fallback.on,
+    swatch: pick(WordSwatch, raw.swatch, fallback.swatch),
   };
 }
 
-export function applyChange(current: UserPreferences, change: PreferencesChange): UserPreferences {
-  return { subtitle_visibility: { ...current.subtitle_visibility, ...change.subtitle_visibility } };
+function wordColours(value: unknown): WordColours {
+  const raw = objectOf(value);
+  const defaults = DEFAULT_PREFERENCES.word_colours;
+  return {
+    mode: pick(WordColourMode, raw.mode, defaults.mode),
+    unknown: statusColour(raw.unknown, defaults.unknown),
+    learning: statusColour(raw.learning, defaults.learning),
+    known: statusColour(raw.known, defaults.known),
+    ignored: statusColour(raw.ignored, defaults.ignored),
+  };
 }
+
+export function preferencesOf(stored: unknown): UserPreferences {
+  const raw = objectOf(stored);
+  const visibility = objectOf(raw.subtitle_visibility);
+  const defaults = DEFAULT_PREFERENCES.subtitle_visibility;
+  return {
+    subtitle_visibility: {
+      original: pick(TrackVisibility, visibility.original, defaults.original),
+      translation: pick(TrackVisibility, visibility.translation, defaults.translation),
+    },
+    word_colours: wordColours(raw.word_colours),
+  };
+}
+
+export const applyChange = mergePreferences;

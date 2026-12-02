@@ -1,5 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import SettingsDialog from "@/components/features/settings/SettingsDialog";
 import { formatTime } from "@/lib/watch/lines";
 
 export default function WatchHeader({
@@ -43,6 +44,7 @@ export default function WatchHeader({
         </p>
       </div>
       {action}
+      <SettingsDialog />
     </header>
   );
 }

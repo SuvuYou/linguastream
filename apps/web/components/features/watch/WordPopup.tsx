@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { personalTranslation, senseRefFor } from "@/lib/vocabulary/personal";
 import { contextGloss } from "@/lib/watch/sense";
-import { isWorthLearning } from "@/lib/watch/words";
+import { rankLook, type RankLook } from "@/lib/watch/words";
 import SaveWordButton from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
 
@@ -22,17 +22,26 @@ export interface WordPopupState {
   sense: { pick: SensePick | null; loading: boolean };
 }
 
+const RANK_TITLES: Record<RankLook, string> = {
+  worth: "Worth learning: common, not known yet",
+  known: "Frequency rank: you know this word",
+  rare: "Frequency rank",
+};
+
 export function Rank({ rank, status }: { rank: number; status: WordStatus | null }) {
-  const worth = status !== null && isWorthLearning(rank, status);
+  const look = rankLook(rank, status);
   return (
     <span
-      title={worth ? "Worth learning: common, not known yet" : "Frequency rank"}
+      title={RANK_TITLES[look]}
+      data-rank={look}
       className={cn(
         "flex items-center gap-1 rounded-xs px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
-        worth ? "bg-[var(--a14)] text-accent-text" : "text-text-3",
+        look === "worth" && "bg-[var(--a14)] text-accent-text",
+        look === "known" && "text-known",
+        look === "rare" && "text-text-3",
       )}
     >
-      {worth && <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />}#{rank}
+      {look === "worth" && <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />}#{rank}
     </span>
   );
 }

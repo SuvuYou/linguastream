@@ -1,8 +1,11 @@
 "use client";
 
+import type { CurrentUser } from "@linguastream/contracts";
 import Link from "next/link";
+import WordColoursSettings from "@/components/features/settings/WordColoursSettings";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from "@/hooks/useUser";
 import { formatCount } from "@/lib/onboarding/placement";
 
@@ -32,8 +35,27 @@ export default function AccountScreen() {
   const { data: user, isError } = useUser();
 
   return (
-    <section className="mx-auto flex w-full max-w-[640px] flex-col gap-5 p-6 max-[560px]:p-4">
+    <section className="mx-auto flex w-full max-w-[720px] flex-col gap-5 p-6 max-[560px]:p-4">
       <h1 className="text-[26px] leading-tight font-bold tracking-[-0.01em]">Account</h1>
+      <Tabs defaultValue="account" className="flex flex-col gap-5">
+        <TabsList aria-label="Account sections">
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account">
+          <Profile user={user} isError={isError} />
+        </TabsContent>
+        <TabsContent value="settings">
+          <WordColoursSettings />
+        </TabsContent>
+      </Tabs>
+    </section>
+  );
+}
+
+function Profile({ user, isError }: { user: CurrentUser | undefined; isError: boolean }) {
+  return (
+    <>
       {user ? (
         <div className="rounded-xl bg-raised">
           <Row
@@ -64,6 +86,6 @@ export default function AccountScreen() {
       ) : (
         <Skeleton className="h-[136px] rounded-xl" />
       )}
-    </section>
+    </>
   );
 }

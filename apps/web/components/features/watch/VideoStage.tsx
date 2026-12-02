@@ -1,6 +1,6 @@
 "use client";
 
-import type { Line, SubtitleVisibility } from "@linguastream/contracts";
+import type { Line, SubtitleVisibility, WordColours } from "@linguastream/contracts";
 import type { RefObject } from "react";
 import type { PlayerStatus } from "@/hooks/useVideoPlayer";
 import type { PlaybackClock } from "@/lib/watch/playback-clock";
@@ -16,6 +16,7 @@ export default function VideoStage({
   visibility,
   words,
   wordTimed,
+  colours,
   onToggle,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -27,6 +28,7 @@ export default function VideoStage({
   visibility: SubtitleVisibility;
   words: SubtitleWordActions;
   wordTimed: boolean;
+  colours: WordColours;
   onToggle(): void;
 }) {
   return (
@@ -58,6 +60,7 @@ export default function VideoStage({
         visibility={visibility}
         words={words}
         wordTimed={wordTimed}
+        colours={colours}
       />
     </div>
   );

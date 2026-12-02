@@ -4,6 +4,7 @@ import type {
   Line,
   SubtitleVisibility,
   VideoDetail,
+  WordColours,
 } from "@linguastream/contracts";
 import { ArrowDownToLine, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -62,6 +63,7 @@ export default function TranscriptPanel({
   visibility,
   statuses,
   translations,
+  colours,
   onSeek,
 }: {
   video: VideoDetail;
@@ -72,6 +74,7 @@ export default function TranscriptPanel({
   visibility: SubtitleVisibility;
   statuses: WordStatuses | undefined;
   translations?: ReadonlyMap<string, string>;
+  colours: WordColours;
   onSeek(ms: number): void;
 }) {
   const [query, setQuery] = useState("");
@@ -326,6 +329,7 @@ export default function TranscriptPanel({
                     originalVisibility={visibility.original}
                     translationVisibility={visibility.translation}
                     statuses={statuses}
+                    colours={colours}
                     query={query}
                     spoken={line.index === currentIndex ? spoken : -1}
                     onSeek={seekTo}

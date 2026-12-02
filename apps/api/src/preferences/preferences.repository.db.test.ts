@@ -1,4 +1,5 @@
 import { db } from "@linguastream/db";
+import { DEFAULT_PREFERENCES } from "@linguastream/contracts";
 import { PreferencesRepository } from "./preferences.repository";
 
 const repo = new PreferencesRepository();
@@ -15,14 +16,20 @@ describe("PreferencesRepository (Postgres)", () => {
   it("reads defaults, merges changes per user and keeps them", async () => {
     const a = await user();
     const b = await user();
-    expect(await repo.read(a.id)).toEqual({ subtitle_visibility: { original: "show", translation: "show" } });
+    expect(await repo.read(a.id)).toEqual(DEFAULT_PREFERENCES);
 
     expect(await repo.update(a.id, { subtitle_visibility: { translation: "blur" } })).toEqual({
+      ...DEFAULT_PREFERENCES,
       subtitle_visibility: { original: "show", translation: "blur" },
     });
     await repo.update(a.id, { subtitle_visibility: { original: "hide" } });
 
-    expect(await repo.read(a.id)).toEqual({ subtitle_visibility: { original: "hide", translation: "blur" } });
-    expect(await repo.read(b.id)).toEqual({ subtitle_visibility: { original: "show", translation: "show" } });
+    await repo.update(a.id, { word_colours: { known: { on: true, swatch: "lime" } } });
+
+    expect(await repo.read(a.id)).toEqual({
+      subtitle_visibility: { original: "hide", translation: "blur" },
+      word_colours: { ...DEFAULT_PREFERENCES.word_colours, known: { on: true, swatch: "lime" } },
+    });
+    expect(await repo.read(b.id)).toEqual(DEFAULT_PREFERENCES);
   });
 });

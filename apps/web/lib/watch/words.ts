@@ -32,6 +32,13 @@ export function isWorthLearning(rank: number | null, status: WordStatus): boolea
   return rank !== null && rank <= WORTH_LEARNING_RANK && (status === "unknown" || status === "learning");
 }
 
+export type RankLook = "worth" | "known" | "rare";
+
+export function rankLook(rank: number, status: WordStatus | null): RankLook {
+  if (status === "known") return "known";
+  return status !== null && isWorthLearning(rank, status) ? "worth" : "rare";
+}
+
 const EDGES = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u;
 
 export function splitToken(text: string): { before: string; core: string; after: string } {

@@ -1,0 +1,97 @@
+import { DEFAULT_PREFERENCES, mergePreferences, type UserPreferences } from "@linguastream/contracts";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createWrapper } from "@/helpers/tests/providers";
+import WordColoursSettings from "./WordColoursSettings";
+import SettingsDialog from "./SettingsDialog";
+
+const api: { preferences: UserPreferences; changes: unknown[]; fail: boolean } = {
+  preferences: DEFAULT_PREFERENCES,
+  changes: [],
+  fail: false,
+};
+
+beforeEach(() => {
+  Object.assign(api, { preferences: DEFAULT_PREFERENCES, changes: [], fail: false });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === "PATCH") {
+        if (api.fail) return new Response(JSON.stringify({ error: "No" }), { status: 500 });
+        const change = JSON.parse(String(init.body));
+        api.changes.push(change);
+        api.preferences = mergePreferences(api.preferences, change);
+      }
+      return new Response(JSON.stringify(api.preferences), { status: 200 });
+    }),
+  );
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const row = (label: string) => screen.getByText(label).closest("li")!;
+
+describe("WordColoursSettings", () => {
+  it("shows each status with its sample, colour, switch and reset", async () => {
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    expect(screen.getByRole("heading", { name: "Word colours" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Background" })).toHaveAttribute("aria-checked", "true");
+    expect(within(row("Unknown")).getByRole("switch")).toBeChecked();
+    expect(within(row("Known")).getByRole("switch")).not.toBeChecked();
+    expect(within(row("Unknown")).getByText("Fischmarkt")).toHaveStyle({ background: "#ffb4a3", color: "#2e201d" });
+    expect(within(row("Unknown")).getByRole("button", { name: "Reset unknown colour" })).toBeDisabled();
+  });
+
+  it("saves the mode, a switch and a colour, and resets a status", async () => {
+    const user = userEvent.setup();
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    await user.click(screen.getByRole("radio", { name: "Text colour" }));
+    await user.click(within(row("Known")).getByRole("switch", { name: "Colour known words" }));
+    await user.click(screen.getByRole("button", { name: "Colour for unknown words: Coral" }));
+    const picker = await screen.findByRole("radiogroup", { name: "Colour for unknown words" });
+    expect(within(picker).getAllByRole("radio")).toHaveLength(30);
+    expect(within(picker).getByRole("radio", { name: "Coral" })).toHaveAttribute("aria-checked", "true");
+    await user.click(within(picker).getByRole("radio", { name: "Rose" }));
+    await waitFor(() => expect(screen.queryByRole("radiogroup", { name: "Colour for unknown words" })).toBeNull());
+
+    await waitFor(() =>
+      expect(api.changes).toEqual([
+        { word_colours: { mode: "text" } },
+        { word_colours: { known: { on: true } } },
+        { word_colours: { unknown: { swatch: "rose" } } },
+      ]),
+    );
+    await waitFor(() => expect(within(row("Unknown")).getByText("Fischmarkt")).toHaveStyle({ color: "#f9b4cf" }));
+
+    await user.click(within(row("Unknown")).getByRole("button", { name: "Reset unknown colour" }));
+    await waitFor(() => expect(api.changes.at(-1)).toEqual({ word_colours: { unknown: { on: true, swatch: "coral" } } }));
+  });
+
+  it("puts the colours back and says so when saving fails", async () => {
+    api.fail = true;
+    const user = userEvent.setup();
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    await user.click(within(row("Known")).getByRole("switch"));
+
+    await waitFor(() => expect(within(row("Known")).getByRole("switch")).not.toBeChecked());
+  });
+});
+
+describe("SettingsDialog", () => {
+  it("opens from its button with the word colours, and closes with Escape", async () => {
+    const user = userEvent.setup();
+    render(<SettingsDialog />, { wrapper: createWrapper() });
+
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    expect(within(dialog).getByRole("heading", { name: "Word colours" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Word colours" })).toHaveAttribute("aria-current", "page");
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});

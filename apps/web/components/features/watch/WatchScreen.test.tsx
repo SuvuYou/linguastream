@@ -10,7 +10,12 @@ import {
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { PROCESSING_EVENT_NAME } from "@linguastream/contracts";
+import {
+  DEFAULT_PREFERENCES,
+  PROCESSING_EVENT_NAME,
+  mergePreferences,
+  type UserPreferences,
+} from "@linguastream/contracts";
 import { FakeEventSource } from "@/helpers/tests/fake-event-source";
 import { createWrapper } from "@/helpers/tests/providers";
 import { VideoPlayerFactoryContext } from "@/hooks/useVideoPlayer";
@@ -33,9 +38,7 @@ import {
 import WatchScreen from "./WatchScreen";
 
 const api = {
-  preferences: {
-    subtitle_visibility: { original: "show", translation: "show" },
-  },
+  preferences: DEFAULT_PREFERENCES as UserPreferences,
   failPreferences: false,
   translating: new Set<string>(),
   words: false,
@@ -105,13 +108,7 @@ function stubApi() {
             return new Response(JSON.stringify({ error: "boom" }), {
               status: 500,
             });
-          const change = JSON.parse(String(init.body));
-          api.preferences = {
-            subtitle_visibility: {
-              ...api.preferences.subtitle_visibility,
-              ...change.subtitle_visibility,
-            },
-          };
+          api.preferences = mergePreferences(api.preferences, JSON.parse(String(init.body)));
         }
         return new Response(JSON.stringify(api.preferences), { status: 200 });
       }
@@ -199,9 +196,7 @@ const firstLine = async (text: string) =>
   (await (await transcript()).findAllByText(lineText(text)))[0]!;
 
 beforeEach(() => {
-  api.preferences = {
-    subtitle_visibility: { original: "show", translation: "show" },
-  };
+  api.preferences = DEFAULT_PREFERENCES;
   api.failPreferences = false;
   api.translating.clear();
   api.words = false;
@@ -726,6 +721,7 @@ describe("WatchScreen", () => {
 
     it("shows a placeholder in the transcript when both tracks are hidden", async () => {
       api.preferences = {
+        ...DEFAULT_PREFERENCES,
         subtitle_visibility: { original: "hide", translation: "hide" },
       };
       renderWatch(MOCK_VIDEO_IDS.normal, fakePlayer(), first.start_ms + 100);

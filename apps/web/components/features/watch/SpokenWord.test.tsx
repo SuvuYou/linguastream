@@ -1,4 +1,4 @@
-import type { Line, VideoDetail } from "@linguastream/contracts";
+import { DEFAULT_PREFERENCES, type Line, type VideoDetail } from "@linguastream/contracts";
 import { act, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -45,6 +45,7 @@ const VIDEO = {
 } as VideoDetail;
 
 const SHOWN = { original: "show", translation: "show" } as const;
+const COLOURS = DEFAULT_PREFERENCES.word_colours;
 
 const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onCycle: vi.fn() };
 
@@ -58,7 +59,7 @@ describe("current spoken word", () => {
   it("follows the clock in the video subtitles", () => {
     const clock = createPlaybackClock(1100);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} />,
     );
     expect(spokenIn(container)).toEqual(["Wir"]);
     act(() => clock.set(1750));
@@ -72,7 +73,7 @@ describe("current spoken word", () => {
   it("estimates words that share a start in the subtitles", () => {
     const clock = createPlaybackClock(3000);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} />,
     );
     expect(spokenIn(container)).toEqual(["Alles"]);
     act(() => clock.set(3700));
@@ -91,6 +92,7 @@ describe("current spoken word", () => {
           followKey={0}
           visibility={SHOWN}
           statuses={undefined}
+          colours={COLOURS}
           onSeek={vi.fn()}
         />
       </TooltipProvider>,
@@ -106,7 +108,7 @@ describe("current spoken word", () => {
   it("marks nothing on a video with hand-made captions", () => {
     const clock = createPlaybackClock(1400);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed={false} />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed={false} colours={COLOURS} />,
     );
     expect(spokenIn(container)).toEqual([]);
     render(
@@ -119,6 +121,7 @@ describe("current spoken word", () => {
           followKey={0}
           visibility={SHOWN}
           statuses={undefined}
+          colours={COLOURS}
           onSeek={vi.fn()}
         />
       </TooltipProvider>,
@@ -137,8 +140,73 @@ describe("current spoken word", () => {
         visibility={{ original: "blur", translation: "hide" }}
         words={words}
         wordTimed
+        colours={COLOURS}
       />,
     );
     expect(container.querySelector("[data-blurred] [data-spoken]")).toHaveTextContent("Wir");
+  });
+
+});
+
+describe("word colours on the video and in the transcript", () => {
+  const statuses = new Map([
+    ["wir", "known" as const],
+    ["anfangen", "unknown" as const],
+  ]);
+
+  it("colours only the statuses that are on, as a background or as text", () => {
+    const clock = createPlaybackClock(1100);
+    const known = { ...COLOURS, known: { on: true, swatch: "mint" as const } };
+    const { rerender } = render(
+      <SubtitleLines
+        lines={LINES}
+        clock={clock}
+        language="de"
+        translationLanguage="en"
+        visibility={SHOWN}
+        words={{ ...words, statuses }}
+        wordTimed={false}
+        colours={COLOURS}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Wir" })).not.toHaveClass("bg-known");
+    expect(screen.getByRole("button", { name: "fangen" })).toHaveClass("bg-unknown", "text-unknown-ink");
+
+    rerender(
+      <SubtitleLines
+        lines={LINES}
+        clock={clock}
+        language="de"
+        translationLanguage="en"
+        visibility={SHOWN}
+        words={{ ...words, statuses }}
+        wordTimed={false}
+        colours={{ ...known, mode: "text" }}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Wir" })).toHaveClass("text-known");
+    expect(screen.getByRole("button", { name: "fangen" })).toHaveClass("text-unknown");
+    expect(screen.getByRole("button", { name: "fangen" })).not.toHaveClass("bg-unknown");
+  });
+
+  it("uses text colour in the transcript for the statuses that are on", () => {
+    const clock = createPlaybackClock(0);
+    render(
+      <TooltipProvider>
+        <TranscriptPanel
+          video={VIDEO}
+          lines={LINES}
+          state="ready"
+          clock={clock}
+          followKey={0}
+          visibility={SHOWN}
+          statuses={statuses}
+          colours={{ ...COLOURS, unknown: { on: false, swatch: "coral" }, known: { on: true, swatch: "lime" } }}
+          onSeek={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("Wir")).toHaveClass("text-known");
+    expect(screen.queryByText("fangen")).toBeNull();
   });
 });

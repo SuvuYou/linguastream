@@ -4,11 +4,12 @@ import type {
   Line,
   SubtitleVisibility,
   TrackVisibility,
-  WordStatus,
+  WordColours,
 } from "@linguastream/contracts";
 import { Pause } from "lucide-react";
 import { Fragment, useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { subtitleColour } from "@/lib/watch/colours";
 import { activeIndex } from "@/lib/watch/lines";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
@@ -30,11 +31,6 @@ export interface SubtitleWordActions {
 export const SPOKEN =
   "underline decoration-primary decoration-[3px] underline-offset-[8px] [text-decoration-skip-ink:none]";
 
-const COLOURED: Partial<Record<WordStatus, string>> = {
-  unknown: "bg-unknown text-unknown-ink",
-  learning: "bg-learning text-learning-ink",
-};
-
 function SpokenText({ text }: { text: string }) {
   const { before, core, after } = splitToken(text);
   return (
@@ -52,10 +48,12 @@ function SubtitleWords({
   line,
   words,
   spoken,
+  colours,
 }: {
   line: Line;
   words: SubtitleWordActions;
   spoken: number;
+  colours: WordColours;
 }) {
   if (line.words.length === 0) return line.text;
   const last = line.words.length - 1;
@@ -71,7 +69,8 @@ function SubtitleWords({
       );
     const { before, core, after } = splitToken(word.text);
     const status = statusOf(words.statuses, lemma);
-    const colour = status ? COLOURED[status] : undefined;
+    const colour = subtitleColour(status, colours);
+    const chip = colour !== undefined && colours.mode === "background";
     const selected =
       words.selected?.index === line.index &&
       (words.selected.i === word.i || words.selected.lemma === lemma);
@@ -96,11 +95,11 @@ function SubtitleWords({
           }}
           className={cn(
             "pointer-events-auto cursor-pointer rounded-xs px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
-            !colour && "-mx-1",
+            !chip && "-mx-1",
             n === spoken && SPOKEN,
             selected
               ? "bg-primary text-primary-foreground"
-              : (colour ?? "hover:bg-raised-2"),
+              : cn(colour, !chip && "hover:bg-raised-2"),
           )}
         >
           {core}
@@ -148,6 +147,7 @@ export default function SubtitleLines({
   visibility,
   words,
   wordTimed,
+  colours,
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -156,6 +156,7 @@ export default function SubtitleLines({
   visibility: SubtitleVisibility;
   words: SubtitleWordActions;
   wordTimed: boolean;
+  colours: WordColours;
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
@@ -188,7 +189,7 @@ export default function SubtitleLines({
           )}
         >
           <SubtitleText visibility={visibility.original}>
-            <SubtitleWords line={line} words={words} spoken={spoken} />
+            <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} />
           </SubtitleText>
         </p>
       )}

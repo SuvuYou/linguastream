@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
+  DEFAULT_PREFERENCES,
   defineRoute,
   getCurrentUserRoute,
   getLineWindowRoute,
@@ -175,14 +176,13 @@ describe("handler groups", () => {
     server.use(...selectHandlers("preferences"));
     const url = new URL(getPreferencesRoute.path, location.origin);
 
-    expect(await (await fetch(url)).json()).toEqual({
-      subtitle_visibility: { original: "show", translation: "show" },
-    });
+    expect(await (await fetch(url)).json()).toEqual(DEFAULT_PREFERENCES);
     await fetch(new URL(updatePreferencesRoute.path, location.origin), {
       method: "PATCH",
       body: JSON.stringify({ subtitle_visibility: { translation: "blur" } }),
     });
     expect(await (await fetch(url)).json()).toEqual({
+      ...DEFAULT_PREFERENCES,
       subtitle_visibility: { original: "show", translation: "blur" },
     });
   });

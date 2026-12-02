@@ -2,6 +2,7 @@
 
 import {
   DEFAULT_PREFERENCES,
+  mergePreferences,
   getPreferencesRoute,
   updatePreferencesRoute,
   type RequestBody,
@@ -24,18 +25,6 @@ export function usePreferences() {
 
 type PreferencesChange = RequestBody<typeof updatePreferencesRoute>;
 
-function apply(
-  current: UserPreferences,
-  change: PreferencesChange,
-): UserPreferences {
-  return {
-    subtitle_visibility: {
-      ...current.subtitle_visibility,
-      ...change.subtitle_visibility,
-    },
-  };
-}
-
 export function useUpdatePreferences() {
   const queryClient = useQueryClient();
 
@@ -47,13 +36,17 @@ export function useUpdatePreferences() {
       const previous = queryClient.getQueryData<UserPreferences>(KEY);
       queryClient.setQueryData<UserPreferences>(
         KEY,
-        apply(previous ?? DEFAULT_PREFERENCES, change),
+        mergePreferences(previous ?? DEFAULT_PREFERENCES, change),
       );
       return { previous };
     },
-    onError: (_error, _change, context) => {
+    onError: (_error, change, context) => {
       queryClient.setQueryData(KEY, context?.previous);
-      toast.error("Couldn't save the subtitle setting");
+      toast.error(
+        change.word_colours
+          ? "Couldn't save the word colours"
+          : "Couldn't save the subtitle setting",
+      );
     },
     onSuccess: (saved) => {
       queryClient.setQueryData(KEY, saved);

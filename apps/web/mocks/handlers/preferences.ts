@@ -1,5 +1,6 @@
 import {
   DEFAULT_PREFERENCES,
+  mergePreferences,
   getPreferencesRoute,
   updatePreferencesRoute,
   type RequestBody,
@@ -16,13 +17,10 @@ export function resetMockPreferences() {
 export const preferencesHandlers = [
   mockRoute(getPreferencesRoute, () => preferences),
   mockRoute(updatePreferencesRoute, ({ body }) => {
-    const change = body as RequestBody<typeof updatePreferencesRoute>;
-    preferences = {
-      subtitle_visibility: {
-        ...preferences.subtitle_visibility,
-        ...change.subtitle_visibility,
-      },
-    };
+    preferences = mergePreferences(
+      preferences,
+      body as RequestBody<typeof updatePreferencesRoute>,
+    );
     return preferences;
   }),
 ];

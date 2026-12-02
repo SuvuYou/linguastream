@@ -8,6 +8,7 @@ import ProcessingToasts from "@/components/features/processing/ProcessingToasts"
 import { Sonner } from "@/components/ui/sonner";
 import { useLineWindows } from "@/hooks/useLineWindows";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
+import { useWordColourVariables } from "@/hooks/useWordColourVariables";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useVideo } from "@/hooks/useVideo";
 import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
@@ -113,7 +114,10 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
   const state = trackState(video, lines);
   const { toggle, jump } = player;
   const [followKey, setFollowKey] = useState(0);
-  const visibility = usePreferences().subtitle_visibility;
+  const preferences = usePreferences();
+  const visibility = preferences.subtitle_visibility;
+  const colours = preferences.word_colours;
+  useWordColourVariables(colours);
   const { mutate: updatePreferences } = useUpdatePreferences();
   const setVisibility = useCallback(
     (change: Partial<SubtitleVisibility>) =>
@@ -181,6 +185,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
             translationLanguage={video.translation_language}
             words={words}
             wordTimed={video.track?.is_auto_captions === true}
+            colours={colours}
           />
           {popup}
           <ControlBar
@@ -209,6 +214,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
           visibility={visibility}
           statuses={words.statuses}
           translations={translations}
+          colours={colours}
           onSeek={player.seek}
         />
         )

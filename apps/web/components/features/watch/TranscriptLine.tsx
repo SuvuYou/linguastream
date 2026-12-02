@@ -1,17 +1,14 @@
 import type {
   Line,
   TrackVisibility,
-  WordStatus,
+  WordColours,
 } from "@linguastream/contracts";
 import { Fragment, memo } from "react";
 import { matchRanges, type TextRange } from "@/lib/watch/lines";
 import { cn } from "@/lib/utils";
+import { transcriptColour } from "@/lib/watch/colours";
 import { statusOf, wordRanges, type WordRange, type WordStatuses } from "@/lib/watch/words";
 
-const TEXT_STATUS: Partial<Record<WordStatus, string>> = {
-  unknown: "text-unknown",
-  learning: "text-learning",
-};
 
 type WordSpan = WordRange & { colour?: string };
 
@@ -21,11 +18,11 @@ interface Piece {
   matched: boolean;
 }
 
-function wordSpans(line: Line, statuses: WordStatuses | undefined): WordSpan[] {
-  return wordRanges(line).map((range) => {
-    const status = statusOf(statuses, range.lemma);
-    return { ...range, colour: (status && TEXT_STATUS[status]) || undefined };
-  });
+function wordSpans(line: Line, statuses: WordStatuses | undefined, colours: WordColours): WordSpan[] {
+  return wordRanges(line).map((range) => ({
+    ...range,
+    colour: transcriptColour(statusOf(statuses, range.lemma), colours),
+  }));
 }
 
 function pieces(text: string, spans: readonly WordSpan[], ranges: readonly TextRange[]): Piece[] {
@@ -110,6 +107,7 @@ function TranscriptLine({
   originalVisibility,
   translationVisibility,
   statuses,
+  colours,
   query,
   spoken = -1,
   onSeek,
@@ -122,6 +120,7 @@ function TranscriptLine({
   originalVisibility: TrackVisibility;
   translationVisibility: TrackVisibility;
   statuses: WordStatuses | undefined;
+  colours: WordColours;
   query: string;
   spoken?: number;
   onSeek(ms: number): void;
@@ -153,7 +152,7 @@ function TranscriptLine({
             originalVisibility === "blur" && BLURRED,
           )}
         >
-          <MarkedText text={line.text} spans={wordSpans(line, statuses)} query={query} spoken={spoken} />
+          <MarkedText text={line.text} spans={wordSpans(line, statuses, colours)} query={query} spoken={spoken} />
         </span>
       )}
       {showTranslation && (
