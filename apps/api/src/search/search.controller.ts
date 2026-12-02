@@ -14,6 +14,6 @@ export class SearchController {
     @CurrentUser() user: AuthUser,
     @ValidQuery(searchLibraryRoute) query: RequestQuery<typeof searchLibraryRoute>,
   ): Promise<SearchPage> {
-    return this.searches.search(user.id, query.q, query.page);
+    return this.searches.search(user.id, query.q, query.page, query.exact === "1");
   }
 }

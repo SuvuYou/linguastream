@@ -9,6 +9,7 @@ export interface SearchInput {
   userId: string;
   query: string;
   lemmas: string[] | null;
+  exact: boolean;
   limit: number;
   offset: number;
 }
@@ -55,8 +56,13 @@ export function lemmaForms(userId: string, lemmas: string[]) {
     GROUP BY 1, 2`;
 }
 
-export function searchLines({ userId, query, lemmas, limit, offset }: SearchInput) {
-  const german = lemmas
+export function searchLines({ userId, query, lemmas, exact, limit, offset }: SearchInput) {
+  const german = exact
+    ? Prisma.sql`
+      SELECT l.id, ${Prisma.raw(/\s/.test(query.trim()) ? "1" : "0")} AS kind FROM lines l JOIN newest n ON n.id = l.track_id
+      WHERE l.search_vector @@ phraseto_tsquery('german_all', ${query})
+        AND to_tsvector('simple', l.text) @@ phraseto_tsquery('simple', ${query})`
+    : lemmas
     ? Prisma.sql`
       SELECT l.id, 0 AS kind FROM lines l JOIN newest n ON n.id = l.track_id
       WHERE l.lemmas && ${lemmas}::text[]`
@@ -78,9 +84,10 @@ export function searchLines({ userId, query, lemmas, limit, offset }: SearchInpu
     ),
     hits AS (
       ${german}
+      ${exact ? Prisma.empty : Prisma.sql`
       UNION ALL
       SELECT l.id, 3 AS kind FROM native nt JOIN lines l ON l.id = nt.line_id
-      WHERE nt.search_vector @@ plainto_tsquery('simple', ${query})
+      WHERE nt.search_vector @@ plainto_tsquery('simple', ${query})`}
     ),
     best AS (SELECT id, MIN(kind) AS kind FROM hits GROUP BY id),
     page AS (

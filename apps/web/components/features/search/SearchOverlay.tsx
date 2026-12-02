@@ -1,7 +1,7 @@
 "use client";
 
 import type { SearchClip, SearchMatch, SearchWord } from "@linguastream/contracts";
-import { Play, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -13,6 +13,7 @@ import { useLibrarySearch } from "@/hooks/useLibrarySearch";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { coverTint, thumbnailUrl } from "@/lib/library/format";
 import { markedPieces } from "@/lib/search/marks";
+import { pageSlots } from "@/lib/search/pages";
 import { useSearchOverlay } from "@/lib/search/overlay-store";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/watch/lines";
@@ -179,21 +180,66 @@ function ClipRow({
   );
 }
 
-function Results({ query, onClose }: { query: string; onClose(): void }) {
+const PAGE_BUTTON =
+  "flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 font-mono text-xs tabular-nums text-text-2 transition-colors hover:bg-raised hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40";
+
+function Pager({ page, count, onChange }: { page: number; count: number; onChange(page: number): void }) {
+  if (count <= 1) return null;
+  return (
+    <nav aria-label="Pages" className="flex items-center gap-0.5">
+      <button type="button" aria-label="Previous page" disabled={page === 0} onClick={() => onChange(page - 1)} className={PAGE_BUTTON}>
+        <ChevronLeft aria-hidden="true" className="size-4" />
+      </button>
+      {pageSlots(page, count).map((slot, k) =>
+        slot === "gap" ? (
+          <span key={`gap-${k}`} aria-hidden="true" className="w-6 text-center">
+            …
+          </span>
+        ) : (
+          <button
+            key={slot}
+            type="button"
+            aria-label={`Page ${slot + 1}`}
+            aria-current={slot === page ? "page" : undefined}
+            onClick={() => onChange(slot)}
+            className={cn(PAGE_BUTTON, slot === page && "bg-tab-on font-semibold text-accent-text hover:bg-tab-on hover:text-accent-text")}
+          >
+            {slot + 1}
+          </button>
+        ),
+      )}
+      <button type="button" aria-label="Next page" disabled={page === count - 1} onClick={() => onChange(page + 1)} className={PAGE_BUTTON}>
+        <ChevronRight aria-hidden="true" className="size-4" />
+      </button>
+    </nav>
+  );
+}
+
+function Results({ query, exact, onClose }: { query: string; exact: boolean; onClose(): void }) {
   const router = useRouter();
-  const search = useLibrarySearch(query);
+  const [page, setPage] = useState(0);
+  const search = useLibrarySearch(query, page, exact);
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const clips = search.data?.pages.flatMap((page) => page.items) ?? [];
-  const word = search.data?.pages[0]?.word ?? null;
-  const total = search.data?.pages[0]?.total ?? 0;
+  const clips = search.data?.items ?? [];
+  const word = search.data?.word ?? null;
+  const total = search.data?.total ?? 0;
+  const pageSize = search.data?.page_size ?? 20;
+  const pageCount = Math.ceil(total / pageSize);
   const key = (clip: SearchClip) => `${clip.video_id}-${clip.line_index}`;
 
   const open = (clip: SearchClip | undefined) => {
     if (!clip) return;
     onClose();
     router.push(`/watch/${clip.video_id}?t=${clip.start_ms}`);
+  };
+
+  const goTo = (next: number) => {
+    setPage(next);
+    setSelected(0);
+    setPreview(null);
+    if (listRef.current) listRef.current.scrollTop = 0;
   };
 
   useEffect(() => {
@@ -239,22 +285,24 @@ function Results({ query, onClose }: { query: string; onClose(): void }) {
       </p>
     );
 
-  const onScroll = () => {
-    const list = listRef.current;
-    if (!list || !search.hasNextPage || search.isFetchingNextPage) return;
-    if (list.scrollTop + list.clientHeight >= list.scrollHeight - 80) void search.fetchNextPage();
-  };
-
+  const from = page * pageSize + 1;
   return (
     <>
-      <div ref={listRef} onScroll={onScroll} className="max-h-[min(560px,calc(100dvh-14rem))] overflow-y-auto overscroll-contain">
-        {word && <WordRow word={word} first={clips[0]?.match === "word" ? clips[0] : undefined} onOpen={onClose} />}
+      <div
+        ref={listRef}
+        aria-busy={search.isPlaceholderData}
+        className={cn(
+          "max-h-[min(560px,calc(100dvh-14rem))] overflow-y-auto overscroll-contain transition-opacity",
+          search.isPlaceholderData && "opacity-60",
+        )}
+      >
+        {word && page === 0 && <WordRow word={word} first={clips[0]?.match === "word" ? clips[0] : undefined} onOpen={onClose} />}
         <div role="listbox" id="library-search-results" aria-label="Clips">
           {clips.map((clip, index) => (
             <Fragment key={key(clip)}>
               {clip.match !== clips[index - 1]?.match && (
                 <h3 role="presentation" className="px-4 pt-3 pb-1.5 text-[11px] font-semibold tracking-wide text-text-3">
-                  {SECTIONS[clip.match].toUpperCase()} · {clips.filter((c) => c.match === clip.match).length}
+                  {SECTIONS[clip.match].toUpperCase()}
                 </h3>
               )}
               <ClipRow
@@ -268,26 +316,26 @@ function Results({ query, onClose }: { query: string; onClose(): void }) {
               />
             </Fragment>
           ))}
-          {search.isFetchingNextPage && <Skeleton aria-hidden="true" className="mx-4 my-2 h-14" />}
         </div>
       </div>
-      <footer className="flex flex-wrap items-center gap-4 border-t border-border px-4 py-2.5 text-xs text-text-3">
+      <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-2 text-xs text-text-3">
         <span>
           <kbd className={KBD}>↑↓</kbd> move
         </span>
         <span>
           <kbd className={KBD}>↵</kbd> open
         </span>
-        <span className="ml-auto font-mono">
-          {total} {total === 1 ? "clip" : "clips"}
+        <span className="ml-auto font-mono tabular-nums">
+          {pageCount > 1 ? `${from}–${from + clips.length - 1} of ${total}` : `${total} ${total === 1 ? "clip" : "clips"}`}
         </span>
+        <Pager page={page} count={pageCount} onChange={goTo} />
       </footer>
     </>
   );
 }
 
 export default function SearchOverlay() {
-  const { open, setOpen, toggle, query, setQuery } = useSearchOverlay();
+  const { open, setOpen, toggle, query, setQuery, exact, toggleExact } = useSearchOverlay();
   const debounced = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
   const pathname = usePathname();
   const [seenPath, setSeenPath] = useState(pathname);
@@ -318,13 +366,31 @@ export default function SearchOverlay() {
             autoComplete="off"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.altKey && event.code === "KeyE") {
+                event.preventDefault();
+                toggleExact();
+              }
+            }}
             placeholder="Search a word or phrase in your videos"
             className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-text-3 [&::-webkit-search-cancel-button]:hidden"
           />
+          <button
+            type="button"
+            aria-pressed={exact}
+            title="Match the words exactly as typed (Alt+E)"
+            onClick={toggleExact}
+            className={cn(
+              "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+              exact ? "border-transparent bg-tab-on text-accent-text" : "border-border text-text-3 hover:text-text-2",
+            )}
+          >
+            Exact
+          </button>
           <kbd className={KBD}>Esc</kbd>
         </label>
         {debounced ? (
-          <Results key={debounced} query={debounced} onClose={() => setOpen(false)} />
+          <Results key={`${debounced}|${exact}`} query={debounced} exact={exact} onClose={() => setOpen(false)} />
         ) : (
           <p className="px-4 py-6 text-sm text-text-3">
             Type a word or phrase. One word finds all its forms; a phrase finds it as written, then with the words apart.

@@ -33,13 +33,26 @@ function clip(videoId: string, line: Line, match: SearchMatch, marks: TextRange[
   };
 }
 
-export function mockSearch(query: string, page: number): SearchPage {
+function exactRanges(text: string, query: string): TextRange[] {
+  const words = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.length === 0) return [];
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.join("[^\\p{L}\\p{N}]+")}(?![\\p{L}\\p{N}])`, "giu");
+  return [...text.matchAll(pattern)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+}
+
+export function mockSearch(query: string, page: number, exact = false): SearchPage {
   const terms = query.split(/\s+/).filter(Boolean);
   const lemma = terms.length === 1 ? (lemmaOf(terms[0]!) ?? terms[0]!) : null;
   const hits: SearchClip[] = [];
   const forms = new Set<string>();
   for (const [videoId, { lines }] of Object.entries(mockVideos)) {
     for (const line of lines) {
+      if (exact) {
+        if (lemma) line.words.filter((w) => w.lemma === lemma).forEach((w) => forms.add(bare(w.text)));
+        const marks = exactRanges(line.text, query);
+        if (marks.length > 0) hits.push(clip(videoId, line, lemma ? "word" : "phrase", marks));
+        continue;
+      }
       if (lemma) {
         const words = line.words.filter((w) => w.lemma === lemma);
         if (words.length > 0) {

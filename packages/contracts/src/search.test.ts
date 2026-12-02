@@ -11,6 +11,7 @@ describe("search contract", () => {
   it("trims the query and defaults to the first page", () => {
     expect(query.parse({ q: " keine Ahnung " })).toEqual({ q: "keine Ahnung", page: 0 });
     expect(query.parse({ q: "Hafen", page: "2" })).toEqual({ q: "Hafen", page: 2 });
+    expect(query.parse({ q: "die", exact: "1" })).toEqual({ q: "die", page: 0, exact: "1" });
   });
 
   it("rejects an empty or too long query and a bad page", () => {
@@ -18,6 +19,7 @@ describe("search contract", () => {
     expect(query.safeParse({}).success).toBe(false);
     expect(query.safeParse({ q: "a".repeat(SEARCH_QUERY_MAX + 1) }).success).toBe(false);
     expect(query.safeParse({ q: "Hafen", page: "-1" }).success).toBe(false);
+    expect(query.safeParse({ q: "Hafen", exact: "true" }).success).toBe(false);
   });
 
   it("accepts a page of clips", () => {

@@ -31,3 +31,10 @@ export function wordMarks(text: string, words: readonly StoredWord[], lemmas: Re
   }
   return marks;
 }
+
+export function exactMarks(text: string, query: string): TextRange[] {
+  const words = query.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (words.length === 0) return [];
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])${words.join("[^\\p{L}\\p{N}]+")}(?![\\p{L}\\p{N}])`, "giu");
+  return [...text.matchAll(pattern)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+}

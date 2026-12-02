@@ -76,6 +76,7 @@ describe("SearchService", () => {
       userId: "u1",
       query: "ging",
       lemmas: ["ging", "Ging", "gehen"],
+      exact: false,
       limit: 20,
       offset: 0,
     });
@@ -112,6 +113,14 @@ describe("SearchService", () => {
     ]);
     expect(page).toMatchObject({ query: "keine Ahnung", word: null, page: 2, page_size: 20, total: 1 });
     expect(repository.lemmaForms).not.toHaveBeenCalled();
+  });
+
+  it("marks the exact words in exact mode and still gives the word", async () => {
+    const { service, repository } = setup([row({ kind: 0, text: "Die Katze, die schläft." })], ["der"]);
+    const page = await service.search("u1", "die", 0, true);
+    expect(repository.search).toHaveBeenCalledWith(expect.objectContaining({ query: "die", exact: true }));
+    expect(page.items[0]).toMatchObject({ match: "word", marks: [{ start: 0, end: 3 }, { start: 11, end: 14 }] });
+    expect(page.word).toMatchObject({ lemma: "gehen" });
   });
 
   it("answers an empty page with a total of 0", async () => {

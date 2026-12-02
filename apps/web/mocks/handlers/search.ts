@@ -6,6 +6,6 @@ export const searchHandlers = [
   mockRoute(searchLibraryRoute, ({ url }) => {
     const query = searchLibraryRoute.query!.safeParse(Object.fromEntries(url.searchParams));
     if (!query.success) return undefined;
-    return mockSearch(query.data.q, query.data.page);
+    return mockSearch(query.data.q, query.data.page, query.data.exact === "1");
   }),
 ];

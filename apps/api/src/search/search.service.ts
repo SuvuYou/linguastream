@@ -11,7 +11,7 @@ import { DictionaryRepository, glossKey } from "../dictionary/dictionary.reposit
 import { glossKeyOf, pickEntry, shortGloss } from "../dictionary/word-pack";
 import type { StoredWord } from "../processing/analyse/analyse";
 import { VocabularyRepository } from "../vocabulary/vocabulary.repository";
-import { headlineMarks, wordMarks } from "./marks";
+import { exactMarks, headlineMarks, wordMarks } from "./marks";
 import { SearchRepository } from "./search.repository";
 import type { LemmaFormRow } from "./search.sql";
 
@@ -55,7 +55,7 @@ export class SearchService {
     @Inject(VocabularyRepository) private readonly vocabulary: VocabularyRepository,
   ) {}
 
-  async search(userId: string, query: string, page: number): Promise<SearchPage> {
+  async search(userId: string, query: string, page: number, exact = false): Promise<SearchPage> {
     const started = performance.now();
     const languages = await this.repository.languages(userId);
     const lemmas = /\s/.test(query) ? null : await this.lemmasOf(languages?.learningLanguage ?? null, query);
@@ -64,6 +64,7 @@ export class SearchService {
         userId,
         query,
         lemmas: lemmas && [...lemmas],
+        exact,
         limit: SEARCH_PAGE_SIZE,
         offset: page * SEARCH_PAGE_SIZE,
       }),
@@ -85,8 +86,9 @@ export class SearchService {
           text: row.text,
           translation: row.translation,
           match,
-          marks:
-            match === "word"
+          marks: exact
+            ? exactMarks(row.text, query)
+            : match === "word"
               ? wordMarks(row.text, (row.words as StoredWord[] | null) ?? [], lemmas ?? new Set())
               : headlineMarks((match === "translation" ? row.translationHeadline : row.headline) ?? ""),
         };

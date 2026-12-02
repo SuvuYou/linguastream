@@ -30,7 +30,9 @@ function stubApi() {
       if (api.fail) return new Response(JSON.stringify({ error: "boom" }), { status: 500 });
       const q = url.searchParams.get("q")!;
       const page = Number(url.searchParams.get("page") ?? 0);
-      return new Response(JSON.stringify((api.override ?? mockSearch)(q, page)), { status: 200 });
+      const exact = url.searchParams.get("exact") === "1";
+      const body = api.override ? api.override(q, page) : mockSearch(q, page, exact);
+      return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
 }
@@ -80,7 +82,7 @@ beforeEach(() => {
   api.calls = [];
   nav.push.mockClear();
   vi.mocked(factory).mockClear();
-  useSearchOverlay.setState({ open: false, query: "" });
+  useSearchOverlay.setState({ open: false, query: "", exact: false });
   Element.prototype.scrollIntoView = vi.fn();
   stubApi();
 });
@@ -108,11 +110,11 @@ describe("SearchOverlay", () => {
     expect(word.getByText("Hafen", { selector: "b" })).toBeInTheDocument();
     expect(word.getByText("Unknown")).toBeInTheDocument();
     const expected = mockSearch("Hafen", 0);
-    expect(dialog().getByText(`IN YOUR VIDEOS · ${expected.items.length}`)).toBeInTheDocument();
+    expect(dialog().getByText("IN YOUR VIDEOS")).toBeInTheDocument();
     const options = dialog().getAllByRole("option");
     expect(options).toHaveLength(expected.items.length);
     expect(within(options[0]!).getAllByText("Hafen", { selector: "mark" }).length).toBeGreaterThan(0);
-    expect(dialog().getByText(`${expected.total} clips`)).toBeInTheDocument();
+    expect(dialog().getByText(expected.total > 20 ? `1–20 of ${expected.total}` : `${expected.total} clips`)).toBeInTheDocument();
     expect(word.getByRole("link", { name: "Details" })).toHaveAttribute(
       "href",
       `/watch/${expected.items[0]!.video_id}?t=${expected.items[0]!.start_ms}&word=Hafen`,
@@ -122,7 +124,7 @@ describe("SearchOverlay", () => {
   it("groups a phrase into exact matches and matches found through the translation", async () => {
     renderOverlay();
     await searchFor("the harbour");
-    expect(await dialog().findByText(/^IN YOUR TRANSLATION · \d+$/)).toBeInTheDocument();
+    expect(await dialog().findByText("IN YOUR TRANSLATION")).toBeInTheDocument();
     const first = dialog().getAllByRole("option")[0]!;
     expect(within(first).getByText("harbour", { selector: "mark" })).toBeInTheDocument();
   });
@@ -141,24 +143,32 @@ describe("SearchOverlay", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("loads the next page when the list is scrolled to its end", async () => {
+  it("pages through the clips 20 at a time with numbered pages", async () => {
     const base = mockSearch("Hafen", 0).items[0]!;
     api.override = (q, page) => ({
       query: q,
       word: null,
-      items: Array.from({ length: page === 0 ? 20 : 5 }, (_, k) => ({ ...base, line_index: page * 20 + k })),
+      items: Array.from({ length: page < 19 ? 20 : 5 }, (_, k) => ({ ...base, line_index: page * 20 + k })),
       page,
       page_size: 20,
-      total: 25,
+      total: 385,
     });
     renderOverlay();
-    await searchFor("Hafen");
+    const user = await searchFor("der");
     expect(await dialog().findAllByRole("option")).toHaveLength(20);
-    const list = dialog().getByRole("listbox").parentElement!;
-    Object.defineProperties(list, { scrollHeight: { value: 2000 }, clientHeight: { value: 500 }, scrollTop: { value: 1450, writable: true } });
-    fireEvent.scroll(list);
-    await waitFor(() => expect(dialog().getAllByRole("option")).toHaveLength(25));
-    expect(api.calls.at(-1)).toContain("page=1");
+    expect(dialog().getByText("1–20 of 385")).toBeInTheDocument();
+    const pages = within(dialog().getByRole("navigation", { name: "Pages" }));
+    expect(pages.getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual([
+      "Previous page", "1", "2", "3", "4", "20", "Next page",
+    ]);
+    expect(pages.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    await user.keyboard("{ArrowDown}");
+    await user.click(pages.getByRole("button", { name: "Page 20" }));
+    await waitFor(() => expect(dialog().getByText("381–385 of 385")).toBeInTheDocument());
+    expect(dialog().getAllByRole("option")).toHaveLength(5);
+    expect(dialog().getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
+    expect(api.calls.at(-1)).toContain("page=19");
+    expect(within(dialog().getByRole("navigation", { name: "Pages" })).getByRole("button", { name: "Next page" })).toBeDisabled();
   });
 
   it("says when nothing matches, and offers to try again after an error", async () => {
@@ -186,6 +196,24 @@ describe("SearchOverlay", () => {
       startSeconds: clip.start_ms / 1000,
     });
     await act(async () => {});
+  });
+
+  it("searches exact forms with the Exact button or Alt+E, and remembers the choice", async () => {
+    renderOverlay();
+    const user = await searchFor("Hafen");
+    await dialog().findAllByRole("option");
+    const button = dialog().getByRole("button", { name: "Exact" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(api.calls.at(-1)).toContain("exact=1"));
+    const expected = mockSearch("Hafen", 0, true);
+    expect(await dialog().findAllByRole("option")).toHaveLength(expected.items.length);
+    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: true });
+
+    fireEvent.keyDown(screen.getByRole("combobox"), { code: "KeyE", key: "´", altKey: true });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: false });
   });
 
   it("keeps the query while the page stays and clears it when the page changes", async () => {

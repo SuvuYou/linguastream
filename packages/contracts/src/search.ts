@@ -61,6 +61,7 @@ export const searchLibraryRoute = defineRoute({
   query: z.object({
     q: z.string().trim().min(1).max(SEARCH_QUERY_MAX),
     page: z.coerce.number().int().nonnegative().default(0),
+    exact: z.literal("1").optional(),
   }),
   response: SearchPage,
 });

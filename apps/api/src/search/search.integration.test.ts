@@ -35,7 +35,13 @@ describe("/api/library/search", () => {
   it("searches the user's library with the trimmed query and page", async () => {
     const res = await get(`/api/library/search?q=${encodeURIComponent(" keine Ahnung ")}&page=1`).expect(200);
     expect(SearchPage.parse(res.body)).toMatchObject({ query: "keine Ahnung", page: 1 });
-    expect(searches.search).toHaveBeenCalledWith("user-1", "keine Ahnung", 1);
+    expect(searches.search).toHaveBeenCalledWith("user-1", "keine Ahnung", 1, false);
+  });
+
+  it("passes exact mode on", async () => {
+    await get("/api/library/search?q=die&exact=1").expect(200);
+    expect(searches.search).toHaveBeenCalledWith("user-1", "die", 0, true);
+    await get("/api/library/search?q=die&exact=yes").expect(400);
   });
 
   it("answers 400 for an empty or too long query and 401 without a session", async () => {

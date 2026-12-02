@@ -43,8 +43,10 @@ async function track(videoId: string, lines: { text: string; lemmas: string[]; t
   return t;
 }
 
-const search = (userId: string, query: string, lemmas: string[] | null = null, offset = 0, limit = 20) =>
-  repo.search({ userId, query, lemmas, limit, offset });
+const search = (userId: string, query: string, lemmas: string[] | null = null, offset = 0, limit = 20, exact = false) =>
+  repo.search({ userId, query, lemmas, exact, limit, offset });
+
+const exact = (userId: string, query: string) => search(userId, query, null, 0, 20, true);
 
 describe("SearchRepository (Postgres)", () => {
   it("finds a word through the lemma arrays in the newest ready track, newest video first", async () => {
@@ -110,6 +112,30 @@ describe("SearchRepository (Postgres)", () => {
     const second = await search(u.id, "Hafen", ["Hafen"], 2, 2);
     expect(second.map((r) => [r.text, r.total])).toEqual([["Hafen 3.", 3]]);
     expect((await search(other.id, "Hafen", ["Hafen"])).map((r) => r.videoTitle)).toEqual(["Fremd"]);
+  });
+
+  it("matches the exact form in exact mode, any case, whole words, German only", async () => {
+    const u = await user();
+    const other = await user();
+    const v = await video(u.id, "Ein Tag", new Date());
+    await track(v.id, [
+      { text: "Die Katze schläft.", lemmas: ["der", "Katze", "schlafen"] },
+      { text: "Der Hund und das Pferd.", lemmas: ["der", "Hund", "und", "Pferd"] },
+      { text: "Diese Katze nicht.", lemmas: ["dieser", "Katze", "nicht"] },
+      { text: "Ich sehe die große Katze.", lemmas: [] },
+      { text: "Gar nichts.", lemmas: [], translation: "die" },
+      { text: "Süße Grüße.", lemmas: [] },
+    ]);
+    const theirs = await video(other.id, "Fremd", new Date());
+    await track(theirs.id, [{ text: "Die Maus.", lemmas: [] }]);
+
+    expect((await exact(u.id, "die")).map((r) => [r.text, r.kind]).sort()).toEqual([
+      ["Die Katze schläft.", 0],
+      ["Ich sehe die große Katze.", 0],
+    ]);
+    expect((await exact(u.id, "die Katze")).map((r) => [r.text, r.kind])).toEqual([["Die Katze schläft.", 1]]);
+    expect((await exact(u.id, "grüße")).map((r) => r.text)).toEqual(["Süße Grüße."]);
+    expect((await exact(u.id, "Grüß")).map((r) => r.text)).toEqual([]);
   });
 
   it("finds the lemmas a form belongs to in the dictionary", async () => {

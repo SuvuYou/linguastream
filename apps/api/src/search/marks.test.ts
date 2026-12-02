@@ -1,4 +1,4 @@
-import { headlineMarks, wordMarks } from "./marks";
+import { exactMarks, headlineMarks, wordMarks } from "./marks";
 import { MARK_END, MARK_START } from "./search.sql";
 
 const mark = (s: string) => s.replaceAll("[", MARK_START).replaceAll("]", MARK_END);
@@ -34,5 +34,16 @@ describe("wordMarks", () => {
     expect(ranges.map(({ start, end }) => text.slice(start, end))).toEqual(["fangen", "an"]);
     const harbour = wordMarks(text, words, new Set(["Hafen"]));
     expect(harbour).toEqual([{ start: 14, end: 19 }, { start: 25, end: 30 }]);
+  });
+});
+
+describe("exactMarks", () => {
+  it("marks whole words in any case, phrases across punctuation", () => {
+    expect(exactMarks("Die Katze, die schläft. Diese nicht.", "die")).toEqual([
+      { start: 0, end: 3 },
+      { start: 11, end: 14 },
+    ]);
+    expect(exactMarks("Die Katze, die Grüße.", "die grüße")).toEqual([{ start: 11, end: 20 }]);
+    expect(exactMarks("Nichts.", "!!")).toEqual([]);
   });
 });
