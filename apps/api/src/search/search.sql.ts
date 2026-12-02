@@ -31,7 +31,7 @@ export interface SearchRow {
   total: number;
 }
 
-function newestTracks(userId: string) {
+export function newestTracks(userId: string) {
   return Prisma.sql`
       SELECT DISTINCT ON (t.video_id) t.id, t.video_id
       FROM tracks t JOIN videos v ON v.id = t.video_id

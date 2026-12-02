@@ -1,11 +1,22 @@
 import type { INestApplication } from "@nestjs/common";
-import { SetWordStatus, VocabularyWordDetail } from "@linguastream/contracts";
+import { ConnectionDeleted, SetWordStatus, VocabularyWordDetail, WordPlaces } from "@linguastream/contracts";
 import request from "supertest";
 import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
 import { VocabularyWordService } from "./vocabulary-word.service";
 import { VocabularyRepository } from "./vocabulary.repository";
+import { WordPlacesService } from "./word-places.service";
 
 const WORD = "0190f3c2-7d1a-7c00-8a00-000000000001";
+const CONNECTION = "0190f3c2-7d1a-7c00-8a00-000000000002";
+const PLACES: WordPlaces = {
+  word_id: WORD,
+  lemma: "Hund",
+  totals: { places: 0, videos: 0, on_card: 0 },
+  page: 1,
+  page_size: 20,
+  video_total: 0,
+  videos: [],
+};
 const DETAIL: VocabularyWordDetail = {
   word_id: WORD,
   own_translation: "пес",
@@ -23,6 +34,7 @@ describe("vocabulary API", () => {
   let app: INestApplication;
   let repo: { setStatus: ReturnType<typeof vi.fn> };
   let words: { get: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
+  let places: { places: ReturnType<typeof vi.fn>; deleteConnection: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
     repo = { setStatus: vi.fn(async () => {}) };
@@ -30,10 +42,17 @@ describe("vocabulary API", () => {
       get: vi.fn(async (_u: string, id: string) => (id === WORD ? DETAIL : null)),
       update: vi.fn(async (_u: string, id: string) => (id === WORD ? DETAIL : null)),
     };
+    places = {
+      places: vi.fn(async (_u: string, id: string) => (id === WORD ? PLACES : null)),
+      deleteConnection: vi.fn(async (_u: string, id: string, connection: string) =>
+        id === WORD && connection === CONNECTION ? { word_id: WORD, on_card: 2 } : null,
+      ),
+    };
     app = await createTestApp({
       providers: [
         { token: VocabularyRepository, value: repo },
         { token: VocabularyWordService, value: words },
+        { token: WordPlacesService, value: places },
       ],
     });
   });
@@ -86,5 +105,24 @@ describe("vocabulary API", () => {
       .send({ note: "x".repeat(2001) })
       .expect(400);
     await request(app.getHttpServer()).patch(`/api/vocabulary/words/${WORD}`).send({ note: "x" }).expect(401);
+  });
+
+  it("pages a word's places and answers 400 and 404", async () => {
+    const res = await auth(request(app.getHttpServer()).get(`/api/vocabulary/words/${WORD}/places?page=1`)).expect(200);
+    expect(WordPlaces.parse(res.body)).toEqual(PLACES);
+    expect(places.places).toHaveBeenCalledWith("user-1", WORD, 1);
+    await auth(request(app.getHttpServer()).get(`/api/vocabulary/words/${WORD}/places?page=-1`)).expect(400);
+    await auth(request(app.getHttpServer()).get(`/api/vocabulary/words/${CONNECTION}/places`)).expect(404);
+    await request(app.getHttpServer()).get(`/api/vocabulary/words/${WORD}/places`).expect(401);
+  });
+
+  it("deletes one connection of the user's word", async () => {
+    const path = `/api/vocabulary/words/${WORD}/connections/${CONNECTION}`;
+    const res = await auth(request(app.getHttpServer()).delete(path)).expect(200);
+    expect(ConnectionDeleted.parse(res.body)).toEqual({ word_id: WORD, on_card: 2 });
+    expect(places.deleteConnection).toHaveBeenCalledWith("user-1", WORD, CONNECTION);
+    await auth(request(app.getHttpServer()).delete(`/api/vocabulary/words/${WORD}/connections/${WORD}`)).expect(404);
+    await auth(request(app.getHttpServer()).delete(`/api/vocabulary/words/${WORD}/connections/nope`)).expect(400);
+    await request(app.getHttpServer()).delete(path).expect(401);
   });
 });

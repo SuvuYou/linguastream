@@ -220,6 +220,10 @@ export function mockSavedPlaces(lemma: string): string[] {
   return [...(saved.get(lemma) ?? [])];
 }
 
+export function unsaveMockPlace(lemma: string, place: string) {
+  saved.get(lemma)?.delete(place);
+}
+
 export function mockPersonal(lemma: string): PersonalMeaning | null {
   if (!saved.has(lemma)) return null;
   const id = mockWordIdOf(lemma);
