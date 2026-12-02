@@ -26,6 +26,9 @@ beforeEach(() => {
       display_name: null,
       native_language: "uk",
       learning_language: "de",
+      ui_language: "en",
+      placement_rank: 1000,
+      onboarded: true,
       is_admin: false,
     },
   } as UseQueryResult<CurrentUser>);

@@ -9,6 +9,9 @@ const createBaseUser = (): CurrentUser => ({
   display_name: "",
   native_language: "",
   learning_language: "",
+  ui_language: "",
+  placement_rank: null,
+  onboarded: true,
   is_admin: false,
 });
 

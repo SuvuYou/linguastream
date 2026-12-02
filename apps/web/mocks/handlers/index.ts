@@ -3,6 +3,7 @@ import { parseMockSetting } from "../config";
 import { definitionHandlers } from "./definition";
 import { extensionHandlers } from "./extension";
 import { libraryHandlers } from "./library";
+import { placementHandlers } from "./placement";
 import { preferencesHandlers } from "./preferences";
 import { processingHandlers } from "./processing";
 import { userHandlers } from "./user";
@@ -22,6 +23,7 @@ export const handlerGroups: Record<string, RequestHandler[]> = {
   words: wordsHandlers,
   review: reviewHandlers,
   vocabulary: vocabularyHandlers,
+  placement: placementHandlers,
 };
 
 export function selectHandlers(setting: string | undefined): RequestHandler[] {

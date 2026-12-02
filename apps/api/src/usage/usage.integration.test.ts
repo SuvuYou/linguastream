@@ -43,6 +43,9 @@ describe("GET /api/usage", () => {
       displayName: null,
       nativeLanguage: "uk",
       learningLanguage: "de",
+      uiLanguage: "en",
+      placementRank: null,
+      onboardedAt: null,
       isAdmin: true,
     });
     const res = await get().expect(200);

@@ -13,15 +13,18 @@ datasource db {
 // ── Users and videos ────────────────────────────────────────────────
 
 model User {
-  id               String   @id @default(uuid(7)) @db.Uuid
-  firebaseUid      String   @unique @map("firebase_uid")
-  email            String   @unique
-  displayName      String?  @map("display_name")
-  nativeLanguage   String   @map("native_language")
-  learningLanguage String   @map("learning_language")
-  isAdmin          Boolean  @default(false) @map("is_admin")
-  preferences      Json     @default("{}")
-  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  id               String    @id @default(uuid(7)) @db.Uuid
+  firebaseUid      String    @unique @map("firebase_uid")
+  email            String    @unique
+  displayName      String?   @map("display_name")
+  nativeLanguage   String    @map("native_language")
+  learningLanguage String    @map("learning_language")
+  uiLanguage       String    @default("en") @map("ui_language")
+  placementRank    Int?      @map("placement_rank")
+  onboardedAt      DateTime? @map("onboarded_at") @db.Timestamptz(6)
+  isAdmin          Boolean   @default(false) @map("is_admin")
+  preferences      Json      @default("{}")
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   videos          Video[]
   vocabularyWords VocabularyWord[]

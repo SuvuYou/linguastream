@@ -3,6 +3,9 @@ import {
   defineRoute,
   getCurrentUserRoute,
   getLineWindowRoute,
+  getPlacementRoute,
+  setPlacementRoute,
+  updateUserRoute,
   getPreferencesRoute,
   updatePreferencesRoute,
   getVideoRoute,
@@ -15,7 +18,9 @@ import { mockWordDefinition } from "./fixtures/definition";
 import { mockUser } from "./fixtures/user";
 import { MOCK_VIDEO_IDS, mockVideos } from "./fixtures/watch";
 import { selectHandlers } from "./handlers";
+import { resetMockPlacement } from "./handlers/placement";
 import { resetMockPreferences } from "./handlers/preferences";
+import { resetMockUser } from "./handlers/user";
 
 const server = setupServer();
 const BASE = "http://localhost";
@@ -180,5 +185,34 @@ describe("handler groups", () => {
     expect(await (await fetch(url)).json()).toEqual({
       subtitle_visibility: { original: "show", translation: "blur" },
     });
+  });
+  it("the user group keeps language changes in memory", async () => {
+    resetMockUser();
+    server.use(...selectHandlers("user"));
+    const url = new URL(getCurrentUserRoute.path, location.origin);
+
+    await fetch(new URL(updateUserRoute.path, location.origin), {
+      method: "PATCH",
+      body: JSON.stringify({ native_language: "en" }),
+    });
+    expect(await (await fetch(url)).json()).toEqual({ ...mockUser, native_language: "en" });
+    resetMockUser();
+    expect(await (await fetch(url)).json()).toEqual(mockUser);
+  });
+
+  it("the placement group serves the bands and remembers the chosen rank", async () => {
+    resetMockPlacement();
+    server.use(...selectHandlers("placement"));
+    const url = new URL(getPlacementRoute.path, location.origin);
+
+    const before = await (await fetch(url)).json();
+    expect(before.bands).toHaveLength(7);
+    expect(before.current_rank).toBeNull();
+    const saved = await fetch(new URL(setPlacementRoute.path, location.origin), {
+      method: "PUT",
+      body: JSON.stringify({ rank: 1000 }),
+    });
+    expect(await saved.json()).toEqual({ rank: 1000, known_from_placement: 1000 });
+    expect((await (await fetch(url)).json()).current_rank).toBe(1000);
   });
 });

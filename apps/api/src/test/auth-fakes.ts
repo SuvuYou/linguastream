@@ -7,7 +7,7 @@ import { Subject, filter, map } from "rxjs";
 import type { Mock } from "vitest";
 import { AppModule } from "../app.module";
 import { FIREBASE_AUTH, type FirebaseAuth } from "../auth/firebase-auth.provider";
-import { UsersRepository } from "../users/users.repository";
+import { UsersRepository, type LanguageChange, type UserProfile } from "../users/users.repository";
 import { configureApp } from "../http/configure-app";
 import { EXTENSION_ORIGIN, WEB_ORIGIN } from "../http/origin.guard";
 import { ProcessingEvents } from "../processing/processing-events";
@@ -47,13 +47,24 @@ export function fakeFirebaseAuth(uid = "firebase-uid-1"): FakeFirebaseAuth {
 
 export function fakeUsersRepository(users: Record<string, string> = { "firebase-uid-1": "user-1" }) {
   const ids = new Set(Object.values(users));
+  const profile = (id: string): UserProfile => ({
+    id,
+    email: `${id}@linguastream.test`,
+    displayName: null,
+    nativeLanguage: "uk",
+    learningLanguage: "de",
+    uiLanguage: "en",
+    placementRank: null,
+    onboardedAt: null,
+    isAdmin: false,
+  });
   return {
     findIdByFirebaseUid: vi.fn(async (firebaseUid: string) => users[firebaseUid] ?? null),
-    findProfile: vi.fn(async (id: string) =>
-      ids.has(id)
-        ? { id, email: `${id}@linguastream.test`, displayName: null, nativeLanguage: "uk", learningLanguage: "de", isAdmin: false }
-        : null,
-    ),
+    findProfile: vi.fn(async (id: string) => (ids.has(id) ? profile(id) : null)),
+    updateLanguages: vi.fn(async (id: string, change: LanguageChange) => {
+      const defined = Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined));
+      return { ...profile(id), ...defined };
+    }),
   };
 }
 
