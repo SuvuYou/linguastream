@@ -51,3 +51,16 @@ ml/logs/
 
 # Meilisearch
 /data.ms
+.claude/
+/Claude*
+.turbo/
+DESIGN.md
+
+apps/api/dist-worker/
+apps/web/.next/
+apps/web/PRODUCT.md
+data-import/
+
+*dist/
+*node_modules/
+*.dump

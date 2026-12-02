@@ -1,0 +1,121 @@
+erDiagram
+  users ||--o{ videos : "cascade"
+  users ||--o{ vocabulary_words : "cascade"
+  users ||--o{ decks : "cascade"
+
+  videos ||--o{ tracks : "cascade"
+  videos ||--o{ video_lemma_counts : "cascade"
+  videos |o--o{ connections : "set null"
+
+  tracks ||--o{ lines : "cascade"
+  tracks ||--o{ track_translations : "cascade"
+  track_translations ||--o{ line_translations : "cascade"
+  lines ||--o{ line_translations : "cascade"
+  lines |o--o{ connections : "set null"
+
+  vocabulary_words ||--o{ connections : "cascade"
+  vocabulary_words ||--o| cards : "cascade"
+  vocabulary_words ||--o{ deck_words : "cascade"
+  decks ||--o{ deck_words : "cascade"
+  cards ||--o{ review_logs : "cascade"
+
+  users {
+    uuid id PK
+    text firebase_uid UK
+    text email UK
+    text native_language
+    text learning_language
+  }
+  videos {
+    uuid id PK
+    uuid user_id FK
+    text youtube_video_id
+    text title
+    text language
+  }
+  tracks {
+    uuid id PK
+    uuid video_id FK
+    text youtube_track_id
+    bytea raw_json3
+    text content_hash
+    int processing_version
+    enum status
+    text error_code
+  }
+  lines {
+    uuid id PK
+    uuid track_id FK
+    int index
+    int start_ms
+    int end_ms
+    text text
+    jsonb words
+    text_array lemmas
+  }
+  track_translations {
+    uuid id PK
+    uuid track_id FK
+    text language
+    enum status
+    text error_code
+  }
+  line_translations {
+    uuid translation_id PK
+    uuid line_id PK
+    text text
+  }
+  video_lemma_counts {
+    uuid video_id PK
+    text lemma PK
+    int count
+  }
+  vocabulary_words {
+    uuid id PK
+    uuid user_id FK
+    text language
+    text lemma
+    enum status
+    enum status_source
+    timestamptz saved_at
+    text own_translation
+    text note
+  }
+  connections {
+    uuid id PK
+    uuid word_id FK
+    uuid video_id FK
+    uuid line_id FK
+    text youtube_video_id
+    text video_title
+    text sentence
+    text translation
+    int start_ms
+    jsonb grammar
+  }
+  decks {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text icon
+    text color
+  }
+  deck_words {
+    uuid deck_id PK
+    uuid word_id PK
+  }
+  cards {
+    uuid id PK
+    uuid word_id UK
+    timestamptz due
+    float stability
+    float difficulty
+    enum state
+  }
+  review_logs {
+    uuid id PK
+    uuid card_id FK
+    int rating
+    jsonb state_before
+    timestamptz reviewed_at
+  }

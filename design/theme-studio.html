@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinguaStream Theme Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Studio chrome: one dark world. The preview (#app) gets its tokens from the editor at runtime. */
+:root{
+  --s-bg:#0C0C0E; --s-panel:#121214; --s-line:#232327; --s-text:#EDEDF0; --s-text2:#A2A2AB; --s-hi:#2A2A30;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--s-bg);color:var(--s-text);font:14px/1.4 Onest, Inter, system-ui, sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.searchbtn{text-decoration:none}
+:focus-visible{outline:2px solid var(--accent, #C4B5FD);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.studio{display:flex;flex-wrap:wrap;min-height:100%}
+.editor{flex:1 1 300px;max-width:340px;background:var(--s-panel);border-right:1px solid var(--s-line);padding:18px 16px 28px;display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:100vh;position:sticky;top:0}
+.stage{flex:999 1 640px;min-width:0;display:flex;flex-direction:column}
+.brand{display:flex;flex-direction:column;gap:2px}
+.brand b{font-size:16px}
+.brand span{font-size:12.5px;color:var(--s-text2)}
+.ed-sec{display:flex;flex-direction:column;gap:8px}
+.ed-sec h2{margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--s-text2);text-transform:uppercase}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.preset{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--s-line);border-radius:10px;background:transparent;font-size:12.5px}
+.preset[aria-pressed="true"]{background:var(--s-hi);border-color:#3A3A42}
+.preset i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.crow{display:grid;grid-template-columns:minmax(0,1fr) 34px 84px;align-items:center;gap:8px}
+.crow label{font-size:13px;color:var(--s-text)}
+.crow input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--s-line);border-radius:8px;background:none}
+.crow input[type=color]::-webkit-color-swatch-wrapper{padding:3px}
+.crow input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+.crow input[type=text]{height:30px;border:1px solid var(--s-line);border-radius:8px;background:var(--s-bg);padding:0 8px;font-family:var(--mono);font-size:12px;width:100%}
+.frow{display:flex;align-items:center;gap:10px;font-size:13px}
+.frow label{flex:1}
+.frow select{height:32px;border:1px solid var(--s-line);border-radius:8px;background:var(--s-bg);padding:0 8px}
+.frow input[type=range]{width:130px;accent-color:var(--accent,#C4B5FD)}
+.frow output{font-family:var(--mono);font-size:12px;width:34px;text-align:right;color:var(--s-text2)}
+.seg3{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--s-bg);border:1px solid var(--s-line)}
+.seg3 button{height:26px;padding:0 10px;border:0;border-radius:7px;background:transparent;font-size:12px;color:var(--s-text2)}
+.seg3 button[aria-checked="true"]{background:var(--s-hi);color:var(--s-text);font-weight:600}
+.ed-actions{display:flex;gap:8px}
+.ed-actions button{flex:1;height:36px;border:1px solid var(--s-line);border-radius:10px;background:transparent;font-size:13px}
+.ed-actions button.primary{background:var(--s-text);color:var(--s-bg);border-color:var(--s-text);font-weight:600}
+.export{width:100%;height:150px;resize:vertical;border:1px solid var(--s-line);border-radius:10px;background:var(--s-bg);color:var(--s-text2);font:11.5px/1.5 var(--mono);padding:10px}
+.note{font-size:12px;color:var(--s-text2);margin:0}
+
+.screens-nav{position:sticky;top:0;z-index:20;display:flex;gap:4px;flex-wrap:wrap;padding:10px 16px;background:rgba(12,12,14,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--s-line)}
+.screens-nav a{height:34px;padding:0 12px;border-radius:10px;display:flex;align-items:center;color:var(--s-text2);text-decoration:none;font-size:13px}
+.screens-nav a[aria-current="page"]{background:var(--s-hi);color:var(--s-text);font-weight:600}
+.preview{padding:16px;flex:1}
+.screen-cap{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;font-size:13px;color:var(--s-text2)}
+.screen-cap b{color:var(--s-text);font-size:14px}
+
+/* ===== App preview: everything below reads only the tokens set on #app ===== */
+#app{
+  --a10:color-mix(in srgb,var(--accent) 10%,transparent);
+  --a14:color-mix(in srgb,var(--accent) 14%,transparent);
+  --a18:color-mix(in srgb,var(--accent) 18%,transparent);
+  --a45:color-mix(in srgb,var(--accent) 45%,transparent);
+  --a35:color-mix(in srgb,var(--accent) 35%,transparent);
+  --glass:color-mix(in srgb,var(--raised) 70%,transparent);
+  --popup:color-mix(in srgb,var(--raised-2) 92%,transparent);
+  font-family:var(--font),Onest,system-ui,sans-serif;color:var(--text);background:var(--bg);
+  border-radius:calc(16px*var(--r));overflow:hidden;border:1px solid var(--s-line);position:relative;min-height:860px
+}
+#app[data-ts="S"]{--ts-de:13px;--ts-en:11.5px}
+#app[data-ts="M"]{--ts-de:14px;--ts-en:12.5px}
+#app[data-ts="L"]{--ts-de:15.5px;--ts-en:13.5px}
+.scr{display:none;flex-direction:column;min-height:860px;position:relative}
+.scr.on{display:flex}
+.mono{font-family:var(--mono)}
+.muted{color:var(--text-3)}
+.hdr{display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
+.hdr .tt{display:flex;flex-direction:column;flex:1 1 300px;min-width:0}
+.hdr .tt h1{margin:0;font-size:16px;font-weight:600}
+.hdr .tt span{font-size:13px;color:var(--text-3)}
+.sq{width:40px;height:40px;border:0;border-radius:calc(12px*var(--r));background:var(--raised);display:flex;align-items:center;justify-content:center;color:var(--text);text-decoration:none}
+.main{display:flex;flex-wrap:wrap;flex:1;gap:16px;padding:0 16px 16px 20px;min-height:0}
+.col{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.video{position:relative;width:100%;aspect-ratio:16/9;max-height:560px;border-radius:calc(18px*var(--r));background:radial-gradient(120% 90% at 70% 30%,var(--raised-2) 0%,var(--bg) 75%);display:flex;align-items:center;justify-content:center}
+.video .ph{font-size:13px;color:var(--text-3)}
+.subs{position:absolute;left:0;right:0;bottom:6%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 24px}
+.sub-de{margin:0;padding:4px 16px;border-radius:calc(10px*var(--r));background:rgba(8,8,10,.78);font-size:clamp(17px,5.4cqi,28px);font-weight:600;line-height:1.5;text-align:center;position:relative}
+.sub-en{margin:0;padding:4px 12px;border-radius:calc(10px*var(--r));background:rgba(8,8,10,.6);font-size:clamp(13px,3.8cqi,19px);color:#D4D4D8}
+.blur{filter:blur(6px)}
+.scr[data-de="blur"] .sub-de .txt,.scr[data-en="blur"] .sub-en .txt{filter:blur(6px)}
+.scr[data-de="hide"] .sub-de,.scr[data-en="hide"] .sub-en{visibility:hidden}
+.w{position:relative;display:inline-block}
+.subs .wl,.theater-sub .wl{color:var(--learning-ink);background:var(--learning);border-radius:calc(6px*var(--r));padding:0 4px}
+.subs .wu,.theater-sub .wu{color:var(--unknown-ink);background:var(--unknown);border-radius:calc(6px*var(--r));padding:0 4px}
+.subs .wsel{color:var(--on-accent);background:var(--accent);border-radius:calc(6px*var(--r));padding:0 4px}
+.read{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:8px}
+.wi{color:var(--text-3)}
+.chip-glass{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--glass);backdrop-filter:blur(16px);font-size:12px;color:var(--text-2)}
+.lineacts{position:absolute;right:0;bottom:calc(100% + 6px);display:flex;gap:2px;padding:4px;border-radius:calc(12px*var(--r));background:var(--glass);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.08)}
+.lineacts button{width:32px;height:32px;border:0;border-radius:calc(8px*var(--r));background:transparent;display:flex;align-items:center;justify-content:center}
+.popup{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);width:300px;padding:16px;border-radius:calc(16px*var(--r));background:var(--popup);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 50px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:10px;text-align:left;font-size:14px;font-weight:400;line-height:1.4;z-index:5;color:var(--text)}
+.pill{font-size:11px;color:var(--text-2);background:rgba(255,255,255,.08);border-radius:calc(6px*var(--r));padding:2px 6px}
+.rank{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:11px;border-radius:calc(6px*var(--r));padding:2px 6px}
+.rank.worth{color:var(--accent-text);background:var(--a14)} .rank.worth::before{content:"";width:6px;height:6px;border-radius:3px;background:var(--accent)}
+.statusseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:calc(12px*var(--r));background:var(--inset)}
+.statusseg button{height:36px;border:0;border-radius:calc(9px*var(--r));background:transparent;font-size:12px;color:var(--text-2);display:flex;align-items:center;justify-content:center;gap:4px}
+.statusseg button i{width:8px;height:8px;border-radius:4px;display:inline-block}
+.statusseg button[aria-pressed="true"][data-s="u"]{background:var(--unknown);color:var(--unknown-ink);font-weight:600}
+.statusseg button[aria-pressed="true"][data-s="l"]{background:var(--learning);color:var(--learning-ink);font-weight:600}
+.statusseg button[aria-pressed="true"][data-s="k"]{background:var(--known);color:var(--known-ink);font-weight:600}
+.statusseg button[aria-pressed="true"][data-s="i"]{background:var(--raised-2);color:var(--text);font-weight:600}
+.statusseg button[aria-pressed="true"] i{display:none}
+.btn{height:40px;padding:0 16px;border:0;border-radius:calc(12px*var(--r));background:var(--raised-2);font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--text);text-decoration:none}
+.btn.pri{background:var(--accent);color:var(--on-accent);font-weight:600}
+.ctrl{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px;border-radius:calc(16px*var(--r));background:var(--raised)}
+.ctrl .ib{width:40px;height:40px;border:0;border-radius:calc(10px*var(--r));background:transparent;display:flex;align-items:center;justify-content:center;color:var(--text)}
+.ctrl .ib.on{background:var(--a18);color:var(--accent-text)}
+.ctrl .playb{width:44px;height:44px;border:0;border-radius:calc(12px*var(--r));background:var(--play);color:var(--play-ink);display:flex;align-items:center;justify-content:center}
+.ctrl .time{font-family:var(--mono);font-size:12px;color:var(--text-3);padding:0 8px}
+.track{position:relative;flex:1 1 160px;min-width:140px;height:20px;display:flex;align-items:center}
+.ctrl .track{flex-basis:100%;min-width:0;margin:2px 8px 0}
+.ctrl .sp{flex:1}
+.track::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+.track .fill{position:absolute;left:0;height:4px;border-radius:2px;background:var(--accent)}
+.track .loop{position:absolute;height:10px;border-radius:3px;background:var(--a45)}
+.loopchip{display:flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 10px;border-radius:calc(10px*var(--r));background:var(--a14);color:var(--accent-text);font-size:12px}
+.loopchip button{width:22px;height:22px;border:0;border-radius:calc(6px*var(--r));background:transparent;display:flex;align-items:center;justify-content:center;color:inherit}
+.tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;border-radius:calc(8px*var(--r));background:var(--raised-2);font-size:12px}
+.tip .mono{color:var(--accent-text);margin-left:4px}
+.side{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;border-radius:calc(18px*var(--r));background:var(--panel);overflow:hidden}
+.side-h{display:flex;align-items:center;gap:4px;padding:10px 10px 8px}
+.side-h .ib{width:30px;height:34px;flex:none;border:0;border-radius:calc(10px*var(--r));background:transparent;color:var(--text-3);display:flex;align-items:center;justify-content:center}
+.tabs{display:flex;gap:2px;flex:1;min-width:0}
+.tabs button{height:34px;padding:0 8px;border:0;border-radius:calc(10px*var(--r));background:transparent;color:var(--text-3);font-size:13px}
+.tabs button[aria-current="page"]{background:var(--tab-on);color:var(--tab-on-text);font-weight:600}
+.tsz{display:flex;align-items:center;gap:2px;padding:4px;border-radius:calc(10px*var(--r));background:var(--inset)}
+.tsz{flex:none}
+.tsz button{width:26px;height:28px;border:0;border-radius:calc(8px*var(--r));background:transparent;color:var(--text-2);font-weight:600}
+.tsz button[aria-checked="true"]{background:var(--raised-2);color:var(--text)}
+.list{flex:1;overflow:auto;padding:0 8px 8px;display:flex;flex-direction:column}
+.grp{display:flex;align-items:center;gap:8px;padding:12px 12px 4px}
+.grp span:first-child{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.grp.cur span:first-child{color:var(--accent-text)}
+.grp span:last-child{flex:1;height:1px;background:var(--line)}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 12px}
+.ln.loop{background:var(--a10)}
+.ln.cur{background:var(--cur-row);border-radius:calc(12px*var(--r))}
+.ln p{margin:0;font-size:var(--ts-de);line-height:1.45;font-weight:500}
+.ln.past p{color:var(--text-3)}
+.ln.cur p{font-weight:600}
+.ln .en{font-size:var(--ts-en);line-height:1.4;color:var(--text-3)}
+.tr .wl{color:var(--learning)} .tr .wu{color:var(--unknown)}
+.ln .acts{display:flex;gap:4px;margin-top:6px}
+.ln .acts button{height:32px;padding:0 10px;border:0;border-radius:calc(8px*var(--r));background:rgba(255,255,255,.07);display:flex;align-items:center;gap:6px;font-size:12px}
+.ln .acts .pl{width:32px;padding:0;justify-content:center;background:var(--play);color:var(--play-ink)}
+.mark{align-self:flex-start;font-size:11px;font-weight:700;color:var(--on-accent);background:var(--accent);border-radius:calc(6px*var(--r));padding:2px 6px}
+.hovertip{position:absolute;bottom:calc(100% + 6px);left:0;white-space:nowrap;padding:6px 10px;border-radius:calc(10px*var(--r));background:var(--raised-2);box-shadow:0 10px 24px rgba(0,0,0,.4);font-size:13px;font-weight:500;color:var(--text);z-index:2}
+.grammar{display:flex;align-items:center;gap:10px;margin:0 8px 8px;padding:12px 16px;border:0;border-radius:calc(12px*var(--r));background:var(--raised);text-align:left}
+.toast{position:absolute;left:20px;bottom:20px;width:340px;padding:12px 16px;border-radius:calc(16px*var(--r));background:var(--popup);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.1);box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:8px;z-index:6}
+.toast .bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.toast .bars span{height:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+.toast .bars .d{background:var(--accent)} .toast .bars .h{background:var(--a45)}
+.toast .steps{display:flex;justify-content:space-between;font-size:12px;color:var(--text-3)}
+.badge{font-size:12px;background:var(--raised-2);border-radius:calc(7px*var(--r));padding:4px 8px}
+.card{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-radius:calc(12px*var(--r));background:var(--raised)}
+.card.here{background:var(--cur-row);box-shadow:inset 0 0 0 1px var(--a45)}
+.here-tag{margin-left:auto;font-size:11px;font-weight:600;color:var(--on-accent);background:var(--accent);border-radius:calc(6px*var(--r));padding:2px 8px}
+.subtabs{display:flex;gap:2px;padding:16px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.subtabs button{height:38px;padding:0 8px;white-space:nowrap;flex:none;border:0;background:transparent;font-size:13px;color:var(--text-3)}
+.subtabs button[aria-current="page"]{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.vis{position:absolute;right:64px;bottom:-6px;width:260px;padding:16px;border-radius:calc(18px*var(--r));background:color-mix(in srgb,var(--raised) 72%,transparent);backdrop-filter:blur(22px) saturate(140%);border:1px solid rgba(255,255,255,.12);box-shadow:0 20px 50px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:10px;z-index:4}
+.vis .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vis .opts button{height:64px;border-radius:calc(12px*var(--r));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-2)}
+.vis .opts button[aria-checked="true"]{background:var(--a18);border-color:var(--a45);color:var(--accent-text);font-weight:600}
+.band h2{display:flex;align-items:baseline;gap:8px;margin:0;padding:0 4px 6px;border-bottom:1px solid var(--line);font-size:13px}
+.band h2 span{font-size:12px;color:var(--text-3);font-weight:400}
+.wrow{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:calc(10px*var(--r))}
+.wrow.hov{background:var(--raised)}
+.wrow .rk{font-family:var(--mono);font-size:12px;width:44px;flex:none}
+.rk.worth{color:var(--accent-text)} .rk.known{color:var(--known)} .rk.rare{color:var(--text-3)}
+.wrow .wd{font-size:14px;font-weight:600}
+.wrow .wd.l{color:var(--learning-ink);background:var(--learning);border-radius:calc(6px*var(--r));padding:0 4px}
+.wrow .wd.u{color:var(--unknown-ink);background:var(--unknown);border-radius:calc(6px*var(--r));padding:0 4px}
+.wrow .gl{font-size:13px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrow .ct{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--text-2)}
+.theater{background:radial-gradient(60% 55% at 50% 38%,var(--a14) 0%,transparent 70%),var(--bg);align-items:center;padding:24px 24px 32px;gap:20px}
+.theater .video{max-width:1040px}
+.theater-sub{text-align:center;display:flex;flex-direction:column;gap:8px;max-width:1040px}
+.theater-sub p{margin:0}
+.pset{position:absolute;right:0;bottom:calc(100% + 10px);width:340px;padding:12px;border-radius:calc(20px*var(--r));background:var(--popup);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px;z-index:5}
+.pset .cap{font-size:12px;font-weight:600;color:var(--text-3)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.modes button{height:70px;border-radius:calc(14px*var(--r));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--text-2)}
+.modes button[aria-checked="true"]{background:var(--a18);border-color:var(--a45);color:var(--accent-text);font-weight:600}
+.speeds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:4px;border-radius:calc(12px*var(--r));background:rgba(0,0,0,.25)}
+.speeds button{height:30px;border:0;border-radius:calc(8px*var(--r));font-size:13px;background:transparent;color:var(--text-2)}
+.speeds button[aria-checked="true"]{background:var(--raised-2);color:var(--text);font-weight:600}
+.box{display:flex;flex-direction:column;border-radius:calc(14px*var(--r));background:rgba(0,0,0,.22)}
+.box > *{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.06);background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left;font-size:14px}
+.box > *:first-child{border-top:0}
+.sw{position:relative;display:inline-flex}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:32px;height:18px;border-radius:9px;display:inline-flex;align-items:center;padding:2px;background:#3A3A40;transition:background .15s}
+.sw span::after{content:"";width:14px;height:14px;border-radius:7px;background:#9A9AA3;transition:transform .15s}
+.sw input:checked + span{background:var(--accent)}
+.sw input:checked + span::after{background:var(--on-accent);transform:translateX(14px)}
+.sw input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+.consent{max-width:440px;display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:calc(18px*var(--r));background:var(--raised);border:1px solid var(--line)}
+.consent h2{margin:0;font-size:20px}
+.consent p{margin:0;font-size:14px;line-height:1.55;color:var(--text-2)}
+.savedc{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:calc(12px*var(--r));background:var(--raised)}
+.hidden-gl{font-size:13px;color:transparent;background:rgba(255,255,255,.1);border-radius:calc(6px*var(--r));padding:0 6px;user-select:none}
+.savedc .wd{font-size:16px;font-weight:700;color:var(--learning-ink);background:var(--learning);border-radius:calc(6px*var(--r));padding:0 6px}
+.at{margin-left:auto;display:flex;align-items:center;gap:4px;height:30px;padding:0 8px;border-radius:calc(8px*var(--r));background:rgba(255,255,255,.06);font-family:var(--mono);font-size:12px;color:var(--text-2);text-decoration:none}
+.settings{background:color-mix(in srgb,var(--bg) 70%,#000);padding:32px 24px;align-items:center}
+.dlg{width:100%;max-width:980px;display:flex;flex-wrap:wrap;border-radius:calc(22px*var(--r));background:var(--panel);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+.snav{flex:1 1 210px;padding:20px 12px;background:color-mix(in srgb,var(--panel) 80%,#000);display:flex;flex-direction:column;gap:2px}
+.snav .h{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3);padding:12px 10px 4px}
+.snav a{display:flex;align-items:center;height:36px;padding:0 10px;border-radius:calc(10px*var(--r));text-decoration:none;font-size:14px;color:var(--text-2)}
+.snav a[aria-current="page"]{background:var(--nav-on);color:var(--nav-on-text);font-weight:600}
+.sbody{flex:999 1 520px;min-width:0;padding:24px 32px 32px;display:flex;flex-direction:column;gap:24px}
+.sbody h2{margin:0;font-size:26px}
+.sbody h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3)}
+.group{border-radius:calc(14px*var(--r));background:var(--raised);display:flex;flex-direction:column}
+.srow{display:flex;align-items:center;gap:12px;padding:16px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.srow:first-child{border-top:0}
+.srow .lab{display:flex;flex-direction:column;gap:2px;flex:1 1 220px}
+.srow .lab b{font-size:14px;font-weight:600}
+.srow .lab span{font-size:13px;color:var(--text-3)}
+.num{display:flex;align-items:center;gap:2px;padding:4px;border-radius:calc(10px*var(--r));background:var(--inset)}
+.num button{width:30px;height:30px;border:0;border-radius:calc(8px*var(--r));background:transparent;font-size:16px}
+.num input{width:42px;height:30px;border:0;border-radius:calc(8px*var(--r));background:var(--raised-2);text-align:center;font-family:var(--mono);font-size:13px}
+.seg{display:flex;gap:2px;padding:4px;border-radius:calc(10px*var(--r));background:var(--inset)}
+.seg button{height:30px;padding:0 12px;border:0;border-radius:calc(8px*var(--r));background:transparent;font-size:13px;color:var(--text-2)}
+.seg button[aria-checked="true"]{background:var(--raised-2);color:var(--text);font-weight:600}
+.selx{height:38px;padding:0 10px;border:1px solid var(--line);border-radius:calc(10px*var(--r));background:var(--inset);font-size:13px;min-width:160px}
+.swatch{width:26px;height:26px;border-radius:calc(8px*var(--r));border:1px solid rgba(255,255,255,.15)}
+.hlgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hlgrid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px;border-radius:calc(12px*var(--r));background:var(--inset);border:1px solid var(--line)}
+.hlgrid button[aria-checked="true"]{background:var(--a18);border-color:var(--a45)}
+.stgrid{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px 56px;align-items:center;padding:10px 16px}
+.stgrid .hd{font-size:11px;font-weight:600;letter-spacing:.05em;color:var(--text-3);text-align:center}
+.stgrid > span{display:flex;justify-content:center}
+.stgrid > span:first-child{justify-content:flex-start;gap:12px;align-items:center}
+.sample{font-size:16px;font-weight:600;border-radius:calc(6px*var(--r));padding:2px 8px}
+
+/* App shell for the pages outside the player */
+.topnav{display:flex;align-items:center;gap:6px;padding:12px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;margin-right:16px}
+.logo i{width:22px;height:22px;border-radius:calc(7px*var(--r));background:var(--accent);display:inline-block}
+.topnav a.nv{height:36px;padding:0 12px;border-radius:calc(10px*var(--r));display:flex;align-items:center;gap:8px;color:var(--text-2);text-decoration:none;font-size:14px}
+.topnav a.nv[aria-current="page"]{background:var(--tab-on);color:var(--tab-on-text);font-weight:600}
+.count{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--accent);color:var(--on-accent)}
+.kbd{font-family:var(--mono);font-size:11px;color:var(--text-3);border:1px solid var(--line);border-radius:calc(6px*var(--r));padding:2px 4px}
+.searchbtn{margin-left:auto;height:36px;min-width:220px;padding:0 10px;border:1px solid var(--line);border-radius:calc(10px*var(--r));background:var(--inset);display:flex;align-items:center;gap:8px;color:var(--text-3);font-size:13px}
+.avatar{width:36px;height:36px;border-radius:18px;background:var(--raised-2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:var(--text);text-decoration:none}
+.page{padding:24px 24px 32px;display:flex;flex-direction:column;gap:20px;flex:1}
+.page h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.field{height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:calc(10px*var(--r));background:var(--inset);color:var(--text-3);font-size:13px;min-width:240px}
+.field input{border:0;background:transparent;outline:none;width:100%;color:var(--text)}
+.field input::placeholder,.inp::placeholder,.cmdk .q input::placeholder{color:var(--text-3);opacity:1}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.vcard{display:flex;flex-direction:column;gap:10px;color:var(--text);text-decoration:none;position:relative}
+.thumb{position:relative;aspect-ratio:16/9;color:var(--text);border-radius:calc(14px*var(--r));overflow:hidden;display:flex;align-items:flex-end}
+.thumb .dur{position:absolute;right:8px;bottom:10px;font-family:var(--mono);font-size:11px;background:rgba(0,0,0,.7);border-radius:calc(6px*var(--r));padding:2px 6px}
+.thumb .src{position:absolute;left:8px;top:8px;font-size:11px;background:rgba(0,0,0,.6);border-radius:calc(6px*var(--r));padding:2px 8px;color:var(--text)}
+.thumb .cov{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex}
+.vmeta b{font-size:14px;line-height:1.35;display:block}
+.vmeta span{font-size:13px;color:var(--text-3)}
+.kpill{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2)}
+.kpill i{width:8px;height:8px;border-radius:4px;background:var(--known);display:inline-block}
+.menu{position:absolute;right:8px;top:40px;width:200px;padding:6px;border-radius:calc(14px*var(--r));background:var(--popup);border:1px solid rgba(255,255,255,.1);box-shadow:0 16px 40px rgba(0,0,0,.5);display:flex;flex-direction:column;z-index:3}
+.menu button{height:36px;border:0;background:transparent;border-radius:calc(8px*var(--r));text-align:left;padding:0 10px;font-size:13px;display:flex;align-items:center;gap:8px}
+.menu .danger{color:#FF8A80}
+.processing{position:absolute;inset:0;background:rgba(10,10,12,.72);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;font-size:13px}
+.vocab{display:flex;flex-wrap:wrap;gap:20px;flex:1;position:relative}
+.rail{flex:1 1 224px;max-width:240px;display:flex;flex-direction:column;gap:2px}
+.rail .h{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3);padding:16px 10px 6px}
+.rail a{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:calc(10px*var(--r));color:var(--text-2);text-decoration:none;font-size:14px}
+.rail a[aria-current="page"]{background:var(--nav-on);color:var(--nav-on-text);font-weight:600}
+.rail a .n{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--text-3)}
+.licon{width:22px;height:22px;border-radius:calc(7px*var(--r));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#111}
+.vlist{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.stabs{display:flex;gap:2px;border-bottom:1px solid var(--line)}
+.stabs button{height:38px;padding:0 12px;border:0;background:transparent;color:var(--text-3);font-size:14px;display:flex;align-items:center;gap:6px}
+.stabs button[aria-current="page"]{color:var(--text);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent)}
+.stabs i{width:8px;height:8px;border-radius:4px;display:inline-block}
+.chipsel{height:32px;padding:0 10px;border:1px solid var(--line);border-radius:calc(9px*var(--r));background:transparent;font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:6px}
+.chipsel.on{border-color:var(--a45);background:var(--a10);color:var(--accent-text)}
+.bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:calc(12px*var(--r));background:var(--a14);font-size:13px}
+.bulk button{height:32px;padding:0 10px;border:0;border-radius:calc(8px*var(--r));background:rgba(0,0,0,.25);font-size:13px}
+.vrow{display:grid;grid-template-columns:24px minmax(140px,1.1fr) minmax(0,2fr) auto;gap:16px;align-items:start;padding:12px;border-radius:calc(12px*var(--r))}
+.vrow + .vrow{border-top:1px solid var(--line)}
+.vrow.sel{background:var(--raised)}
+.vrow input[type=checkbox]{width:16px;height:16px;margin-top:4px;accent-color:var(--accent)}
+.vw{display:flex;flex-direction:column;gap:4px}
+.vw .wd{align-self:flex-start;font-size:16px;font-weight:700;border-radius:calc(6px*var(--r));padding:0 6px}
+.vw .wd.l{background:var(--learning);color:var(--learning-ink)} .vw .wd.u{background:var(--unknown);color:var(--unknown-ink)} .vw .wd.k{color:var(--text);padding:0}
+.vw .gl{font-size:13px;color:var(--text-2)}
+.hidemeans .vw .gl{color:transparent;background:rgba(255,255,255,.08);border-radius:calc(6px*var(--r));user-select:none}
+.ctx{font-size:14px;line-height:1.5;color:var(--text-2)}
+.ctx b,.tw-in{color:var(--accent-text);font-weight:700}
+.ctxmeta{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;color:var(--text-3)}
+.ctxmeta a{color:var(--accent-text);text-decoration:none;display:flex;align-items:center;gap:4px;font-family:var(--mono)}
+.qs{display:flex;gap:4px}
+.qs button{width:26px;height:26px;border-radius:calc(7px*var(--r));border:1px solid var(--line);background:transparent;display:flex;align-items:center;justify-content:center}
+.qs button i{width:9px;height:9px;border-radius:5px;display:inline-block}
+.qs button[aria-pressed="true"]{border-color:var(--text-2);background:var(--raised-2)}
+/* Edit drawer: a sheet over the right side of the list, so the list keeps its full width */
+.drawer{position:absolute;top:0;right:0;z-index:6;width:min(360px,100%);border-radius:calc(18px*var(--r));background:var(--panel);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:16px;padding:16px}
+.drawer label{font-size:12px;font-weight:600;color:var(--text-3)}
+.inp{width:100%;height:38px;border:1px solid var(--line);border-radius:calc(10px*var(--r));background:var(--inset);padding:0 10px;font-size:14px}
+textarea.inp{height:70px;padding:8px 10px;resize:vertical;line-height:1.4}
+.conn{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:calc(10px*var(--r));background:var(--raised)}
+.conn .th{width:64px;height:36px;border-radius:calc(6px*var(--r));flex:none}
+.review{align-items:center;padding:24px 24px 32px;gap:16px}
+.rbar{width:100%;max-width:820px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.rprog{flex:1 1 200px;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.rprog span{display:block;height:6px;background:var(--accent);border-radius:3px}
+.rcard{width:100%;max-width:820px;border-radius:calc(22px*var(--r));background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+.rcard .clip{aspect-ratio:16/7;background:radial-gradient(120% 90% at 30% 30%,var(--raised-2) 0%,var(--bg) 75%);display:flex;align-items:center;justify-content:center;position:relative}
+.rcard .front{padding:20px 24px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.rcard .front p{margin:0;font-size:clamp(18px,5cqi,24px);font-weight:600;line-height:1.45}
+.tw{color:var(--on-accent);background:var(--accent);border-radius:calc(6px*var(--r));padding:0 4px}
+.rcard .back{padding:20px 24px 24px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.grades{width:100%;max-width:820px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.grades button{height:62px;border:0;border-radius:calc(14px*var(--r));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px;font-weight:600}
+.grades button span{font-size:12px;font-weight:400;opacity:.8;font-family:var(--mono)}
+.hint{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:calc(12px*var(--r));background:var(--raised);font-size:13px}
+.sum{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{padding:16px;border-radius:calc(16px*var(--r));background:var(--panel);display:flex;flex-direction:column;gap:4px}
+.stat > b{font-size:26px;font-variant-numeric:tabular-nums}
+.stat > b + span{font-size:13px;color:var(--text-3)}
+.gbar{display:flex;height:10px;border-radius:calc(5px*var(--r));overflow:hidden;gap:2px}
+.overlay{position:absolute;inset:0;background:rgba(6,6,8,.62);backdrop-filter:blur(3px);display:flex;justify-content:center;padding-top:70px;z-index:8}
+.cmdk{width:min(720px,92%);align-self:flex-start;border-radius:calc(20px*var(--r));background:var(--popup);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden}
+.cmdk .q{display:flex;align-items:center;gap:10px;padding:16px 16px;border-bottom:1px solid var(--line);font-size:16px}
+.cmdk .q input{flex:1;border:0;background:transparent;outline:none;font-size:16px}
+.cmdk .sec{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3);padding:12px 16px 6px}
+.hit{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px}
+.hit.on{background:var(--a10)}
+.hit.on small{color:var(--text-2)}
+.hit .th{aspect-ratio:16/9;border-radius:calc(8px*var(--r));display:flex;align-items:center;justify-content:center;color:#fff}
+.hit p{margin:0;font-size:14px;line-height:1.45}
+.hit mark{background:var(--a35,color-mix(in srgb,var(--accent) 35%,transparent));color:var(--text);border-radius:calc(4px*var(--r));padding:0 2px}
+.hit small{display:block;font-size:12px;color:var(--text-3);margin-top:2px}
+.onb{align-items:center;padding:24px 24px 32px;gap:20px}
+.steps{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text-3)}
+.steps .st{display:flex;align-items:center;gap:6px}
+.steps .st b{width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--raised-2);color:var(--text-2)}
+.steps .st.done b{background:var(--known);color:var(--known-ink)}
+.steps .st.on{color:var(--text)} .steps .st.on b{background:var(--accent);color:var(--on-accent)}
+.placement{width:100%;max-width:1080px;display:flex;flex-wrap:wrap;gap:20px}
+.bands{flex:999 1 520px;display:flex;flex-direction:column;gap:6px}
+.bandrow{display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:calc(12px*var(--r));border:1px solid var(--line);background:transparent;text-align:left}
+.bandrow .rk{font-family:var(--mono);font-size:12px;color:var(--text-3);white-space:nowrap}
+.bandrow .ws{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:14px}
+.bandrow.known{background:color-mix(in srgb,var(--known) 10%,transparent);border-color:color-mix(in srgb,var(--known) 30%,transparent)}
+.bandrow.pick{background:var(--a14);border-color:var(--accent)}
+.preview-card{flex:1 1 320px;border-radius:calc(18px*var(--r));background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:12px;align-self:flex-start}
+.preview-card p{margin:0;font-size:16px;line-height:1.7}
+.preview-card .wu{color:var(--unknown-ink);background:var(--unknown);border-radius:calc(5px*var(--r));padding:0 4px}
+.signin{align-items:center;justify-content:center;padding:40px 24px}
+.authcard{width:100%;max-width:400px;padding:32px;border-radius:calc(22px*var(--r));background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;gap:16px}
+.usage{display:flex;flex-direction:column;gap:6px}
+.usage .bar{height:8px;border-radius:calc(4px*var(--r));background:rgba(255,255,255,.08);overflow:hidden}
+.usage .bar span{display:block;height:8px;border-radius:calc(4px*var(--r));background:var(--accent)}
+.btn.ghost{background:transparent;border:1px solid var(--line);height:32px;font-size:13px;color:var(--text-2)}
+.btn.ghost:hover{background:var(--raised);color:var(--text)}
+.btn.sm{height:32px;padding:0 10px;font-size:13px;gap:6px}
+.btn.lg{height:44px}
+/* On surfaces that are already raised-2 (popups, panels), secondary buttons step one level lighter */
+.popup .btn:not(.pri),.pset .btn:not(.pri),.toast .btn:not(.pri),.menu .btn:not(.pri),.cmdk .btn:not(.pri){background:rgba(255,255,255,.08)}
+.vrow2{display:grid;grid-template-columns:20px minmax(130px,1fr) minmax(0,2.2fr) 52px auto;gap:16px;align-items:start;padding:16px 10px;border-radius:calc(12px*var(--r))}
+.vrow2 + .vrow2{border-top:1px solid var(--line)}
+.vrow2.sel{background:var(--a10)}
+.vrow2 input[type=checkbox]{width:16px;height:16px;margin-top:4px;accent-color:var(--accent)}
+.vrow2 .btn.sm{opacity:.85}
+.vrow2:hover .btn.sm{opacity:1;border-color:var(--text-3)}
+.bulkbar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px 10px 8px 16px;border-radius:calc(16px*var(--r));background:var(--popup);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.55);font-size:14px;z-index:7;white-space:nowrap}
+.bulkbar button{height:32px;padding:0 10px;border:0;border-radius:calc(9px*var(--r));background:transparent;display:flex;align-items:center;gap:4px;font-size:13px}
+.bulkbar button:hover{background:var(--raised-2)}
+.bulkbar .danger{color:#FF8A80}
+.bulkbar .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.conns{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.cgroup{border-radius:calc(16px*var(--r));background:var(--panel);overflow:hidden}
+.cgroup header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.cgroup .th{width:72px;height:40px;border-radius:calc(8px*var(--r));flex:none}
+.moment{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 16px}
+.moment + .moment{border-top:1px solid var(--line)}
+.moment.on{background:var(--a10)}
+.playsm{width:32px;height:32px;border:0;border-radius:calc(9px*var(--r));background:var(--raised-2);display:flex;align-items:center;justify-content:center}
+.moment.on .playsm{background:var(--play);color:var(--play-ink)}
+.oncard{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);white-space:nowrap}
+.oncard input{width:16px;height:16px;accent-color:var(--accent)}
+.cpreview{flex:1 1 320px;max-width:400px;border-radius:calc(18px*var(--r));background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:12px;position:sticky;top:12px}
+.clipbox{aspect-ratio:16/9;border-radius:calc(12px*var(--r));background:radial-gradient(120% 90% at 30% 30%,var(--raised-2) 0%,var(--bg) 75%);display:flex;align-items:flex-end;justify-content:space-between;padding:12px}
+.playb2{width:40px;height:40px;border:0;border-radius:calc(11px*var(--r));background:var(--play);color:var(--play-ink);display:flex;align-items:center;justify-content:center}
+.dlg2{width:min(560px,92%);align-self:flex-start;padding:24px;border-radius:calc(20px*var(--r));background:var(--panel);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
+.found{display:flex;align-items:center;gap:12px;padding:10px;border-radius:calc(12px*var(--r));background:var(--raised)}
+.found .th,.failrow .th{width:72px;height:40px;border-radius:calc(8px*var(--r));flex:none}
+.failrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:calc(12px*var(--r));background:color-mix(in srgb,#FF8A80 12%,transparent);color:#FFC2BC;margin-top:6px}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:24px}
+.book{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--text);perspective:900px}
+.cover{position:relative;aspect-ratio:3/4;border-radius:6px calc(14px*var(--r)) calc(14px*var(--r)) 6px;padding:20px 16px 16px 24px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;color:#111;box-shadow:0 14px 30px rgba(0,0,0,.4);transform-origin:left center;transition:transform .35s ease}
+.cover b{font-size:16px} .cover span:last-child{font-size:13px}
+.cover .licon{position:absolute;top:16px;left:26px}
+.spine{position:absolute;left:0;top:0;bottom:0;width:12px;border-radius:6px 0 0 6px;background:rgba(0,0,0,.22)}
+.book:hover .cover,.book.tilt .cover{transform:rotateY(-18deg)}
+.bmeta{display:flex;justify-content:space-between;font-size:13px;color:var(--text-3)}
+.cswatch{width:30px;height:30px;border-radius:calc(9px*var(--r));border:2px solid transparent}
+.cswatch[aria-checked="true"]{border-color:var(--text)}
+.iconpick{width:36px;height:36px;border-radius:calc(10px*var(--r));border:1px solid var(--line);background:var(--inset);font-size:16px}
+.iconpick[aria-checked="true"]{border-color:var(--accent);background:var(--a14)}
+.editor2{width:100%;max-width:980px;display:flex;flex-direction:column;gap:16px}
+.ed2{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.ed2 h2{margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3)}
+.lrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:calc(10px*var(--r));background:var(--inset);font-size:14px}
+.lrow.off span{color:var(--text-3)}
+.grip{color:var(--text-3);cursor:grab;display:flex}
+.ytmock{display:flex;flex-direction:column;gap:10px;max-width:900px}
+.ytbar{height:36px;border-radius:calc(10px*var(--r));background:var(--raised);display:flex;align-items:center;padding:0 12px}
+.ytplayer{position:relative;aspect-ratio:16/9;border-radius:calc(12px*var(--r));background:#0B0B0C;display:flex;align-items:center;justify-content:center}
+.xbadge{position:absolute;top:12px;left:12px;font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--known);color:var(--known-ink)}
+.ytctrl{position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;gap:16px;padding:0 16px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+.xsend{height:32px;padding:0 10px;border:0;border-radius:calc(8px*var(--r));background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.xpops{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.xpop{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:calc(14px*var(--r));background:var(--panel);border:1px solid var(--line);box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.demobar{display:flex;align-items:center;gap:10px;padding:10px 20px;background:color-mix(in srgb,var(--learning) 16%,transparent);color:var(--learning);font-size:13px}
+.foot{display:flex;gap:16px;align-items:center;padding-top:16px;border-top:1px solid var(--line);font-size:13px}
+.foot a{color:var(--text-2)}
+
+/* ===== Phone width. #app is a size container, so these rules follow the preview's width, not the window ===== */
+#app{container-type:inline-size}
+.pager{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pager .range{margin-right:auto;font-size:13px;color:var(--text-3)}
+.pager .range b{font-family:var(--mono);font-weight:400}
+.pager .pages{display:flex;align-items:center;gap:2px}
+.pager button{min-width:32px;height:32px;padding:0 6px;border:0;border-radius:calc(8px*var(--r));background:transparent;color:var(--text-2);font-size:13px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.pager button:hover{background:var(--raised);color:var(--text)}
+.pager button[aria-current="page"]{background:var(--tab-on);color:var(--tab-on-text);font-weight:600}
+.pager button:disabled{opacity:.4;pointer-events:none}
+.pager .gap{width:24px;text-align:center;color:var(--text-3);font-size:13px}
+.pager .compact{display:none;font-size:13px;color:var(--text-2);padding:0 8px}
+.pager .compact b{font-family:var(--mono);font-weight:400}
+@container (max-width:600px){
+  .pager .range,.pager .num,.pager .gap{display:none}
+  .pager .compact{display:inline}
+  .pager .pages{width:100%;justify-content:space-between}
+}
+@container (max-width:600px){
+  .main{padding:0 12px 12px}
+  .page,.review,.onb,.theater{padding:16px 16px 24px}
+  /* Subtitles: tighter box; the word popup opens as a full-width sheet just under the video */
+  .subs{padding:0 8px;gap:4px}
+  .sub-de{padding:2px 8px}
+  .subs .w,.sub-de{position:static}
+  .popup{top:calc(100% + 20px);bottom:auto;left:0;right:0;width:auto;transform:none;z-index:20}
+  .lineacts{display:none}
+  /* Player: one row of essentials; speed, volume, subtitles and theater live in the settings panel ("more") */
+  .ctrl .ib.sec{display:none}
+  .ctrl .time{padding:0 4px}
+  .ctrl .ib{width:38px}
+  .hdr{flex-wrap:nowrap}
+  .hdr .tt{flex-basis:0}
+  .loopchip{order:10}
+  /* Player settings: expands inside the bar instead of covering the whole video */
+  .pset{position:static;order:20;flex-basis:100%;width:auto;margin-top:4px;box-shadow:none;backdrop-filter:none}
+  /* Review: two rows of two grade buttons, within thumb reach */
+  .grades{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* Vocabulary rows: checkbox beside one stacked column */
+  .vrow2{grid-template-columns:20px minmax(0,1fr);gap:8px 12px}
+  .vrow2 > :nth-child(n+3){grid-column:2}
+  .vrow2 > :last-child{justify-self:start}
+  /* Bulk bar spans the width and scrolls sideways instead of running off the edge */
+  .bulkbar{left:12px;right:12px;transform:none;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+<symbol id="i-pause-thin" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 20L9 12l10-8z"/><path d="M5 19V5"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
+<symbol id="i-cc" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h3M13 12h4M7 15h6"/></symbol>
+<symbol id="i-theater" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+<symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-lines" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></symbol>
+<symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/></symbol>
+<symbol id="i-collapse" viewBox="0 0 24 24"><path d="M13 6l6 6-6 6"/><path d="M5 5v14"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M11 6l-6 6 6 6"/><path d="M19 5v14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-spin" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5l4.5 2.5-4.5 2.5z" fill="currentColor"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M9 4h4v3a2 2 0 1 0 4 0V4h3v6h-3a2 2 0 1 0 0 4h3v6h-6v-3a2 2 0 1 0-4 0v3H4v-6h3a2 2 0 1 0 0-4H4V4z"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1" fill="currentColor"/><circle cx="15" cy="6" r="1" fill="currentColor"/><circle cx="9" cy="12" r="1" fill="currentColor"/><circle cx="15" cy="12" r="1" fill="currentColor"/><circle cx="9" cy="18" r="1" fill="currentColor"/><circle cx="15" cy="18" r="1" fill="currentColor"/></symbol>
+<symbol id="i-yt" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="studio">
+<aside class="editor" aria-label="Theme editor">
+<div class="brand"><b>LinguaStream · Theme</b><span>Change a token and every screen updates.</span></div>
+
+<section class="ed-sec"><h2>Presets</h2><div class="presets" id="presets"></div></section>
+<section class="ed-sec" id="sec-accent"><h2>Accent</h2></section>
+<section class="ed-sec" id="sec-surface"><h2>Surfaces</h2></section>
+<section class="ed-sec" id="sec-text"><h2>Text</h2></section>
+<section class="ed-sec" id="sec-status"><h2>Word statuses</h2></section>
+<section class="ed-sec"><h2>Shape and type</h2>
+<div class="frow"><label for="f-font">Font</label><select id="f-font"><option>Onest</option><option>Inter</option><option>Geist</option><option>Figtree</option><option>Manrope</option></select></div>
+<div class="frow"><label for="f-radius">Corner radius</label><input type="range" id="f-radius" min="0.25" max="1.5" step="0.05"><output id="o-radius" for="f-radius">1.00</output></div>
+<div class="frow"><span style="flex:1">Transcript text</span><div class="seg3" role="radiogroup" aria-label="Transcript text size" id="f-ts"><button role="radio" data-v="S">S</button><button role="radio" data-v="M">M</button><button role="radio" data-v="L">L</button></div></div>
+</section>
+<section class="ed-sec"><h2>Export</h2>
+<div class="ed-actions"><button class="primary" id="b-copy" type="button">Copy CSS variables</button><button id="b-reset" type="button">Reset</button></div>
+<textarea class="export" id="export" readonly aria-label="Theme as CSS variables"></textarea>
+<p class="note" id="copy-msg" role="status">Paste into globals.css in the app.</p>
+</section>
+</aside>
+
+<div class="stage">
+<nav class="screens-nav" id="nav" aria-label="Screens"></nav>
+<div class="preview">
+<p class="screen-cap" id="cap"></p>
+<div id="app" data-ts="S"></div>
+</div>
+</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var DEF = {accent:'#83BAE7', bg:'#141416', panel:'#1A1A1D', raised:'#1E1E22', raised2:'#2A2A2F', inset:'#111113', line:'#26262B', text:'#F4F4F5', text2:'#B4B4BB', text3:'#9A9AA3', unknown:'#FFB4A3', learning:'#FFE08A', known:'#9EE6B8', radius:1, font:'Onest', ts:'S', accentForward:true};
+var PRESETS = [
+  {name:'Blue (chosen)', t:{}},
+  {name:'Lavender', t:{accent:'#C4B5FD', accentForward:false}},
+  {name:'Green', t:{accent:'#54C49D', accentForward:true}},
+  {name:'Sky', t:{accent:'#7CC4FF', accentForward:true}},
+  {name:'Coral', t:{accent:'#FF9F87', accentForward:true}},
+  {name:'Warm graphite', t:{accent:'#F2B880', bg:'#151311', panel:'#1C1916', raised:'#211E1A', raised2:'#2C2823', inset:'#100F0D', line:'#2A2621', text:'#F3EEE8', text2:'#BDB4AA', text3:'#9E958B'}}
+];
+var FIELDS = {
+  'sec-accent':[['accent','Accent']],
+  'sec-surface':[['bg','Background'],['panel','Sidebar panel'],['raised','Raised (bars, cards)'],['raised2','Raised, higher'],['inset','Inset (segmented controls)'],['line','Dividers']],
+  'sec-text':[['text','Primary text'],['text2','Secondary text'],['text3','Muted text']],
+  'sec-status':[['unknown','Unknown'],['learning','Learning'],['known','Known']]
+};
+var T = load() || clone(DEF);
+
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function load(){try{var s=localStorage.getItem('ls-theme-v2');if(!s)return null;var o=JSON.parse(s);return Object.assign(clone(DEF),o);}catch(e){return null;}}
+function save(){try{localStorage.setItem('ls-theme-v2',JSON.stringify(T));}catch(e){}}
+function rgb(h){h=String(h).replace('#','');if(h.length===3)h=h.split('').map(function(x){return x+x;}).join('');return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
+function hex(a){return '#'+a.map(function(v){return ('0'+Math.max(0,Math.min(255,Math.round(v))).toString(16)).slice(-2);}).join('').toUpperCase();}
+function mix(a,b,t){var A=rgb(a),B=rgb(b);return hex(A.map(function(v,i){return v+(B[i]-v)*t;}));}
+function lum(h){var A=rgb(h);return (0.2126*A[0]+0.7152*A[1]+0.0722*A[2])/255;}
+function valid(h){return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h);}
+
+function vars(){
+  var onA = lum(T.accent)>0.5?'#141416':'#FFFFFF';
+  var v = {
+    '--accent':T.accent,'--on-accent':onA,'--accent-text':mix('#FFFFFF',T.accent,0.7),
+    '--bg':T.bg,'--panel':T.panel,'--raised':T.raised,'--raised-2':T.raised2,'--inset':T.inset,'--line':T.line,
+    '--text':T.text,'--text-2':T.text2,'--text-3':T.text3,
+    '--unknown':T.unknown,'--learning':T.learning,'--known':T.known,
+    '--unknown-ink':mix(T.unknown,'#000000',0.82),'--learning-ink':mix(T.learning,'#000000',0.84),'--known-ink':mix(T.known,'#000000',0.84),
+    '--play':T.accentForward?T.accent:T.text,'--play-ink':T.accentForward?onA:T.bg,
+    '--tab-on':T.accentForward?'color-mix(in srgb,'+T.accent+' 18%,transparent)':T.raised2,
+    '--tab-on-text':T.accentForward?mix('#FFFFFF',T.accent,0.7):T.text,
+    '--cur-row':T.accentForward?'color-mix(in srgb,'+T.accent+' 13%,transparent)':mix(T.panel,'#FFFFFF',0.05),
+    '--nav-on':T.accentForward?'color-mix(in srgb,'+T.accent+' 18%,transparent)':T.raised2,
+    '--nav-on-text':T.accentForward?mix('#FFFFFF',T.accent,0.7):T.text,
+    '--r':String(T.radius),'--font':"'"+T.font+"'"
+  };
+  return v;
+}
+function apply(){
+  var app=document.getElementById('app'), v=vars();
+  Object.keys(v).forEach(function(k){app.style.setProperty(k,v[k]);});
+  document.documentElement.style.setProperty('--accent',T.accent);
+  app.setAttribute('data-ts',T.ts);
+  syncEditor();
+  var css=':root {\n'+Object.keys(v).filter(function(k){return k!=='--r'&&k!=='--font';}).map(function(k){return '  '+k+': '+v[k]+';';}).join('\n')+'\n  --radius-scale: '+T.radius+';\n  --font-sans: "'+T.font+'", system-ui, sans-serif;\n  --transcript-size: '+T.ts+';\n}';
+  document.getElementById('export').value=css;
+  document.querySelectorAll('.tsz button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.v===T.ts?'true':'false');});
+  save();
+}
+
+function buildEditor(){
+  var p=document.getElementById('presets');
+  PRESETS.forEach(function(pr,i){
+    var b=document.createElement('button');b.type='button';b.className='preset';b.dataset.i=i;
+    var c=pr.t.accent||DEF.accent;b.innerHTML='<i style="background:'+c+'"></i>'+pr.name;
+    b.addEventListener('click',function(){T=Object.assign(clone(DEF),pr.t,{font:T.font,ts:T.ts,radius:T.radius});T.preset=i;apply();});
+    p.appendChild(b);
+  });
+  Object.keys(FIELDS).forEach(function(sec){
+    var el=document.getElementById(sec);
+    FIELDS[sec].forEach(function(f){
+      var key=f[0],id='c-'+key,row=document.createElement('div');row.className='crow';
+      row.innerHTML='<label for="'+id+'">'+f[1]+'</label><input type="color" id="'+id+'" aria-label="'+f[1]+' colour picker"><input type="text" id="'+id+'-hex" aria-label="'+f[1]+' hex value" spellcheck="false">';
+      el.appendChild(row);
+      var col=row.querySelector('input[type=color]'),tx=row.querySelector('input[type=text]');
+      col.addEventListener('input',function(){T[key]=col.value.toUpperCase();T.preset=-1;apply();});
+      tx.addEventListener('change',function(){var v=tx.value.trim();if(v[0]!=='#')v='#'+v;if(valid(v)){T[key]=v.toUpperCase();T.preset=-1;apply();}else{tx.value=T[key];}});
+    });
+    if(sec==='sec-accent'){
+      var r=document.createElement('div');r.className='frow';
+      r.innerHTML='<label for="f-forward">Use accent on play buttons, tabs and the current line</label><span class="sw"><input type="checkbox" id="f-forward"><span></span></span>';
+      el.appendChild(r);
+      r.querySelector('input').addEventListener('change',function(e){T.accentForward=e.target.checked;apply();});
+    }
+  });
+  document.getElementById('f-font').addEventListener('change',function(e){T.font=e.target.value;apply();});
+  var rr=document.getElementById('f-radius');rr.addEventListener('input',function(){T.radius=parseFloat(rr.value);apply();});
+  document.querySelectorAll('#f-ts button').forEach(function(b){b.addEventListener('click',function(){T.ts=b.dataset.v;apply();});});
+  document.getElementById('b-reset').addEventListener('click',function(){T=clone(DEF);apply();});
+  document.getElementById('b-copy').addEventListener('click',function(){
+    var msg=document.getElementById('copy-msg'),txt=document.getElementById('export').value;
+    try{navigator.clipboard.writeText(txt).then(function(){msg.textContent='Copied. Paste it into globals.css in the app.';},function(){msg.textContent='Copy was blocked here: select the text above and copy it.';});}
+    catch(e){msg.textContent='Copy was blocked here: select the text above and copy it.';}
+  });
+}
+function syncEditor(){
+  Object.keys(FIELDS).forEach(function(sec){FIELDS[sec].forEach(function(f){var k=f[0];var c=document.getElementById('c-'+k),t=document.getElementById('c-'+k+'-hex');if(c){c.value=T[k].length===4?hex(rgb(T[k])):T[k];}if(t&&document.activeElement!==t){t.value=T[k];}});});
+  document.getElementById('f-forward').checked=!!T.accentForward;
+  document.getElementById('f-font').value=T.font;
+  document.getElementById('f-radius').value=T.radius;document.getElementById('o-radius').textContent=Number(T.radius).toFixed(2);
+  document.querySelectorAll('#f-ts button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.v===T.ts?'true':'false');});
+  document.querySelectorAll('.preset').forEach(function(b){b.setAttribute('aria-pressed',String(Number(b.dataset.i)===T.preset));});
+}
+
+/* ===== content ===== */
+var ST={unbedingt:'l',sonst:'l',lohnt:'u','frühstückt':'l',Ahnung:'u',erwartet:'l','Franzbrötchen':'u',Religion:'l',Fischmarkt:'u','rüber':'l',sonntags:'l',Wecker:'u',ruhig:'l',Hafen:'l',Hamburg:'i',stellt:'l',Station:'u','Bäckerei':'l'};
+var LINES=[
+ ['0:00','Heute zeige ich euch, wie man in Hamburg richtig frühstückt.','Today I’m showing you how to have a proper breakfast in Hamburg.'],
+ ['0:04','Wir fangen am Hafen an, weil es da morgens noch ruhig ist.','We start at the harbour, because it’s still quiet there in the morning.'],
+ ['0:09','Ehrlich gesagt hatte ich keine Ahnung, was mich erwartet.','Honestly, I had no idea what to expect.'],
+ ['0:13','Das Franzbrötchen ist hier fast schon eine Religion.','The Franzbrötchen is almost a religion here.'],
+ ['0:17','Man sollte es unbedingt warm essen, sonst lohnt es sich nicht.','You really should eat it warm, otherwise it’s not worth it.'],
+ ['0:22','Danach laufen wir zum Fischmarkt rüber.','Then we walk over to the fish market.'],
+ ['0:26','Der fängt sonntags schon um fünf Uhr an.','It starts at five o’clock on Sundays.'],
+ ['0:31','Also stellt euch lieber einen Wecker.','So you’d better set an alarm.'],
+ ['0:35','Gut, dann los. Erste Station: die Bäckerei am Hafen.','Okay, let’s go. First stop: the bakery at the harbour.']
+];
+function ic(id,s){return '<svg class="ic" aria-hidden="true"'+(s?' style="width:'+s+'px;height:'+s+'px"':'')+'><use href="#i-'+id+'"/></svg>';}
+function tok(s,o){o=o||{};return s.split(' ').map(function(x,i,a){var m=x.match(/^(.*?)([,.!?:]*)$/),w=m[1],st=ST[w]||'k',cls=st==='l'?'wl':st==='u'?'wu':st==='i'?'wi':'';
+  if(o.sel===w)cls='wsel';if(o.read===w)cls+=' read';
+  var inner='<span class="'+cls+'">'+w+'</span>';
+  if(o.popup&&o.sel===w)inner+=o.popup;
+  if(o.hover===w)inner+='<span class="hovertip" role="tooltip">'+w+' · '+o.hoverText+'</span>';
+  return '<span class="w">'+inner+'</span>'+m[2]+(i<a.length-1?' ':'');}).join('');}
+
+function pager(from,to,total,noun,cur,pages){var last=pages[pages.length-1];
+  return '<nav class="pager" aria-label="Pages"><span class="range"><b>'+from+'–'+to+'</b> of <b>'+total+'</b> '+noun+'</span><span class="pages">'+
+  '<button aria-label="Previous page"'+(cur===1?' disabled':'')+'>'+ic('back',16)+'</button>'+
+  pages.map(function(p){return p==='…'?'<span class="gap" aria-hidden="true">…</span>':'<button class="num"'+(p===cur?' aria-current="page"':'')+' aria-label="Page '+p+'">'+p+'</button>';}).join('')+
+  '<span class="compact">Page <b>'+cur+'</b> of <b>'+last+'</b></span>'+
+  '<button aria-label="Next page"'+(cur===last?' disabled':'')+'>'+ic('right',16)+'</button></span></nav>';}
+function header(){return '<header class="hdr"><a href="#library" class="sq" aria-label="Back to library">'+ic('back')+'</a><div class="tt"><h1>Ein Tag in Hamburg: Frühstück wie die Einheimischen</h1><span>Nordlicht Reisen · 12:48</span></div><a class="sq" href="#prefs-subtitles" aria-label="Settings">'+ic('sliders')+'</a></header>';}
+function ctrl(o){o=o||{};
+  return '<div class="ctrl"'+(o.disabled?' aria-disabled="true" style="opacity:.45"':'')+'><div class="track">'+(o.loop?'<span class="loop" style="left:1.2%;width:1.6%"></span>':'')+'<span class="fill" style="width:'+(o.fill||'2.2%')+'"></span></div><button class="playb" aria-label="'+(o.pause?'Pause':'Play')+' (Space)">'+ic(o.pause?'pause':'play')+'</button>'+
+  '<button class="ib" aria-label="Previous line (A)">'+ic('prev')+'</button><button class="ib" aria-label="Repeat line (S)">'+ic('replay')+'</button>'+
+  '<span style="position:relative;display:flex"><button class="ib'+(o.tip?' on':'')+'" aria-label="Next line (D)">'+ic('next')+'</button>'+(o.tip?'<span class="tip" role="tooltip">Next line<span class="mono">D</span></span>':'')+'</span>'+
+  '<span class="time">'+(o.time||'0:17')+' / 12:48</span>'+
+  (o.loop?'<span class="loopchip">Loop A–B 0:09–0:21<button aria-label="Clear loop">'+ic('x',13)+'</button></span>':'')+
+  '<span class="sp"></span><button class="ib sec" aria-label="Speed" style="width:auto;padding:0 10px;font-size:13px">1×</button><button class="ib sec" aria-label="Volume">'+ic('vol')+'</button>'+
+  '<button class="ib sec'+(o.cc?' on':'')+'" aria-label="Subtitles: show, blur or hide each track" data-go="words-tab">'+ic('cc')+'</button>'+
+  '<button class="ib sec'+(o.theater?' on':'')+'" aria-label="Theater mode" data-go="'+(o.theater?'reading':'theater')+'">'+ic('theater')+'</button>'+
+  '<button class="ib'+(o.menu?' on':'')+'" aria-label="Player settings" data-go="theater">'+ic('more')+'</button>'+(o.extra||'')+'</div>';}
+function sideHead(tab){
+  var t=function(n,go){return '<button '+(tab===n?'aria-current="page"':'')+' data-go="'+go+'">'+n+'</button>';};
+  return '<div class="side-h"><button class="ib" aria-label="Collapse sidebar" data-go="theater">'+ic('collapse')+'</button><nav class="tabs" aria-label="Sidebar">'+t('Transcript','reading')+t('Words','words-tab')+t('Saved','saved')+'</nav>'+
+  (tab==='Transcript'?'<button class="ib" aria-label="Filter lines">'+ic('search')+'</button>':'')+'</div>';}
+function tsz(){return '<span class="tsz" role="radiogroup" aria-label="Transcript text size"><button role="radio" data-v="S" aria-label="Small text" style="font-size:11px">A</button><button role="radio" data-v="M" aria-label="Medium text" style="font-size:13px">A</button><button role="radio" data-v="L" aria-label="Large text" style="font-size:16px">A</button></span>';}
+function transcript(){
+  var groups=[['0:00',[0,1]],['0:10',[2,3,4]],['0:20',[5,6]],['0:30',[7,8]]];
+  return '<div class="list tr">'+groups.map(function(g){
+    var cur=g[1].indexOf(4)>=0;
+    return '<div class="grp'+(cur?' cur':'')+'"><span>'+g[0]+'</span><span></span></div>'+g[1].map(function(i){
+      var d=LINES[i],c=['ln'];if(i<4)c.push('past');if(i>=2&&i<4)c.push('loop');if(i===4)c.push('cur');
+      return '<div class="'+c.join(' ')+'"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><p>'+tok(d[1],{hover:i===6?'sonntags':null,hoverText:'on Sundays'})+'</p><span class="en">'+d[2]+'</span>'+
+      (i===4?'<span class="acts"><button class="pl" aria-label="Play this line">'+ic('play',12)+'</button><button>'+ic('loop',14)+'Loop</button><button>'+ic('spark',14)+'Explain</button><button>'+ic('bookmark',14)+'Save line</button></span>':'')+
+      '</div>'+(i===2?'<span class="mark">A</span>':i===4?'<span class="mark">B</span>':'')+'</div>';}).join('');}).join('')+'</div>';}
+function popup(){return '<span class="popup" role="dialog" aria-label="Word: unbedingt"><span style="display:flex;align-items:center;gap:6px"><span style="font-size:20px;font-weight:700">unbedingt</span><span class="pill">adverb</span><span class="rank worth" style="margin-left:auto" title="Worth learning: common, not known yet">#1240</span><button class="ib" aria-label="Close" style="width:28px;height:28px;border:0;background:transparent;color:var(--text-3);display:flex;align-items:center;justify-content:center">'+ic('x',15)+'</button></span>'+
+  '<span style="font-size:16px">absolutely, definitely</span>'+statusSeg('l')+
+  '<span style="display:flex;gap:8px"><button class="btn pri" style="flex:1">Save word</button><button class="btn" data-go="word-details">Details</button></span></span>';}
+function statusSeg(on){var o=[['u','Unknown','var(--unknown)'],['l','Learning','var(--learning)'],['k','Known','var(--known)'],['i','Ignore','']];
+  return '<span class="statusseg" role="group" aria-label="Status">'+o.map(function(x){return '<button data-s="'+x[0]+'" aria-pressed="'+(x[0]===on)+'">'+(x[2]?'<i style="background:'+x[2]+'"></i>':'')+x[1]+'</button>';}).join('')+'</span>';}
+
+var SCREENS=[
+ {id:'reading',name:'Reading',cap:'Word popup, line actions, A–B loop, transcript grouped under time markers (text size: player settings or Settings)',html:function(){
+  return header()+'<div class="main"><section class="col"><div class="video"><span class="ph">Video (YouTube player)</span><div class="subs">'+
+  '<span class="chip-glass">'+ic('pause-thin',14)+'Paused while you read</span><div style="position:relative;display:flex;align-items:center"><p class="sub-de"><span class="txt">'+tok(LINES[4][1],{sel:'unbedingt',read:'warm',popup:popup()})+'</span></p>'+
+  '<span class="lineacts" role="toolbar" aria-label="Line actions"><button aria-label="Replay line">'+ic('replay',16)+'</button><button aria-label="Copy line">'+ic('copy',16)+'</button><button aria-label="Save line">'+ic('bookmark',16)+'</button><button aria-label="Breakdown">'+ic('lines',16)+'</button></span></div>'+
+  '<p class="sub-en"><span class="txt blur">'+LINES[4][2]+'</span></p></div></div>'+ctrl({tip:true,loop:true})+'</section>'+
+  '<aside class="side">'+sideHead('Transcript')+transcript()+'<button class="grammar"><b style="font-size:13px">Grammar in this line</b><span style="font-size:12px;color:var(--text-3)">sollte (Konjunktiv II) · sich lohnen · sonst</span><span style="margin-left:auto;color:var(--text-3)">'+ic('up')+'</span></button></aside></div>'+
+  '<div class="toast" role="status"><span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600"><span style="color:var(--accent)">'+ic('spin',16)+'</span>Preparing "Wie Deutsche wirklich frühstücken"</span><span class="bars"><span class="d"></span><span class="d"></span><span class="h"></span><span></span></span><span class="steps"><span>Sentences ✓</span><span>Words ✓</span><span style="color:var(--accent-text)">Translating 60%</span><span>Ready</span></span></div>';}},
+ {id:'word-details',name:'Word details',cap:'Separable verb found as one item, meanings with the sense in this sentence',html:function(){
+  var senses=[['1','to start, to begin','doing something','Ich fange morgen mit dem Kurs an.','I’m starting the course tomorrow.',1],['2','to begin','of an event','Der Markt fängt um fünf Uhr an.','The market starts at five.',0],['3','mit etwas nichts anfangen können','to not know what to make of something','Damit kann ich nichts anfangen.','I can’t make anything of that.',0]];
+  return header()+'<div class="main"><section class="col"><div class="video"><span class="ph">Video (YouTube player)</span><div class="subs"><p class="sub-de">Wir <span class="wsel">fangen</span> am <span class="wl">Hafen</span> <span class="wsel">an</span>, weil es da morgens noch <span class="wl">ruhig</span> ist.</p><p class="sub-en">We start at the harbour, because it’s still quiet there in the morning.</p></div></div>'+ctrl({time:'0:04',fill:'0.6%'})+'</section>'+
+  '<aside class="side" aria-label="Word details"><div class="side-h"><button class="ib" style="width:auto;padding:0 10px 0 6px;gap:4px;font-size:13px" data-go="reading">'+ic('back')+'Transcript</button><button class="ib" aria-label="Close details" style="margin-left:auto" data-go="reading">'+ic('x')+'</button></div>'+
+  '<div style="padding:8px 20px 0;display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:30px;font-weight:700">anfangen</h2><span class="mono muted" style="font-size:13px">[ˈanˌfaŋən]</span><span class="rank worth" style="margin-left:auto;font-size:12px" title="Worth learning">#312 · A1</span></div>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge">Verb</span><span class="badge">separable</span><span class="badge">strong</span><span class="badge" style="color:var(--accent-text)">here: 1st person plural · present</span></div>'+statusSeg('u')+
+  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:calc(12px*var(--r));background:var(--raised);font-size:13px"><span class="muted">Found as one verb:</span><span class="subs" style="position:static;padding:0;display:inline"><span class="wsel" style="font-weight:600">fangen</span></span><span class="muted">…</span><span class="subs" style="position:static;padding:0;display:inline"><span class="wsel" style="font-weight:600">an</span></span><span class="muted">=</span><span>fangen <span class="muted">(verb)</span> + an <span class="muted">(prefix)</span></span></div></div>'+
+  '<nav class="subtabs" aria-label="Word detail sections"><button aria-current="page">Meanings</button><button>Forms</button><button>Phrases &amp; related</button><button>Etymology</button></nav>'+
+  '<div style="flex:1;overflow:auto;padding:16px 16px;display:flex;flex-direction:column;gap:8px">'+senses.map(function(s){return '<div class="card'+(s[5]?' here':'')+'"><span style="display:flex;align-items:center;gap:8px"><span class="mono muted" style="font-size:12px">'+s[0]+'</span><b style="font-size:16px">'+s[1]+'</b>'+(s[5]?'<span class="here-tag">In this sentence</span>':'')+'</span><span style="font-size:13px;color:var(--text-2)">'+s[2]+'</span><span style="font-size:14px;line-height:1.45">'+s[3]+' <span class="muted">— '+s[4]+'</span></span></div>';}).join('')+
+  '<div class="card" style="background:var(--a10)"><b style="font-size:12px;color:var(--accent-text)">Usage tip</b><span style="font-size:13px;line-height:1.5;color:var(--text-2)">In a main clause the prefix moves to the end: <i>Wir fangen am Hafen an.</i> After <i>weil</i> or <i>dass</i> it stays attached: <i>…, weil wir am Hafen anfangen.</i></span></div></div>'+
+  '<div style="display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap"><button class="btn pri lg" style="flex:1 1 200px">Save "anfangen" with this sentence</button><button class="btn lg" data-go="connections">'+ic('link',16)+'3 other places</button></div></aside></div>';}},
+ {id:'words-tab',name:'Subtitles + Words',cap:'Show / blur / hide per track (try it), Words tab by rank in steps of 500',html:function(){
+  var trk=function(n,k,sel){return '<span style="font-size:13px;font-weight:600;color:var(--text-2)">'+n+'</span><span class="opts" role="radiogroup" aria-label="'+n+'">'+[['show','Show','eye'],['blur','Blur','half'],['hide','Hide','eyeoff']].map(function(o){return '<button role="radio" data-track="'+k+'" data-v="'+o[0]+'" aria-checked="'+(o[0]===sel)+'">'+ic(o[2])+o[1]+'</button>';}).join('')+'</span>';};
+  var B=[['Rank 1 – 500',[['essen','to eat',6,'k',212],['morgens','in the morning',4,'k',498],['anfangen','to start, to begin',3,'u',312,1],['warm','warm',2,'k',455]]],['Rank 501 – 1 000',[['ruhig','quiet, calm',3,'l',742],['Uhr','o’clock, clock',2,'k',540],['erwarten','to expect',2,'l',611]]],['Rank 1 001 – 1 500',[['unbedingt','absolutely, definitely',2,'l',1240],['Ahnung','idea, clue',2,'u',1388],['sonntags','on Sundays',1,'l',1452]]],['Rank 1 501 – 2 000',[['Hafen','harbour, port',3,'l',1730]]],['Rank 3 501 – 4 000',[['Wecker','alarm clock',2,'u',3870]]],['Not in the frequency list',[['Franzbrötchen','cinnamon pastry from Hamburg',5,'u',0],['Fischmarkt','fish market',4,'u',0]]]];
+  return header()+'<div class="main"><section class="col"><div class="video"><span class="ph">Video (YouTube player)</span><div class="subs"><p class="sub-de"><span class="txt">Danach laufen wir zum <span class="wu">Fischmarkt</span> <span class="wl">rüber</span>.</span></p><p class="sub-en"><span class="txt">Then we walk over to the fish market.</span></p></div>'+
+  '<div class="vis" role="dialog" aria-label="Subtitle visibility">'+trk('German','de','show')+trk('English','en','blur')+'</div></div>'+ctrl({time:'0:22',fill:'2.9%',cc:true})+'</section>'+
+  '<aside class="side">'+sideHead('Words')+'<div style="flex:1;overflow:auto;padding:6px 16px 16px;display:flex;flex-direction:column;gap:16px">'+
+  '<div style="display:flex;flex-direction:column;gap:8px;padding:0 4px"><span style="display:flex;align-items:baseline;gap:8px"><b style="font-size:26px">74%</b><span class="muted" style="font-size:13px">of the words in this video you know</span></span><span style="display:flex;height:8px;border-radius:calc(4px*var(--r));overflow:hidden;gap:2px"><span style="width:74%;background:var(--known)"></span><span style="width:14%;background:var(--learning)"></span><span style="width:12%;background:var(--unknown)"></span></span><span style="display:flex;gap:16px;font-size:12px;color:var(--text-2)"><span>Known 211</span><span>Learning 21</span><span>Unknown 17</span></span></div>'+
+  '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 4px;font-size:12px;color:var(--text-3)"><span>Rank colour:</span><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:4px;background:var(--accent)"></i>worth learning</span><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:4px;background:var(--known)"></i>known</span><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:4px;background:var(--text-3)"></i>rare</span><span style="margin-left:auto">sorted by times in video</span></div>'+
+  B.map(function(b){return '<div class="band"><h2>'+b[0]+'<span>'+b[1].length+(b[1].length===1?' word':' words')+'</span></h2>'+b[1].map(function(r){var u=r[3]==='k'?'known':(r[4]&&r[4]<=3000?'worth':'rare');return '<div class="wrow'+(r[5]?' hov':'')+'"><span class="rk '+u+'">'+(r[4]?'#'+r[4]:'—')+'</span><span class="wd '+(r[3]==='k'?'':r[3])+'">'+r[0]+'</span><span class="gl">'+r[1]+'</span><span class="ct">×'+r[2]+'</span></div>';}).join('')+'</div>';}).join('')+'</div></aside></div>';}},
+ {id:'theater',name:'Theater',cap:'Sidebar collapsed, player settings panel',html:function(){
+  var pset='<div class="pset" role="dialog" aria-label="Player settings"><span class="cap">When a line ends</span><div class="modes" role="radiogroup" aria-label="When a line ends"><button role="radio" aria-checked="true">'+ic('play')+'Normal</button><button role="radio" aria-checked="false">'+ic('pause-thin')+'Pause</button><button role="radio" aria-checked="false">'+ic('replay')+'Repeat</button></div>'+
+  '<span class="cap">Speed</span><div class="speeds" role="radiogroup" aria-label="Speed">'+['0.5','0.75','1×','1.25','1.5'].map(function(s){return '<button role="radio" aria-checked="'+(s==='1×')+'">'+s+'</button>';}).join('')+'</div>'+
+  '<div class="box"><div><span style="flex:1">Subtitle size</span><span class="num" style="background:transparent"><button aria-label="Smaller">−</button><input type="number" value="32" aria-label="Size in pixels" id="th-size" style="background:transparent"><button aria-label="Larger">+</button></span></div><div><span style="flex:1">Transcript text</span>'+tsz()+'</div>'+
+  '<div><label for="th-vol" style="flex:1">Volume</label><input type="range" id="th-vol" value="80" style="width:150px;accent-color:var(--accent)"></div>'+
+  '<button><span style="flex:1">Languages</span><span style="font-size:13px;color:var(--text-2)">German → English</span>'+ic('right',14)+'</button>'+
+  '<label><span style="flex:1">Pause while reading subtitles</span><span class="sw"><input type="checkbox" checked><span></span></span></label>'+
+  '<label><span style="flex:1">Read-along highlight</span><span class="sw"><input type="checkbox" checked><span></span></span></label></div>'+
+  '<a href="#prefs-subtitles" class="btn">All settings'+ic('arrow',14)+'</a></div>';
+  return '<div style="width:100%;display:flex;align-items:center;gap:12px"><a href="#reading" class="sq" aria-label="Back" style="background:rgba(255,255,255,.06)">'+ic('back')+'</a><span style="font-size:14px;color:var(--text-2);flex:1">Ein Tag in Hamburg: Frühstück wie die Einheimischen</span><a href="#reading" class="btn">'+ic('expand')+'Open transcript</a></div>'+
+  '<div class="video" style="box-shadow:0 30px 80px rgba(0,0,0,.5)"><span class="ph">Video (YouTube player)</span></div>'+
+  '<div class="theater-sub"><p style="font-size:clamp(18px,6cqi,32px);font-weight:600;line-height:1.45">Das <span class="wu">Franzbrötchen</span> ist hier fast schon eine <span class="wl read">Religion</span>.</p><p style="font-size:clamp(13px,4cqi,20px);color:var(--text-2)">The Franzbrötchen is almost a religion here.</p></div>'+
+  '<div style="position:relative;width:100%;max-width:1040px">'+ctrl({time:'0:13',fill:'1.7%',pause:true,theater:true,menu:true,extra:pset})+'</div>';},cls:'theater'},
+ {id:'saved',name:'Consent + Saved',cap:'Consent before YouTube loads; saved words with hidden translations',html:function(){
+  var S=[['unbedingt','absolutely','0:17','Man sollte es ','unbedingt',' warm essen, sonst lohnt es sich nicht.'],['Franzbrötchen','cinnamon pastry','0:13','Das ','Franzbrötchen',' ist hier fast schon eine Religion.'],['anfangen','to start','0:04','Wir ','fangen',' am Hafen an, weil es da morgens noch ruhig ist.'],['der Wecker','alarm clock','0:31','Also stellt euch lieber einen ','Wecker','.']];
+  return header()+'<div class="main"><section class="col"><div class="video" style="background:var(--panel);border:1px solid var(--line);padding:24px"><div class="consent" role="dialog" aria-labelledby="ct"><span class="sq" style="background:var(--a18);color:var(--accent-text)">'+ic('yt')+'</span><h2 id="ct">This video plays through YouTube</h2><p>Loading the player connects to YouTube (Google), which may set cookies and see that you watched it. Subtitles, the transcript and your words work without it.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri lg">Load video</button><button class="btn lg">Always load YouTube videos</button></div><a href="#saved" style="font-size:13px;color:var(--accent-text)">Privacy note</a></div></div>'+ctrl({time:'0:00',fill:'0',disabled:true})+'</section>'+
+  '<aside class="side">'+sideHead('Saved')+'<div style="display:flex;align-items:center;gap:8px;padding:8px 20px 6px"><b style="font-size:14px">4 words saved from this video</b><button class="btn sm" id="hide-tr" aria-pressed="true" style="margin-left:auto;white-space:nowrap">'+ic('eyeoff',15)+'<span>Translations hidden</span></button></div>'+
+  '<div style="flex:1;overflow:auto;padding:6px 10px 10px;display:flex;flex-direction:column;gap:6px">'+S.map(function(s){return '<div class="savedc"><span style="display:flex;align-items:center;gap:8px"><span class="wd">'+s[0]+'</span><span class="hidden-gl">'+s[1]+'</span><a href="#reading" class="at" aria-label="Play this moment">'+ic('play',11)+s[2]+'</a></span><span style="font-size:14px;line-height:1.5;color:var(--text-2)">'+s[3]+'<b class="tw-in">'+s[4]+'</b>'+s[5]+'</span></div>';}).join('')+'</div>'+
+  '<div style="padding:10px;border-top:1px solid var(--line)"><a href="#saved" class="btn" style="width:100%">Go to Vocabulary'+ic('arrow',15)+'</a></div></aside></div>';}},
+ {id:'prefs-subtitles',name:'Settings: subtitles',cap:'Per-track style, playback, read-along styles',cls:'settings',html:function(){
+  var sw=function(on){return '<span class="sw"><input type="checkbox"'+(on?' checked':'')+'><span></span></span>';};
+  var row=function(t,d,on){return '<label class="srow"><span class="lab"><b>'+t+'</b><span>'+d+'</span></span>'+sw(on)+'</label>';};
+  var hl=[['Underline','text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:5px',1],['Highlighter','background:var(--a18);border-radius:4px;padding:0 2px',0],['Word fill','color:var(--accent-text)',0],['Focus','color:var(--text)',0]];
+  return '<div class="dlg" role="dialog" aria-labelledby="st">'+snav('Subtitles')+'<div class="sbody"><div style="display:flex;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><h2 id="st">Subtitles</h2><span class="muted">Which subtitles show, how they look and how playback follows them.</span></div><a href="#reading" class="sq" aria-label="Close settings" style="margin-left:auto;background:transparent;color:var(--text-3)">'+ic('x')+'</a></div>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><h3>VISIBILITY</h3><div class="group">'+row('German subtitles','The language you are learning.',1)+row('English subtitles','The translation, under the German line.',1)+row('Line actions on hover','Replay, copy, save and breakdown buttons next to the line.',1)+'</div></section>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><span style="display:flex;align-items:center"><h3>GERMAN SUBTITLE STYLE</h3><button class="btn sm" style="margin-left:auto;background:transparent;color:var(--accent-text)">Reset</button></span><div class="group">'+
+  '<div class="srow"><span class="lab"><b>Size</b><span>Type a number or use − and +.</span></span><span class="num"><button aria-label="Smaller">−</button><input type="number" value="28" aria-label="Size in pixels"><button aria-label="Larger" style="color:var(--accent-text)">+</button></span></div>'+
+  '<div class="srow"><span class="lab"><b>Font</b></span><select class="selx" aria-label="Font"><option>Onest</option><option>Inter</option><option>Lexend</option></select><button class="btn" aria-pressed="true" aria-label="Bold" style="width:32px;height:32px;padding:0;font-weight:800">B</button></div>'+
+  '<div class="srow"><span class="lab"><b>Text colour</b></span><span style="display:flex;gap:6px"><button class="swatch" aria-label="White" style="background:#F4F4F5;border:2px solid var(--accent)"></button><button class="swatch" aria-label="Warm white" style="background:#F5EBD8"></button><button class="swatch" aria-label="Yellow" style="background:var(--learning)"></button><button class="swatch" aria-label="Custom colour" style="background:transparent;border-style:dashed;color:var(--text-3)">+</button></span></div>'+
+  '<div class="srow"><span class="lab"><b>Background</b><span>Colour and opacity behind the line.</span></span><button class="swatch" aria-label="Background colour: black" style="background:#0A0A0C"></button><input type="range" value="78" aria-label="Background opacity" style="width:150px;accent-color:var(--accent)"><span class="mono" style="font-size:12px;width:36px">78%</span></div>'+
+  '<div class="srow"><span class="lab"><b>Outline</b></span><span class="seg" role="radiogroup" aria-label="Outline"><button role="radio" aria-checked="true">None</button><button role="radio" aria-checked="false">Shadow</button><button role="radio" aria-checked="false">Outline</button></span></div></div>'+
+  '<button class="group" style="flex-direction:row;align-items:center;gap:10px;padding:16px 16px;border:0;text-align:left"><b style="font-size:14px">English subtitle style</b><span class="muted" style="font-size:13px">19 px · grey · background 60%</span><span style="margin-left:auto;color:var(--text-3)">'+ic('down')+'</span></button></section>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><h3>TRANSCRIPT</h3><div class="group"><div class="srow"><span class="lab"><b>Text size</b><span>Lines in the transcript sidebar. Also in the player settings panel.</span></span>'+tsz()+'</div></div></section>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><h3>PLAYBACK</h3><div class="group">'+row('Pause while reading subtitles','Pauses while the pointer is over the subtitles.',1)+row('Resume when the pointer leaves','Plays on as soon as you move away.',1)+row('Hide controls when idle','Controls fade after 3 seconds without movement. Subtitles stay.',0)+
+  '<div class="srow"><span class="lab"><b>When a line ends</b><span>Keep playing, pause, or repeat the line.</span></span><select class="selx" aria-label="When a line ends"><option>Keep playing</option><option>Pause after each line</option><option>Repeat each line</option></select></div></div></section>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><h3>READ-ALONG HIGHLIGHT</h3><div class="group" style="padding:16px 16px;gap:12px"><label style="display:flex;align-items:center;gap:12px"><span class="lab" style="display:flex;flex-direction:column;gap:2px;flex:1"><b style="font-size:14px">Highlight each word as it’s spoken</b><span style="font-size:13px;color:var(--text-3)">Needs word timings; some tracks only allow whole lines.</span></span>'+sw(1)+'</label>'+
+  '<div class="hlgrid" role="radiogroup" aria-label="Highlight style">'+hl.map(function(h){return '<button role="radio" aria-checked="'+(!!h[2])+'"><span style="font-size:16px;font-weight:600"><span'+(h[0]==='Focus'?' style="color:var(--text-3)"':'')+'>ist</span> <span style="'+h[1]+'">hier</span> <span'+(h[0]==='Focus'?' style="color:var(--text-3)"':'')+'>fast</span></span><span style="font-size:12px;color:var(--text-2)">'+h[0]+'</span></button>';}).join('')+'</div></div></section></div></div>';}},
+ {id:'prefs-words',name:'Settings: words',cap:'Status colours, gestures, popup size',cls:'settings',html:function(){
+  var st=[['Unknown','A word you have not marked yet.','Fischmarkt','unknown',1],['Learning','A word you are studying now.','ruhig','learning',1],['Known','A word you already understand.','essen','known',0],['Ignored','Names and words you skip.','Hamburg','',0]];
+  var g=[['Hover','Pointer rests on a word.','Off'],['Click','A single click on a word.','Quick popup'],['Right-click','Unknown → learning → known → ignored.','Cycle status'],['Shift + click','Several words in a row become one phrase.','Pick a phrase']];
+  return '<div class="dlg" role="dialog" aria-labelledby="sw2">'+snav('Word colours')+'<div class="sbody"><div style="display:flex;align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px"><h2 id="sw2">Word colours</h2><span class="muted">How words are marked by how well you know them. The colours follow the theme editor.</span></div><a href="#reading" class="sq" aria-label="Close settings" style="margin-left:auto;background:transparent;color:var(--text-3)">'+ic('x')+'</a></div>'+
+  '<div class="group"><div class="srow"><span class="lab"><b>Show the colour as</b><span>A background keeps every word readable on any video.</span></span><span class="seg" role="radiogroup" aria-label="Show the colour as"><button role="radio" aria-checked="true">Background</button><button role="radio" aria-checked="false">Text colour</button></span></div>'+
+  '<div class="stgrid"><span></span><span class="hd">COLOUR</span><span class="hd">ON</span><span class="hd">RESET</span></div>'+
+  st.map(function(s){var bg=s[3]?'var(--'+s[3]+')':'var(--raised-2)',ink=s[3]?'var(--'+s[3]+'-ink)':'var(--text)';return '<div class="stgrid"><span><span class="sample" style="'+(s[4]?'background:'+bg+';color:'+ink:'box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)')+'">'+s[2]+'</span><span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">'+s[0]+'</b><span style="font-size:13px;color:var(--text-3)">'+s[1]+'</span></span></span><span><span class="swatch" style="display:inline-block;background:'+bg+'"></span></span><span><label class="sw" aria-label="Colour '+s[0]+' words"><input type="checkbox"'+(s[4]?' checked':'')+'><span></span></label></span><span><button class="sq" aria-label="Reset '+s[0]+' colour" style="width:30px;height:30px;background:transparent;color:var(--text-3)">'+ic('replay',15)+'</button></span></div>';}).join('')+'</div>'+
+  '<div style="display:flex;flex-direction:column;gap:4px;padding-top:6px"><h2>Word popups</h2><span class="muted">What hovering, clicking and right-clicking a word does.</span></div>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><h3>GESTURES</h3><div class="group">'+g.map(function(x){return '<div class="srow"><span class="lab"><b>'+x[0]+'</b><span>'+x[1]+'</span></span><select class="selx" aria-label="'+x[0]+'"><option>'+x[2]+'</option><option>Off</option><option>Quick popup</option><option>Full details</option><option>Cycle status</option><option>Pick a phrase</option></select></div>';}).join('')+'</div></section>'+
+  '<section style="display:flex;flex-direction:column;gap:8px"><h3>POPUP</h3><div class="group"><div class="srow"><span class="lab"><b>Popup size</b><span>Scales the quick popup and its text.</span></span><span class="seg" role="radiogroup" aria-label="Popup size"><button role="radio" aria-checked="false">Small</button><button role="radio" aria-checked="true">Medium</button><button role="radio" aria-checked="false">Large</button></span></div>'+
+  '<label class="srow"><span class="lab"><b>Show translation on hover</b><span>A short gloss above a word in the transcript and the Words tab.</span></span><span class="sw"><input type="checkbox" checked><span></span></span></label></div></section></div></div>';}}
+,
+ {id:'library',name:'Library',cap:'Your videos with known-word coverage, filters, one video still being prepared, pages of 24',html:function(){
+  var V=[['Ein Tag in Hamburg: Frühstück wie die Einheimischen','Nordlicht Reisen','12:48',74,'4 saved · watched yesterday',205,'YouTube'],
+   ['Wie Deutsche wirklich frühstücken','Alltag auf Deutsch','15:02',null,'Preparing…',30,'YouTube'],
+   ['Kochen mit Oma: Kartoffelsalat','Omas Küche','18:20',81,'9 saved · 3 days ago',95,'YouTube'],
+   ['Berlin in 24 Stunden','Stadtgeflüster','22:05',62,'not opened yet',265,'YouTube'],
+   ['Deutsch im Alltag, Folge 41','Podcast · own subtitles','31:40',69,'2 saved · last week',330,'Subtitle file'],
+   ['Mit dem Zug durch die Alpen','Bahnblick','9:12',88,'12 saved · last week',160,'YouTube'],
+   ['Aussprache: das deutsche R','Deutsch mit Lena','7:30','fail','Couldn\u2019t prepare',20,'YouTube']];
+  return shell('Library')+'<div class="page"><div class="toolbar"><h1 style="margin-right:auto">Library</h1><label class="field">'+ic('search',16)+'<input placeholder="Search your videos" aria-label="Search your videos"></label>'+
+  '<span class="seg" role="radiogroup" aria-label="Type"><button role="radio" aria-checked="true">All</button><button role="radio" aria-checked="false">YouTube</button><button role="radio" aria-checked="false">Subtitle files</button></span>'+
+  '<select class="selx" aria-label="Sort"><option>Recently watched</option><option>Recently added</option><option>Most words known</option></select><a href="#add-video" class="btn pri">'+ic('plus',15)+'Add video</a></div>'+
+  '<div class="vgrid">'+V.map(function(v,i){var cov=(v[3]===null||v[3]==='fail')?'':'<span class="cov"><span style="width:'+v[3]+'%;background:var(--known)"></span><span style="flex:1;background:rgba(255,255,255,.15)"></span></span>';
+   return '<div class="vcard"><a href="#reading" class="thumb" style="'+thumb(v[5])+'"><span class="src">'+v[6]+'</span><span class="dur">'+v[2]+'</span>'+cov+(v[3]===null?'<span class="processing"><span style="color:var(--accent)">'+ic('spin',20)+'</span>Translating 60%</span>':'')+(v[3]==='fail'?'<span class="processing" style="background:rgba(40,12,10,.78)"><span style="color:#FF8A80">'+ic('alert',20)+'</span>The translation step timed out<button class="btn sm" style="background:rgba(255,255,255,.12)">Try again</button></span>':'')+'</a>'+
+   '<span style="display:flex;gap:10px;align-items:flex-start"><span class="vmeta" style="flex:1;min-width:0"><b>'+v[0]+'</b><span>'+v[1]+' · '+v[4]+'</span></span><button class="sq" aria-label="More actions" style="width:32px;height:32px;background:'+(i===3?'var(--raised-2)':'transparent')+';color:var(--text-3)">'+ic('more',16)+'</button></span>'+
+   (typeof v[3]==='number'?'<span class="kpill"><i></i>'+v[3]+'% words known</span>':'')+
+   (i===3?'<div class="menu" role="menu" style="top:auto;bottom:-70px"><button role="menuitem">'+ic('play',14)+'Open</button><button role="menuitem">'+ic('replay',14)+'Prepare again</button><button role="menuitem" class="danger">'+ic('x',14)+'Delete from library</button></div>':'')+'</div>';}).join('')+'</div>'+pager(1,24,31,'videos',1,[1,2])+'</div>';}},
+ {id:'vocabulary',name:'Vocabulary',cap:'Notebook: lists, status tabs, filters, hide meanings, edit a word; bulk actions float at the bottom when words are selected; pages of 25',html:function(){
+  var W=[['unbedingt','absolutely, definitely','l',1240,'Man sollte es ','unbedingt',' warm essen.','Ein Tag in Hamburg','0:17',3,1],['Franzbrötchen','cinnamon pastry from Hamburg','u',0,'Das ','Franzbrötchen',' ist hier fast schon eine Religion.','Ein Tag in Hamburg','0:13',1,1],['anfangen','to start, to begin','u',312,'Wir ','fangen',' am Hafen an.','Ein Tag in Hamburg','0:04',4,0],['die Ahnung','idea, clue','l',1388,'Ich hatte keine ','Ahnung',', was mich erwartet.','Ein Tag in Hamburg','0:09',2,0],['umrühren','to stir','k',4120,'Jetzt alles gut ','umrühren','.','Kochen mit Oma','6:41',2,0]];
+  return shell('Vocabulary')+'<div class="page" style="padding-bottom:96px"><div class="vocab"><nav class="rail" aria-label="Lists"><a href="#vocabulary" aria-current="page">'+ic('lines',16)+'All words<span class="n">128</span></a><a href="#vocabulary">'+ic('clip',16)+'From this week<span class="n">23</span></a><span class="h">LISTS</span>'+
+  [['H','Hamburg trip','#83BAE7',18],['K','Kitchen','#FFB4A3',31],['V','Verbs with prefixes','#9EE6B8',12]].map(function(l){return '<a href="#lists"><span class="licon" style="background:'+l[2]+'">'+l[0]+'</span>'+l[1]+'<span class="n">'+l[3]+'</span></a>';}).join('')+'<a href="#lists" style="color:var(--accent-text)">'+ic('plus',16)+'New list</a></nav>'+
+  '<div class="vlist" id="vlist"><div class="toolbar"><h1 style="margin-right:auto">Vocabulary</h1><label class="field">'+ic('search',16)+'<input placeholder="Search words and sentences" aria-label="Search words"></label><select class="selx" aria-label="Sort"><option>Newest first</option><option>Most frequent first</option><option>A–Z</option></select></div>'+
+  '<nav class="stabs" aria-label="Status"><button aria-current="page">All <span class="muted">128</span></button><button><i style="background:var(--unknown)"></i>Unknown <span class="muted">31</span></button><button><i style="background:var(--learning)"></i>Learning <span class="muted">54</span></button><button><i style="background:var(--known)"></i>Known <span class="muted">40</span></button><button>Ignored <span class="muted">3</span></button></nav>'+
+  '<div class="toolbar"><button class="chipsel on">'+ic('clip',14)+'Ein Tag in Hamburg ×</button><button class="chipsel">'+ic('filter',14)+'Filters</button><button class="btn ghost" id="hide-means" aria-pressed="false" style="margin-left:auto">'+ic('eye',15)+'<span>Hide meanings</span></button></div>'+
+  '<div>'+W.map(function(w){return '<div class="vrow2'+(w[10]?' sel':'')+'"><input type="checkbox" aria-label="Select '+w[0]+'"'+(w[10]?' checked':'')+'><span class="vw"><span class="wd '+w[2]+'">'+w[0]+'</span><span class="gl">'+w[1]+'</span></span>'+
+  '<span style="min-width:0"><span class="ctx">'+w[4]+'<b>'+w[5]+'</b>'+w[6]+'</span><span class="ctxmeta"><a href="#reading">'+ic('play',10)+w[8]+'</a><span>'+w[7]+'</span><a href="#connections" style="font-family:inherit">'+ic('link',12)+w[9]+(w[9]===1?' place':' places')+'</a></span></span>'+
+  '<span class="rk '+(w[2]==='k'?'known':(w[3]&&w[3]<=3000?'worth':'rare'))+'" style="font-family:var(--mono);font-size:12px;padding-top:4px">'+(w[3]?'#'+w[3]:'—')+'</span>'+
+  '<button class="btn ghost sm" aria-label="Edit '+w[0]+'">'+ic('pencil',14)+'Edit</button></div>';}).join('')+'</div>'+pager(26,50,128,'words',2,[1,2,3,'…',6])+'</div>'+
+  '<aside class="drawer" aria-label="Edit word"><div style="display:flex;align-items:center;gap:8px"><b style="font-size:20px">unbedingt</b><span class="pill">adverb</span><a href="#vocabulary" class="sq" aria-label="Close" style="margin-left:auto;width:32px;height:32px;background:transparent;color:var(--text-3)">'+ic('x',16)+'</a></div>'+statusSeg('l')+
+  '<div style="display:flex;flex-direction:column;gap:6px"><label for="own-tr">Your translation</label><input class="inp" id="own-tr" value="absolutely (you really should)"><span class="muted" style="font-size:12px">Dictionary: absolutely, definitely · <a href="#vocabulary" style="color:var(--accent-text)">Reset to dictionary</a></span></div>'+
+  '<div style="display:flex;flex-direction:column;gap:6px"><label for="own-note">Note</label><textarea class="inp" id="own-note">Often with sollte / musst: "Das musst du unbedingt sehen."</textarea></div>'+
+  '<div style="display:flex;flex-direction:column;gap:6px"><label>Lists</label><span style="display:flex;gap:6px;flex-wrap:wrap"><span class="chipsel on">Hamburg trip ×</span><span class="chipsel">'+ic('plus',12)+'Add</span></span></div>'+
+  '<a href="#connections" class="btn">'+ic('link',15)+'See all 3 places in your library</a>'+
+  '<button class="btn pri">Save changes</button></aside></div></div>'+
+  '<div class="bulkbar" role="toolbar" aria-label="Actions for selected words"><b>2 selected</b><span class="sep"></span><button>Set status'+ic('down',14)+'</button><button>Add to list'+ic('down',14)+'</button><button>Export to Anki</button><button class="danger">Delete</button><span class="sep"></span><button aria-label="Clear selection">'+ic('x',15)+'</button></div>';}},
+ {id:'review',name:'Review',cap:'Card with a clip from your library; press the button to hide or show the answer',html:function(){
+  return shell('Review')+'<div class="scr-inner review" style="display:flex;flex-direction:column;flex:1"><div class="rbar"><b>Hamburg trip</b><span class="muted" style="font-size:13px">12 of 30</span><span class="rprog"><span style="width:40%"></span></span>'+
+  '<span class="seg" role="radiogroup" aria-label="Direction"><button role="radio" aria-checked="true">German → meaning</button><button role="radio" aria-checked="false">Meaning → German</button></span><a href="#card-editor" class="btn sm">'+ic('pencil',14)+'Edit card</a></div>'+
+  '<div class="rcard"><div class="clip"><span class="ph" style="font-size:13px;color:var(--text-3)">Clip · Ein Tag in Hamburg · 0:15–0:21</span><button class="playb" aria-label="Play clip" style="position:absolute;left:16px;bottom:16px;width:44px;height:44px;border:0;border-radius:calc(12px*var(--r));background:var(--play);color:var(--play-ink);display:flex;align-items:center;justify-content:center">'+ic('play')+'</button><button class="btn sm" style="position:absolute;right:16px;bottom:16px;background:rgba(0,0,0,.5)">'+ic('replay',14)+'Replay</button></div>'+
+  '<div class="front"><p>Man sollte es <span class="tw">unbedingt</span> warm essen, sonst lohnt es sich nicht.</p><span class="muted" style="font-size:13px">What does the marked word mean here?</span></div>'+
+  '<div class="back" id="rv-back"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><b style="font-size:30px">unbedingt</b><span class="mono muted" style="font-size:13px">[ˈʊnbəˌdɪŋt]</span><span class="pill">adverb</span><span class="rank worth" style="margin-left:auto">#1240 · B1</span></div>'+
+  '<p style="margin:0;font-size:16px;color:var(--text-2)">You really should eat it warm, otherwise it’s not worth it.</p>'+
+  '<div class="card here"><span style="display:flex;align-items:center;gap:8px"><span class="mono muted" style="font-size:12px">1</span><b>absolutely, definitely</b><span class="here-tag">In this clip</span></span><span style="font-size:14px">Das musst du unbedingt sehen. <span class="muted">— You absolutely have to see that.</span></span></div>'+
+  '<div class="card"><span style="display:flex;align-items:center;gap:8px"><span class="mono muted" style="font-size:12px">2</span><b>unconditional, unconditionally</b></span><span style="font-size:14px">Er vertraut ihr unbedingt. <span class="muted">— He trusts her unconditionally.</span></span></div>'+
+  '<span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><a href="#connections" class="btn sm">'+ic('link',15)+'See all 6 places</a><span class="hint" style="margin-left:auto">You have answered this one right 6 times. <button class="btn sm">Mark as known</button></span></span></div></div>'+
+  '<div class="grades" id="rv-grades"><button style="background:color-mix(in srgb,var(--unknown) 22%,transparent);color:var(--unknown)">Again<span>&lt;1 min · 1</span></button><button style="background:color-mix(in srgb,var(--learning) 18%,transparent);color:var(--learning)">Hard<span>8 min · 2</span></button><button style="background:color-mix(in srgb,var(--known) 20%,transparent);color:var(--known)">Good<span>1 day · 3</span></button><button style="background:var(--a18);color:var(--accent-text)">Easy<span>4 days · 4</span></button></div>'+
+  '<button class="btn" id="rv-toggle">Hide answer<span class="kbd">Space</span></button></div>';},cls:''},
+ {id:'review-done',name:'Session summary',cap:'After a session, with undo for the last answer',html:function(){
+  return shell('Review')+'<div class="page"><div class="sum"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin-right:auto">Session done</h1><button class="btn">'+ic('replay',15)+'Undo last answer: <b>umrühren → Good</b></button></div>'+
+  '<div class="stats"><div class="stat"><b>30</b><span>cards reviewed</span></div><div class="stat"><b>9 min</b><span>time spent</span></div><div class="stat"><b>18</b><span>due tomorrow</span></div></div>'+
+  '<div class="stat" style="gap:10px"><span style="font-size:13px;color:var(--text-2)">How you answered</span><div class="gbar"><span style="width:13%;background:var(--unknown)"></span><span style="width:10%;background:var(--learning)"></span><span style="width:64%;background:var(--known)"></span><span style="width:13%;background:var(--accent)"></span></div><span style="display:flex;gap:16px;font-size:13px;color:var(--text-2);flex-wrap:wrap"><span>Again 4</span><span>Hard 3</span><span>Good 19</span><span>Easy 4</span></span></div>'+
+  '<div class="stat" style="gap:8px"><span style="font-size:13px;color:var(--text-2)">Words you missed</span>'+[['die Ahnung','idea, clue'],['Franzbrötchen','cinnamon pastry'],['anfangen','to start'],['sonntags','on Sundays']].map(function(w){return '<span style="display:flex;gap:10px;font-size:14px;padding:4px 0;border-top:1px solid var(--line)"><b>'+w[0]+'</b><span class="muted">'+w[1]+'</span></span>';}).join('')+'</div>'+
+  '<div style="display:flex;gap:10px;flex-wrap:wrap"><a href="#review" class="btn pri">Review the 4 missed again</a><a href="#library" class="btn">Back to library</a></div></div></div>';}},
+ {id:'search',name:'Search ⌘K',cap:'Search a word or phrase across your library, make a card from any clip',html:function(){
+  return shell('Library')+'<div class="page" style="opacity:.5"><h1>Library</h1><div class="vgrid">'+[205,95,265,330].map(function(h){return '<div class="thumb" style="'+thumb(h)+'"></div>';}).join('')+'</div></div>'+
+  '<div class="overlay"><div class="cmdk" role="dialog" aria-label="Search your library"><label class="q">'+ic('search')+'<input value="lohnt sich" aria-label="Search"><span class="kbd">Esc</span></label>'+
+  '<span class="sec">WORDS</span><div class="hit" style="grid-template-columns:minmax(0,1fr) auto"><p><b>sich lohnen</b> <span class="muted">· to be worth it · verb, reflexive</span></p><span class="kpill"><i style="background:var(--unknown)"></i>Unknown</span></div>'+
+  '<span class="sec">IN YOUR VIDEOS · 6 CLIPS</span>'+[['Man sollte es unbedingt warm essen, sonst <mark>lohnt es sich</mark> nicht.','Ein Tag in Hamburg · 0:17',205,1],['Der Umweg <mark>lohnt sich</mark> wirklich.','Mit dem Zug durch die Alpen · 4:12',160,0],['Ob sich das <mark>lohnt</mark>? Probiert es selbst.','Kochen mit Oma · 11:30',95,0]].map(function(h){return '<div class="hit'+(h[3]?' on':'')+'"><span class="th" style="'+thumb(h[2])+'">'+ic('play',16)+'</span><p>'+h[0]+'<small>'+h[1]+'</small></p><span style="display:flex;gap:6px"><a href="#reading" class="btn sm">Open</a><button class="btn pri sm">Make card</button></span></div>';}).join('')+
+  '<div style="padding:10px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3);display:flex;gap:16px"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">↵</span> open</span><span><span class="kbd">⌘↵</span> make card</span></div></div></div>';}},
+ {id:'onboarding',name:'Onboarding',cap:'Placement by frequency band with a live preview',cls:'onb',html:function(){
+  var bands=[['Top 100','und · nicht · haben · werden · können · gehen · gut'],['101 – 300','Stadt · Frage · zeigen · warten · leicht · bisschen'],['301 – 600','anfangen · Hafen? · erklären · Wetter · ruhig · bezahlen'],['601 – 1 000','erwarten · Erfahrung · vorschlagen · Gegend · ehrlich'],['1 001 – 2 000','unbedingt · Ahnung · umrühren · Rücksicht · sparsam'],['2 001 – 4 000','Wecker · ausrichten · verzichten · Andrang · zögern'],['4 001 – 8 000','Gemütlichkeit · vergeuden · Gepflogenheit · beiläufig']];
+  return '<div class="steps" aria-label="Steps"><span class="st done"><b>✓</b>Languages: German → English</span><span>—</span><span class="st on"><b>2</b>Your level</span><span>—</span><span class="st"><b>3</b>Extension</span></div>'+
+  '<div style="text-align:center;display:flex;flex-direction:column;gap:6px;max-width:640px"><h1 style="margin:0;font-size:26px">Which words do you already know?</h1><span class="muted">Click the last row where you know every word. You can change any word later.</span></div>'+
+  '<div class="placement"><div class="bands" role="radiogroup" aria-label="Your level">'+bands.map(function(b,i){return '<button role="radio" aria-checked="'+(i===3)+'" class="bandrow'+(i<3?' known':i===3?' pick':'')+'"><span class="rk">'+b[0]+'</span><span class="ws">'+b[1].split(' · ').map(function(w){return '<span>'+w.replace('?','')+'</span>';}).join('')+'</span></button>';}).join('')+'</div>'+
+  '<div class="preview-card"><span style="font-size:12px;font-weight:600;color:var(--text-3)">PREVIEW: A TYPICAL VIDEO LINE</span><p>Heute zeige ich euch, wie man in Hamburg richtig <span class="wu">frühstückt</span>. Ehrlich gesagt hatte ich keine <span class="wu">Ahnung</span>, was mich erwartet. Man sollte es <span class="wu">unbedingt</span> warm essen.</p>'+
+  '<div class="usage"><span style="display:flex;justify-content:space-between;font-size:13px"><span>You would know about</span><b>1 000 words</b></span><div class="bar"><span style="width:68%;background:var(--known)"></span></div><span class="muted" style="font-size:13px">That covers about 68% of the words in a typical video.</span></div>'+
+  '<div style="display:flex;gap:8px"><a href="#onboarding" class="btn">Back</a><a href="#library" class="btn pri" style="flex:1">Continue</a></div></div></div>';}},
+ {id:'account',name:'Account',cap:'Profile, languages, theme, usage against limits, delete account',html:function(){
+  var use=[['Videos added this month',12,30],['Meaning picks (AI)',340,1000],['Sentence translations',4100,10000]];
+  return shell('')+'<div class="page"><div class="sum"><h1>Account</h1>'+
+  '<div class="group"><div class="srow"><span class="avatar" style="width:44px;height:44px">NS</span><span class="lab"><b>Nazar</b><span>nazar@example.com</span></span><a href="#signin" class="btn sm">Sign out</a></div>'+
+  '<div class="srow"><span class="lab"><b>Languages</b><span>Learning German, translations in English</span></span><button class="btn sm">Change</button></div>'+
+  '<div class="srow"><span class="lab"><b>Theme</b></span><span class="seg" role="radiogroup" aria-label="Theme"><button role="radio" aria-checked="false">Light</button><button role="radio" aria-checked="true">Dark</button><button role="radio" aria-checked="false">System</button></span></div></div>'+
+  '<h2 style="margin:6px 0 0;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3)">USAGE THIS MONTH</h2><div class="group" style="padding:16px;gap:16px">'+use.map(function(u){return '<div class="usage"><span style="display:flex;justify-content:space-between;font-size:14px"><span>'+u[0]+'</span><span class="mono" style="font-size:13px">'+u[1].toLocaleString('en')+' / '+u[2].toLocaleString('en')+'</span></span><div class="bar"><span style="width:'+Math.round(u[1]/u[2]*100)+'%"></span></div></div>';}).join('')+'<span class="muted" style="font-size:13px">Limits reset on 1 December. When a limit is reached, lookups fall back to the dictionary only.</span></div>'+
+  '<h2 style="margin:6px 0 0;font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text-3)">YOUR DATA</h2><div class="group"><div class="srow"><span class="lab"><b>Privacy note</b><span>What is stored, where, and who sees it.</span></span><a href="#account" class="btn sm">Read</a></div><div class="srow"><span class="lab"><b>Delete my account</b><span>Removes your words, cards, videos and sign-in. This cannot be undone.</span></span><button class="btn sm" style="background:color-mix(in srgb,#FF8A80 16%,transparent);color:#FF8A80">Delete account…</button></div></div></div></div>';}},
+ {id:'signin',name:'Sign in',cap:'Accounts are created by hand for friends; Google sign-in is optional',cls:'signin',html:function(){
+  return '<div class="authcard"><div class="logo" style="margin:0"><i></i>LinguaStream</div><h1 style="margin:0;font-size:20px">Sign in</h1>'+
+  '<div style="display:flex;flex-direction:column;gap:6px"><label for="si-mail" style="font-size:13px;color:var(--text-2)">Email</label><input class="inp" id="si-mail" type="email" value="nazar@example.com"></div>'+
+  '<div style="display:flex;flex-direction:column;gap:6px"><label for="si-pw" style="font-size:13px;color:var(--text-2)">Password</label><input class="inp" id="si-pw" type="password" value="password123"></div>'+
+  '<a href="#library" class="btn pri lg">Sign in</a><div style="display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:12px"><span style="flex:1;height:1px;background:var(--line)"></span>or<span style="flex:1;height:1px;background:var(--line)"></span></div>'+
+  '<a href="#library" class="btn lg">Continue with Google</a>'+
+  '<span class="muted" style="font-size:12px;text-align:center">No account? LinguaStream is invite-only for now. · <a href="#signin" style="color:var(--text-2)">Impressum</a> · <a href="#signin" style="color:var(--text-2)">Privacy</a></span></div>';}}
+,
+ {id:'connections',name:'Connections',cap:'Every place a word appears in your library, grouped by video; pick which ones go on the card',html:function(){
+  var G=[['Ein Tag in Hamburg','Nordlicht Reisen',205,[['0:17','Man sollte es <b>unbedingt</b> warm essen, sonst lohnt es sich nicht.','You really should eat it warm, otherwise it’s not worth it.','absolutely',1,1],['8:02','Das müsst ihr <b>unbedingt</b> probieren.','You absolutely have to try that.','absolutely',0,0]]],
+   ['Kochen mit Oma','Omas Küche',95,[['2:03','Das musst du <b>unbedingt</b> probieren.','You absolutely have to try that.','absolutely',1,0],['14:40','Nicht <b>unbedingt</b>, aber es schmeckt besser.','Not necessarily, but it tastes better.','not necessarily',0,0]]],
+   ['Mit dem Zug durch die Alpen','Bahnblick',160,[['7:48','Hier sollte man <b>unbedingt</b> aussteigen.','You should definitely get off here.','absolutely',1,0]]],
+   ['Berlin in 24 Stunden','Stadtgeflüster',265,[['3:15','Ich wollte <b>unbedingt</b> noch zum Flughafen Tempelhof.','I really wanted to go to Tempelhof airfield.','absolutely, at all costs',0,0]]]];
+  return shell('Vocabulary')+'<div class="page"><a href="#vocabulary" class="btn ghost" style="align-self:flex-start">'+ic('back',15)+'Vocabulary</a>'+
+  '<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap"><div style="display:flex;flex-direction:column;gap:6px;margin-right:auto"><span style="display:flex;align-items:baseline;gap:10px"><h1>unbedingt</h1><span class="pill">adverb</span><span class="vw"><span class="wd l" style="font-size:12px">Learning</span></span></span><span class="muted">absolutely, definitely · appears <b style="color:var(--text)">6 times in 4 videos</b> · 3 on the card</span></div>'+
+  '<span class="seg" role="radiogroup" aria-label="Show"><button role="radio" aria-checked="true">All places</button><button role="radio" aria-checked="false">On the card</button></span></div>'+
+  '<div class="conns"><div style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:16px">'+G.map(function(g){return '<section class="cgroup"><header><span class="th" style="'+thumb(g[2])+'"></span><span style="display:flex;flex-direction:column"><b style="font-size:14px">'+g[0]+'</b><span class="muted" style="font-size:13px">'+g[1]+' · '+g[3].length+(g[3].length===1?' place':' places')+'</span></span></header>'+
+   g[3].map(function(m){return '<div class="moment'+(m[5]?' on':'')+'"><button class="playsm" aria-label="Play '+m[0]+'">'+ic('play',12)+'</button><span style="min-width:0;display:flex;flex-direction:column;gap:4px"><span class="ctx" style="color:var(--text)">'+m[1]+'</span><span class="muted" style="font-size:13px">'+m[2]+'</span><span class="ctxmeta"><span class="mono">'+m[0]+'</span><span class="pill">meaning: '+m[3]+'</span></span></span>'+
+   '<label class="oncard"><input type="checkbox"'+(m[4]?' checked':'')+'><span>On card</span></label></div>';}).join('')+'</section>';}).join('')+'</div>'+
+  '<aside class="cpreview"><div class="clipbox"><span class="muted" style="font-size:13px">Ein Tag in Hamburg · 0:15–0:21</span><button class="playb2" aria-label="Play clip">'+ic('play')+'</button></div><p style="margin:0;font-size:16px;font-weight:600;line-height:1.45">Man sollte es <span class="tw">unbedingt</span> warm essen, sonst lohnt es sich nicht.</p><span class="muted" style="font-size:14px">You really should eat it warm, otherwise it’s not worth it.</span>'+
+  '<div class="hint" style="flex-direction:column;align-items:flex-start;gap:4px"><b style="font-size:13px">Meanings across your clips</b><span style="font-size:13px;color:var(--text-2)">absolutely ×4 · not necessarily ×1 · at all costs ×1</span></div><a href="#review" class="btn pri">Practise these 3 places</a></aside></div></div>';}},
+ {id:'add-video',name:'Add video',cap:'Add by link or paste a transcript; one video in the library failed and can be retried',html:function(){
+  return shell('Library')+'<div class="page" style="opacity:.45"><h1>Library</h1><div class="vgrid">'+[205,95,265].map(function(h){return '<div class="thumb" style="'+thumb(h)+'"></div>';}).join('')+'</div></div>'+
+  '<div class="overlay"><div class="dlg2" role="dialog" aria-labelledby="av"><div style="display:flex;align-items:center"><h2 id="av" style="margin:0;font-size:20px">Add a video</h2><a href="#library" class="sq" aria-label="Close" style="margin-left:auto;width:32px;height:32px;background:transparent;color:var(--text-3)">'+ic('x',16)+'</a></div>'+
+  '<span class="seg" role="radiogroup" aria-label="How"><button role="radio" aria-checked="true">YouTube link</button><button role="radio" aria-checked="false">Paste transcript</button></span>'+
+  '<label for="yt-url" style="font-size:13px;color:var(--text-2)">Link to a German video</label><input class="inp" id="yt-url" value="https://www.youtube.com/watch?v=4Ja5iJtYOPw">'+
+  '<div class="found"><span class="th" style="'+thumb(265)+'"></span><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="font-size:14px">Berlin in 24 Stunden</b><span class="muted" style="font-size:13px">Stadtgeflüster · 22:05 · German subtitles found</span></span><span class="kpill" style="margin-left:auto"><i style="background:var(--known)"></i>Can be added</span></div>'+
+  '<div class="hint">'+ic('puzzle',16)+'<span style="font-size:13px">Faster with the extension: open the video on YouTube and press <b>Send to LinguaStream</b>.</span></div>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end"><a href="#library" class="btn">Cancel</a><a href="#library" class="btn pri">Add and prepare</a></div>'+
+  '<div class="failrow">'+ic('alert',16)+'<span style="flex:1;font-size:13px"><b>Couldn’t prepare "Wie Deutsche wirklich frühstücken".</b> The translation step timed out.</span><button class="btn sm">Try again</button></div></div></div>';}},
+ {id:'lists',name:'Lists',cap:'Lists with icon, colour and description; cover tilts on hover; creating a list',html:function(){
+  var L=[['H','Hamburg trip','Words from the Hamburg videos','#83BAE7',18,6],['K','Kitchen','Cooking and food',  '#FFB4A3',31,11],['V','Verbs with prefixes','Separable and inseparable','#9EE6B8',12,4],['A','A1 basics','Everyday words I keep forgetting','#FFE08A',44,0]];
+  return shell('Vocabulary')+'<div class="page"><div class="toolbar"><h1 style="margin-right:auto">Lists</h1><button class="btn pri">'+ic('plus',15)+'New list</button></div>'+
+  '<div class="books">'+L.map(function(l,i){return '<a href="#vocabulary" class="book'+(i===0?' tilt':'')+'"><span class="cover" style="background:linear-gradient(160deg,'+l[3]+' 0%, color-mix(in srgb,'+l[3]+' 75%,#000) 100%)"><span class="spine"></span><span class="licon" style="background:rgba(255,255,255,.85);width:34px;height:34px;font-size:16px">'+l[0]+'</span><b>'+l[1]+'</b><span>'+l[2]+'</span></span><span class="bmeta"><span>'+l[4]+' words</span><span>'+(l[5]?l[5]+' due':'nothing due')+'</span></span></a>';}).join('')+'</div></div>'+
+  '<div class="overlay" style="background:rgba(6,6,8,.35)"><div class="dlg2" role="dialog" aria-labelledby="nl" style="width:min(420px,92%)"><h2 id="nl" style="margin:0;font-size:20px">New list</h2>'+
+  '<label for="nl-name" style="font-size:13px;color:var(--text-2)">Name</label><input class="inp" id="nl-name" value="Berlin">'+
+  '<label for="nl-desc" style="font-size:13px;color:var(--text-2)">Description</label><input class="inp" id="nl-desc" value="Words for the trip in March">'+
+  '<span style="font-size:13px;color:var(--text-2)">Icon and colour</span><span style="display:flex;gap:6px;flex-wrap:wrap" role="radiogroup" aria-label="Colour">'+['#83BAE7','#FFB4A3','#9EE6B8','#FFE08A','#C4B5FD','#F2B880'].map(function(c,i){return '<button role="radio" aria-checked="'+(i===4)+'" aria-label="Colour '+c+'" class="cswatch" style="background:'+c+'"></button>';}).join('')+'</span>'+
+  '<span style="display:flex;gap:6px" role="radiogroup" aria-label="Icon">'+['B','★','✈','♥','☕'].map(function(x,i){return '<button role="radio" aria-checked="'+(i===0)+'" class="iconpick">'+x+'</button>';}).join('')+'</span>'+
+  '<div style="display:flex;gap:8px;justify-content:flex-end"><a href="#lists" class="btn">Cancel</a><a href="#lists" class="btn pri">Create list</a></div></div></div>';}},
+ {id:'card-editor',name:'Card editor',cap:'Edit a card and choose which sections it shows, in which order',html:function(){
+  var S=[['Clip from your video',1],['German sentence',1],['Translation of the sentence',1],['All meanings',1],['Grammar badges',0],['Your note',1],['Dictionary example',0]];
+  return shell('Review')+'<div class="page" style="align-items:center"><div class="editor2"><div style="display:flex;align-items:center;gap:10px"><a href="#review" class="btn ghost">'+ic('back',15)+'Back to review</a><h1 style="margin:0 auto 0 4px;font-size:26px">Edit card · unbedingt</h1><button class="btn pri">Save</button></div>'+
+  '<div class="ed2"><section class="group" style="padding:16px;gap:12px;flex:999 1 380px"><h2>FRONT</h2><label for="ce-clip" style="font-size:13px;color:var(--text-2)">Clip shown on the front</label><select class="selx inp" id="ce-clip"><option>Random from the 3 places on the card</option><option>Always: Ein Tag in Hamburg · 0:17</option></select>'+
+  '<label for="ce-tr" style="font-size:13px;color:var(--text-2)">Your translation (back)</label><input class="inp" id="ce-tr" value="absolutely (you really should)">'+
+  '<label for="ce-note" style="font-size:13px;color:var(--text-2)">Note (back)</label><textarea class="inp" id="ce-note">Often with sollte / musst.</textarea>'+
+  '<span class="muted" style="font-size:13px">Words with no place in your library show a dictionary example instead of a clip.</span></section>'+
+  '<section class="group" style="padding:16px;gap:8px;flex:1 1 300px"><h2>CARD LAYOUT</h2><span class="muted" style="font-size:13px">Drag to reorder. Hidden sections stay saved.</span>'+S.map(function(s){return '<div class="lrow'+(s[1]?'':' off')+'"><span class="grip" aria-hidden="true">'+ic('grip',16)+'</span><span style="flex:1">'+s[0]+'</span><label class="sw" aria-label="Show '+s[0]+'"><input type="checkbox"'+(s[1]?' checked':'')+'><span></span></label></div>';}).join('')+'<span style="font-size:13px;color:var(--text-3)">Applies to every card in this list.</span></section></div></div></div>';}},
+ {id:'extension',name:'Extension',cap:'On YouTube: send button in the player, known-% badge, and the toolbar popup in its four states',html:function(){
+  var pop=function(t,body){return '<div class="xpop"><div style="display:flex;align-items:center;gap:8px"><span class="logo" style="margin:0;font-size:13px"><i style="width:18px;height:18px;border-radius:calc(6px*var(--r))"></i>LinguaStream</span><span class="muted" style="margin-left:auto;font-size:12px">'+t+'</span></div>'+body+'</div>';};
+  return '<div class="page"><div class="ytmock"><div class="ytbar"><span class="mono muted" style="font-size:12px">youtube.com/watch?v=…</span></div><div class="ytplayer"><span class="muted" style="font-size:13px">YouTube player</span>'+
+  '<span class="xbadge">74% known</span><div class="ytctrl"><span style="flex:1"></span><button class="xsend">'+ic('arrow',14)+'Send to LinguaStream</button><span class="muted" style="font-size:12px">CC</span><span class="muted" style="font-size:12px">⚙</span></div></div>'+
+  '<span style="font-size:13px;color:var(--text-2)">The button sits in the player’s control bar. The badge shows on videos you have opened before.</span></div>'+
+  '<div class="xpops">'+
+  pop('Signed out','<span style="font-size:14px">Sign in once through the web app. The extension keeps you signed in.</span><a href="#signin" class="btn pri">Sign in with LinguaStream</a>')+
+  pop('Ready','<b style="font-size:14px">Berlin in 24 Stunden</b><span class="muted" style="font-size:13px">German subtitles found · 62% of words known</span><button class="btn pri">Send to LinguaStream</button><span class="muted" style="font-size:12px">Signed in as Nazar · <a href="#account" style="color:var(--text-2)">Account</a></span>')+
+  pop('Already added','<b style="font-size:14px">Ein Tag in Hamburg</b><span class="muted" style="font-size:13px">Already in your library · 4 words saved</span><a href="#reading" class="btn">Open in LinguaStream'+ic('arrow',14)+'</a>')+
+  pop('Can’t send','<b style="font-size:14px">This looks like a music video</b><span class="muted" style="font-size:13px">Music videos can’t be added. Try a vlog, a lesson or a podcast.</span><span class="hint" style="font-size:12px">The video wasn’t sent anywhere.</span>')+
+  '</div></div>';}},
+ {id:'demo',name:'Demo + legal',cap:'Public read-only demo: label, footer links and the attributions page',html:function(){
+  return '<div class="demobar">'+ic('alert',15)+'<span><b>Demo.</b> Read-only: nothing you change is kept, and adding videos is turned off.</span><a href="#signin" style="margin-left:auto;color:inherit">Friends sign in here</a></div>'+shell('')+
+  '<div class="page"><div class="sum"><h1>Attributions</h1><p class="muted" style="margin:0">LinguaStream is built on open data. Thank you to the people behind it.</p>'+
+  '<div class="group"><div class="srow"><span class="lab"><b>Wiktextract (from Wiktionary)</b><span>Dictionary entries, meanings, forms and examples. Wiktionary content is available under CC BY-SA.</span></span><a href="https://kaikki.org" class="btn sm">kaikki.org</a></div>'+
+  '<div class="srow"><span class="lab"><b>FrequencyWords</b><span>Word frequency ranks, built from subtitle corpora. Licence as stated in its repository.</span></span><a href="https://github.com/hermitdave/FrequencyWords" class="btn sm">GitHub</a></div>'+
+  '<div class="srow"><span class="lab"><b>Sample videos</b><span>Demo videos are used with permission of their creators.</span></span></div></div>'+
+  '<footer class="foot"><a href="#demo">Impressum</a><a href="#demo">Privacy</a><a href="#demo">Attributions</a><span class="muted" style="margin-left:auto">YouTube videos load only after you agree.</span></footer></div></div>';}}
+];
+var ORDER=['signin','onboarding','extension','library','add-video','reading','word-details','words-tab','theater','saved','search','vocabulary','connections','lists','review','card-editor','review-done','account','prefs-subtitles','prefs-words','demo'];
+SCREENS.sort(function(a,b){return ORDER.indexOf(a.id)-ORDER.indexOf(b.id);});
+function thumb(h){return 'background:linear-gradient(140deg,hsl('+h+' 32% 34%) 0%,hsl('+((h+40)%360)+' 28% 16%) 100%)';}
+function shell(active){var l=function(n,href,extra){return '<a class="nv" href="#'+href+'"'+(active===n?' aria-current="page"':'')+'>'+n+(extra||'')+'</a>';};
+  return '<header class="topnav"><span class="logo"><i></i>LinguaStream</span>'+l('Library','library')+l('Vocabulary','vocabulary')+l('Review','review','<span class="count">30</span>')+
+  '<a href="#search" class="searchbtn">'+ic('search',16)+'Search your videos<span class="kbd" style="margin-left:auto">⌘K</span></a><a href="#account" class="avatar" aria-label="Account">NS</a></header>';}
+function snav(on){var items=[['h','LEARNING'],['i','Languages'],['i','Word colours','prefs-words'],['i','Word popups','prefs-words'],['h','VIDEO'],['i','Subtitles','prefs-subtitles'],['i','Translation'],['h','GENERAL'],['i','Appearance'],['i','Shortcuts'],['i','Privacy']];
+  return '<nav class="snav" aria-label="Settings sections"><b style="font-size:20px;padding:0 10px 12px">Settings</b>'+items.map(function(n){return n[0]==='h'?'<span class="h">'+n[1]+'</span>':'<a href="#'+(n[2]||location.hash.slice(1)||'prefs-subtitles')+'"'+(n[1]===on?' aria-current="page"':'')+'>'+n[1]+'</a>';}).join('')+'</nav>';}
+
+function buildScreens(){
+  var app=document.getElementById('app'),nav=document.getElementById('nav');
+  SCREENS.forEach(function(s){
+    var d=document.createElement('div');d.className='scr'+(s.cls?' '+s.cls:'');d.id='scr-'+s.id;d.innerHTML=s.html();
+    if(s.id==='words-tab'){d.setAttribute('data-de','show');d.setAttribute('data-en','blur');}
+    app.appendChild(d);
+    var a=document.createElement('a');a.href='#'+s.id;a.textContent=s.name;a.dataset.id=s.id;nav.appendChild(a);
+  });
+  app.addEventListener('click',function(e){
+    var t=e.target.closest('[data-go]');if(t){e.preventDefault();location.hash=t.dataset.go;return;}
+    var sz=e.target.closest('.tsz button');if(sz){T.ts=sz.dataset.v;apply();return;}
+    var stb=e.target.closest('.statusseg button');if(stb){stb.parentNode.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(b===stb));});return;}
+    var vb=e.target.closest('.vis .opts button');if(vb){var scr=vb.closest('.scr');scr.setAttribute('data-'+vb.dataset.track,vb.dataset.v);vb.parentNode.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-checked',String(b===vb));});return;}
+    var rg=e.target.closest('[role=radiogroup] [role=radio]');if(rg&&!rg.closest('.tsz')){rg.parentNode.querySelectorAll('[role=radio]').forEach(function(b){b.setAttribute('aria-checked',String(b===rg));});return;}
+    var rt=e.target.closest('#rv-toggle');if(rt){var bk=document.getElementById('rv-back'),gr=document.getElementById('rv-grades'),show=bk.style.display==='none';bk.style.display=show?'':'none';gr.style.display=show?'':'none';rt.firstChild.textContent=show?'Hide answer':'Show answer';return;}
+    var hm=e.target.closest('#hide-means');if(hm){var onm=hm.getAttribute('aria-pressed')!=='true';hm.setAttribute('aria-pressed',String(onm));document.getElementById('vlist').classList.toggle('hidemeans',onm);hm.querySelector('span').textContent=onm?'Show meanings':'Hide meanings';hm.querySelector('use').setAttribute('href',onm?'#i-eyeoff':'#i-eye');return;}
+    var qb=e.target.closest('.qs button[aria-pressed]');if(qb){qb.parentNode.querySelectorAll('button[aria-pressed]').forEach(function(b){b.setAttribute('aria-pressed',String(b===qb));});return;}
+    var ht=e.target.closest('#hide-tr');if(ht){var on=ht.getAttribute('aria-pressed')!=='true';ht.setAttribute('aria-pressed',String(on));ht.querySelector('span').textContent=on?'Translations hidden':'Translations shown';document.querySelectorAll('.hidden-gl').forEach(function(g){g.style.color=on?'transparent':'var(--text-2)';g.style.background=on?'rgba(255,255,255,.1)':'transparent';});ht.querySelector('use').setAttribute('href',on?'#i-eyeoff':'#i-eye');return;}
+  });
+}
+function route(){
+  var id=(location.hash||'#library').slice(1);var s=SCREENS.filter(function(x){return x.id===id;})[0]||SCREENS.filter(function(x){return x.id==='library';})[0];
+  document.querySelectorAll('.scr').forEach(function(el){el.classList.toggle('on',el.id==='scr-'+s.id);});
+  document.querySelectorAll('#nav a').forEach(function(a){if(a.dataset.id===s.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.getElementById('cap').innerHTML='<b>'+s.name+'</b>'+s.cap;
+}
+buildEditor();buildScreens();if(T.preset===undefined)T.preset=0;apply();route();
+window.addEventListener('hashchange',route);
+})();
+</script>
+</body>
+</html>
