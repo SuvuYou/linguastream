@@ -8,6 +8,53 @@ Newest first.
 
 | ID (links to the day file) | Decision | Date | Status |
 |---|---|---|---|
+| [D-137](decisions-2026-11-27-quotas.md) | Rank bands widen with rank; all bands start closed; word chips without a default background | 2026-12-02 | accepted |
+| [D-136](decisions-2026-11-27-quotas.md) | Words tab: collapsible rank bands of word chips grouped by uses; a word opens the subtitle popup | 2026-12-02 | accepted (band default and chip look superseded by D-137) |
+| [D-135](decisions-2026-11-27-quotas.md) | Words tab: distinct-word counts under the bar; a word opens details with its uses in the video; library cards get a coverage bar | 2026-12-02 | accepted (list layout and opening details superseded by D-136) |
+| [D-134](decisions-2026-11-27-quotas.md) | Coverage counts word uses; known includes ignored; the watch page reuses the word pack | 2026-12-02 | accepted (band width superseded by D-137) |
+| [D-133](decisions-2026-11-27-quotas.md) | Lemmas are corrected against the dictionary; tracks carry an analysis version | 2026-12-02 | accepted |
+| [D-132](decisions-2026-11-27-quotas.md) | The spoken-word mark has its own colour | 2026-12-02 | accepted |
+| [D-131](decisions-2026-11-27-quotas.md) | The spoken-word mark can be turned off | 2026-12-02 | accepted |
+| [D-130](decisions-2026-11-27-quotas.md) | Word colour palette: 10 colour families, 3 shades each | 2026-12-02 | accepted |
+| [D-129](decisions-2026-11-27-quotas.md) | Word colours: preset swatches, settings in a dialog and on Account, stored in preferences | 2026-12-02 | accepted (palette widened by D-130) |
+| [D-128](decisions-2026-11-27-quotas.md) | No current-word mark on hand-made captions | 2026-12-02 | accepted |
+| [D-127](decisions-2026-11-27-quotas.md) | Current word from word timings, estimated where captions have none; hover translation found from the pointer | 2026-12-02 | accepted (estimate for hand-made captions superseded by D-128) |
+| [D-126](decisions-2026-11-27-quotas.md) | Onboarding: server redirect, two steps, preview from the API | 2026-12-02 | accepted |
+| [D-125](decisions-2026-11-27-quotas.md) | v1 language values: learning German; native English or Ukrainian; interface English | 2026-12-02 | accepted |
+| [D-124](decisions-2026-11-27-quotas.md) | Placement by frequency band; the band's sample words are the check (answers Q-05) | 2026-12-02 | accepted |
+| [D-123](decisions-2026-11-27-quotas.md) | Transcript filter matches are a neutral chip, not accent or a status hue | 2026-12-02 | accepted |
+| [D-122](decisions-2026-11-27-quotas.md) | User preferences live in a JSONB column on users, merged over defaults | 2026-12-02 | accepted |
+| [D-121](decisions-2026-11-27-quotas.md) | Your translation belongs to a meaning, the note to the word; the card front can be pinned | 2026-12-02 | accepted |
+| [D-120](decisions-2026-11-27-quotas.md) | Nouns keep their written form as lemma when the dictionary has it as a noun | 2026-12-02 | superseded by D-133 |
+| [D-119](decisions-2026-11-27-quotas.md) | Meaning in context: Gemini picks on lookup, the learner can change it | 2026-12-01 | accepted |
+| [D-118](decisions-2026-11-27-quotas.md) | Review replaces Study; clips play only their line; undo restores the logged state | 2026-12-01 | accepted |
+| [D-117](decisions-2026-11-27-quotas.md) | FSRS-6 via ts-fsrs on the server; the queue carries everything the card needs | 2026-12-01 | accepted |
+| [D-116](decisions-2026-11-27-quotas.md) | Saving: one connection per line, known words stay known, no decks yet | 2026-12-01 | accepted |
+| [D-115](decisions-2026-11-27-quotas.md) | Word details replace the transcript in the sidebar; tabs only with data | 2026-11-27 | accepted |
+| [D-114](decisions-2026-11-27-quotas.md) | Word popup on the video; colours on the video and in the transcript; pause while reading | 2026-11-27 | accepted |
+| [D-113](decisions-2026-11-27-quotas.md) | Word lookup by line and word position; statuses travel in the word pack | 2026-11-27 | accepted |
+| [D-112](decisions-2026-11-27-quotas.md) | Dictionary import in Node; missing words and compounds from one Gemini batch per video; first sense as the default gloss | 2026-11-27 | accepted |
+| [D-111](decisions-2026-11-27-quotas.md) | Lemma counts leave out names and count separable verbs once; full-text index waits for C2 | 2026-11-27 | accepted |
+| [D-110](decisions-2026-11-27-quotas.md) | Translation reports progress per chunk and fails with a reason | 2026-11-27 | accepted |
+| [D-109](decisions-2026-11-27-quotas.md) | Sign-in hardening: same-origin, recent sign-in; sign-up closed in Firebase | 2026-11-27 | accepted |
+| [D-108](decisions-2026-11-27-quotas.md) | API and worker wait for Postgres and Redis at start-up | 2026-11-27 | accepted |
+| [D-107](decisions-2026-11-27-quotas.md) | AI prompts live in `apps/api/src/ai/prompts`, written in English | 2026-11-27 | accepted |
+| [D-106](decisions-2026-11-27-quotas.md) | Translation: numbered lines with context; a failed translation doesn't block the video | 2026-11-27 | accepted |
+| [D-105](decisions-2026-11-27-quotas.md) | Library thumbnails load like the YouTube player: freely in the private instance, after consent elsewhere | 2026-11-27 | accepted |
+| [D-104](decisions-2026-11-27-quotas.md) | Signed-in pages use a top bar, not a sidebar | 2026-11-27 | accepted |
+| [D-103](decisions-2026-11-27-quotas.md) | Library cards show no YouTube thumbnails until the YouTube consent exists | 2026-11-27 | superseded by D-105 |
+| [D-102](decisions-2026-11-27-quotas.md) | spaCy runs as a sidecar service | 2026-11-27 | accepted |
+| [D-101](decisions-2026-11-27-quotas.md) | Quota units and limits: characters per day, AI calls per day, $10 monthly cap | 2026-11-27 | accepted |
+| [D-100](decisions-2026-11-26-indexes.md) | Processing: separate worker process, resume at the failed step, IDs-only jobs | 2026-11-26 | accepted |
+| [D-099](decisions-2026-11-26-indexes.md) | No music check in the private instance | 2026-11-26 | accepted |
+| [D-098](decisions-2026-11-26-indexes.md) | Session cookie stays SameSite=Lax; CSRF is the API's Origin check | 2026-11-26 | accepted |
+| [D-097](decisions-2026-11-26-indexes.md) | Indexes on the current model; foreign keys used by deletes are indexed | 2026-11-26 | accepted |
+| [D-096](decisions-2026-11-25-design-system-and-data-model.md) | Database naming (snake_case tables, camelCase code) and UUID v7 IDs | 2026-11-25 | accepted |
+| [D-095](decisions-2026-11-25-design-system-and-data-model.md) | Line translations are stored per language and kept | 2026-11-25 | accepted |
+| [D-094](decisions-2026-11-25-design-system-and-data-model.md) | Deleting a video keeps its connections | 2026-11-25 | accepted |
+| [D-093](decisions-2026-11-25-design-system-and-data-model.md) | A vocabulary word is a lemma | 2026-11-25 | accepted |
+| [D-092](decisions-2026-11-25-design-system-and-data-model.md) | New baseline migration; no data is kept | 2026-11-25 | accepted |
+| [D-091](decisions-2026-11-25-design-system-and-data-model.md) | The Theme Studio file in the repo is the design source; the artifact mirrors it | 2026-11-25 | accepted |
 | [D-090](decisions-2026-11-21-parallel-frontend-and-trello.md) | The roadmap follows the study plan: Foundation needs only Block B; deployment moves to Demo | 2026-11-21 | accepted |
 | [D-089](decisions-2026-11-21-parallel-frontend-and-trello.md) | Visual design: graphite with a blue accent; the Theme Studio is the reference | 2026-11-21 | accepted |
 | [D-088](decisions-2026-11-21-parallel-frontend-and-trello.md) | Trello boards track the build order of every section | 2026-11-21 | accepted |
@@ -16,7 +63,7 @@ Newest first.
 | [D-085](decisions-2026-11-20-spikes-done.md) | Prisma stays the database library | 2026-11-20 | accepted |
 | [D-084](decisions-2026-11-20-spikes-done.md) | Rejected punctuation chunks keep their punctuation; long runs split at pauses | 2026-11-20 | accepted |
 | [D-083](decisions-2026-11-20-spikes-done.md) | Spike follow-ups and a word-data spike before the feature order | 2026-11-20 | accepted |
-| [D-082](decisions-2026-11-20-spikes-done.md) | Security requirements | 2026-11-20 | accepted |
+| [D-082](decisions-2026-11-20-spikes-done.md) | Security requirements | 2026-11-20 | accepted (SameSite part superseded by D-098) |
 | [D-081](decisions-2026-11-20-spikes-done.md) | The join rule checks verbs with Wiktextract; spaCy always runs after normalisation | 2026-11-20 | accepted |
 | [D-080](decisions-2026-11-20-spikes-done.md) | Revocation checked on every API call, cached briefly per user | 2026-11-20 | accepted |
 | [D-079](decisions-2026-11-20-spikes-done.md) | Extension sign-in spike 003 done | 2026-11-20 | accepted |
@@ -51,7 +98,7 @@ Newest first.
 | [D-050](decisions-2026-11-17-backend-and-word-data.md) | Models: LLM punctuation, spaCy `sm`, one translation model | 2026-11-17 | accepted (punctuation updated by D-064) |
 | [D-049](decisions-2026-11-17-backend-and-word-data.md) | Backend stack: NestJS, BullMQ, Postgres on the VPS, Postgres search | 2026-11-17 | accepted |
 | [D-048](decisions-2026-11-17-backend-and-word-data.md) | Study plan covers app and non-app technologies separately | 2026-11-17 | accepted (updated by D-061) |
-| [D-047](decisions-2026-11-17-backend-and-word-data.md) | Vocabulary, connections and cards | 2026-11-17 | accepted (updated by D-063) |
+| [D-047](decisions-2026-11-17-backend-and-word-data.md) | Vocabulary, connections and cards | 2026-11-17 | accepted (updated by D-063, D-094) |
 | [D-046](decisions-2026-11-17-backend-and-word-data.md) | Planning comes before the roadmap | 2026-11-17 | accepted (superseded by D-062) |
 | [D-045](decisions-2026-11-17-backend-and-word-data.md) | Lists are decks; one vocabulary, words in many decks | 2026-11-17 | accepted (open question answered by D-047) |
 | [D-044](decisions-2026-11-17-backend-and-word-data.md) | One-shot AI explanation allowed as an exception to "no AI chat" | 2026-11-17 | accepted |
@@ -62,7 +109,7 @@ Newest first.
 | [D-039](decisions-2026-11-16-legal-design-and-deployments.md) | Legal design final; extension in a separate private repository | 2026-11-16 | accepted |
 | [D-038](decisions-2026-11-16-legal-design-and-deployments.md) | Private instance for friends plus a read-only demo; public edition deferred | 2026-11-16 | accepted (privacy note added by D-066) |
 | [D-037](decisions-2026-11-16-legal-design-and-deployments.md) | Launch conditions for the public edition | 2026-11-16 | accepted (public edition deferred: D-038) |
-| [D-036](decisions-2026-11-16-legal-design-and-deployments.md) | Unlawful sources: music blocked, video-ID blocklist, terms clause | 2026-11-16 | accepted |
+| [D-036](decisions-2026-11-16-legal-design-and-deployments.md) | Unlawful sources: music blocked, video-ID blocklist, terms clause | 2026-11-16 | accepted (music part superseded by D-099 for the private instance) |
 | [D-035](decisions-2026-11-16-legal-design-and-deployments.md) | Two-edition design confirmed; recruiter showcase; accepted risks | 2026-11-16 | accepted |
 | [D-034](decisions-2026-11-16-legal-design-and-deployments.md) | Legal risk position after the 2026-11-16 review | 2026-11-16 | accepted (lawyer recommendation set aside by D-061) |
 | [D-033](decisions-2026-11-16-legal-design-and-deployments.md) | Model provider terms: adults only, paid tier | 2026-11-16 | accepted |
@@ -94,7 +141,7 @@ Newest first.
 | [D-007](decisions-2026-11-15-capture-pipeline-and-word-data.md) | The server never fetches from YouTube | 2026-11-15 | accepted |
 | [D-006](decisions-2026-11-14-scope-stack-and-deployment.md) | Deploy to one VPS with Docker Compose | 2026-11-14 | accepted |
 | [D-005](decisions-2026-11-14-scope-stack-and-deployment.md) | Word status per lemma, marked by hand, with a placement step | 2026-11-14 | accepted |
-| [D-004](decisions-2026-11-14-scope-stack-and-deployment.md) | Replace SM-2 with FSRS | 2026-11-14 | accepted |
+| [D-004](decisions-2026-11-14-scope-stack-and-deployment.md) | Replace SM-2 with FSRS | 2026-11-14 | accepted (updated by D-092) |
 | [D-003](decisions-2026-11-14-scope-stack-and-deployment.md) | Scope: private libraries, YouTube + own uploads | 2026-11-14, updated 2026-11-15 | accepted (uploads reopened: D-030) |
 | [D-002](decisions-2026-11-14-scope-stack-and-deployment.md) | YouTube captions through a browser extension | 2026-11-14 | superseded by D-009 |
 | [D-001](decisions-2026-11-14-scope-stack-and-deployment.md) | Drop Jellyfin and video file storage | 2026-11-14, updated 2026-11-15 | accepted (upload parts reopened: D-030) |

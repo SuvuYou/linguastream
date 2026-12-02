@@ -13,7 +13,7 @@ Private instance: accounts are created by hand, no public sign-up (D-038).
 | Landing page + sign-in modal, Firebase loaded lazily | UI | Landing | ⏳ | D-013 |
 | Impressum, privacy policy, terms for public users | Compliance | Every page | ⏳ | The demo has its own: `target/demo.md` |
 | DSA notice form + report button | UI + Compliance | Every page | ⏳ | `legal/dsa.md` |
-| Onboarding: learning, native (and UI) language in one step (feature review #54) | UI | Onboarding | ⬜ | D-057 |
+| Onboarding: learning, native (and UI) language in one step (feature review #54) | UI | Onboarding | ✅ | D-057, D-125, D-126. `PATCH /api/user` (change 042); languages step, redirect for users not onboarded, Account → Change languages (change 044) |
 | Themes: light, dark, system (feature review #62) | UI | Every page | ⬜ |  |
 | Usage page: per-feature usage against quotas (feature review #64) | UI | Account | ⬜ |  |
 | Signed-in devices with sign-out (feature review #65) | UI | Account | ⏳ | Maybe never: needs our own session table |

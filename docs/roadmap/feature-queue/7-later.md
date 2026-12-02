@@ -16,7 +16,7 @@ Deferred, postponed or at the bottom of the feature list, in that order.
 | 9 | "Explain" a line or word with AI (#17) | [word-lookup](../../features/target/word-lookup.md) | ⏳ | D-044 |
 | 10 | Ready-made word lists from an open source (#47) | [vocabulary](../../features/target/vocabulary.md) | ⏳ |  |
 | 11 | Signed-in devices (#65) | [account](../../features/target/account.md) | ⏳ | Maybe never |
-| 12 | German compound nouns | [vocabulary](../../features/target/vocabulary.md) | ⏳ | D-055; may move into Core with Q-42 |
+| 12 | German compound nouns | [vocabulary](../../features/target/vocabulary.md) | ⏳ | D-055; parts shown for compounds missing from the dictionary since D-112 (change 031) |
 | 13 | Word fix suggestions for misheard words (#69) | [processing](../../features/target/processing.md) | ⏳ | D-076 |
 | | **Also later** | | | |
 | 14 | Separate interface language (#66) | [account](../../features/target/account.md) | ⏳ |  |

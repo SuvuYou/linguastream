@@ -1,12 +1,15 @@
 # Vocabulary model (D-004, D-005)
 
-- `UserWord(user_id, language, lemma, status, status_source)` is the source of truth for word coloring.
+- `vocabulary_words(user_id, language, lemma, status, status_source)` is the source of truth for word coloring; one row per lemma, homographs included (D-093). Full model: `changes/006-data-model/spec.md`.
 - `LemmaFrequency(language, lemma, rank)`.
+- **Placement** (D-005, D-124): placement words are `vocabulary_words` rows with `status = known`, `status_source = placement`; `users.placement_rank` and `users.onboarded_at` record the choice. `GET /api/placement` (bands, samples, coverage; cached per language), `PUT /api/placement` (one transaction: drop unsaved placement rows above the rank, `createMany … skipDuplicates` up to it). The user's languages (`native_language`, `learning_language`, `ui_language`) change through `PATCH /api/user` (D-125). Change 042. The bands response also carries the level preview line with each word's rank (change 044). In the web app, `requireOnboarded()` redirects users with no `onboarded_at` to `/onboarding` from the dashboard layout and the watch page (D-126).
 - One global vocabulary per user; decks group its words many-to-many (D-045).
-- **Connections** (D-047): each saved moment of a word (video, line, copied sentence and translation). Deleted with their video; a word may have none.
+- **Connections** (D-047): each saved moment of a word (video, line, copied sentence and translation, YouTube ID, title, clip times). They survive their video's deletion and keep playing the clip from YouTube (D-094); a word may have none.
 - **Meanings** (D-063): each connection stores its meaning (dictionary sense) when known; the card back lists all meanings and marks those of the word's connections. How the meaning is set: Q-34.
-- **Schedule per word** (D-047). The card front shows a random connection (skipping uploads whose file is not on this device); a word without connections shows a Wiktextract example, no clip. The back lists all connections.
-- Saving a word sets its status to "learning"; saving it again adds a connection, not a card (D-047).
-- `Card` links to `UserWord`; scheduling moves from SM-2 to FSRS fields.
+- **Your translation and note** (D-121): `vocabulary_words.sense_translations` holds the learner's text per dictionary sense with the gloss it was written for, `own_translation` the one for all meanings, `note` the note. `GET`/`PATCH /api/vocabulary/words/:wordId` (change 039).
+- **Schedule per word** (D-047). The card front shows a random connection, or the one pinned in `cards.front_connection_id` (skipping uploads whose file is not on this device); a word without connections shows a Wiktextract example, no clip. The back lists all connections.
+- Saving a word sets its status to "learning" unless it is known; saving it again from another line adds a connection, not a card; the same line adds nothing (D-047, D-116). `POST /api/videos/:videoId/lines/:index/words/:i/save`, one transaction (change 035).
+- `Card` links to `UserWord`; scheduling uses FSRS-6 (ts-fsrs) on the API: `GET /api/review/queue`, `POST /api/review/cards/:cardId/grade`, review logs keep the state before each grade (D-117).
 - Each subtitle line stores its words as JSON (surface, lemma, POS, morphology, offsets, start time where known) and an indexed lemma array; a lemma-count table per video gives the ranked word list and the coverage score, computed per user (D-052).
 - Word status and the FSRS schedule are independent (D-041). Review direction is a display choice; one schedule per card (D-042).
+- **Word colours** (D-129): per-status colour, on/off and background-or-text in `users.preferences.word_colours`; the watch page sets the status colour variables from them (change 046).

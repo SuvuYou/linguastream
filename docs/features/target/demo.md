@@ -8,6 +8,6 @@ Separate public, read-only deployment for recruiters (D-038).
 | Preloaded rights-cleared sample videos | Data | Demo | ⬜ | Q-27 |
 | Discard visitor changes (nightly reset or per session) | Backend | Demo | ⬜ | Q-27 |
 | No login | UI | Demo | ⬜ | Preferred (D-038) |
-| Impressum, privacy note, YouTube consent prompt, demo label | Compliance | Demo | ⬜ | `legal/public-pages.md` |
+| Impressum, privacy note, YouTube consent prompt, demo label | Compliance | Demo | ⬜ | `legal/public-pages.md`. The prompt also gates library thumbnails (D-105) |
 | Attributions page (Wiktextract, FrequencyWords) | Compliance | Demo | ⬜ | Guardrail 9 |
 | README, screen recording, load-test numbers | Infra | Repository | ⬜ | |
