@@ -3,6 +3,7 @@ import type { Line } from "@linguastream/contracts";
 import {
   activeIndex,
   filterLines,
+  matchRanges,
   formatTime,
   groupByMarker,
   lastStartedIndex,
@@ -102,6 +103,21 @@ describe("filterLines", () => {
     expect(filterLines(ls, "hafen").map((l) => l.index)).toEqual([0]);
     expect(filterLines(ls, "HARBOUR").map((l) => l.index)).toEqual([0]);
     expect(filterLines(ls, "  ")).toHaveLength(2);
+  });
+});
+
+describe("matchRanges", () => {
+  it("finds every match ignoring case, without overlaps", () => {
+    expect(matchRanges("Hafen und hafenstadt", "HAFEN")).toEqual([
+      [0, 5],
+      [10, 15],
+    ]);
+    expect(matchRanges("aaaa", "aa")).toEqual([
+      [0, 2],
+      [2, 4],
+    ]);
+    expect(matchRanges("Hafen", "  ")).toEqual([]);
+    expect(matchRanges("Hafen", "x")).toEqual([]);
   });
 });
 

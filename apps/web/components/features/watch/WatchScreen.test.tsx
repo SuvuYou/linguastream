@@ -365,6 +365,9 @@ describe("WatchScreen", () => {
 
     expect(panel.getAllByText(/Fischmarkt/).length).toBeGreaterThan(0);
     expect(panel.queryByText("Guten Morgen aus Hamburg!")).toBeNull();
+    const marks = panel.getAllByText("Fischmarkt", { selector: "mark" });
+    expect(marks.length).toBeGreaterThan(0);
+    expect(marks[0]!.closest("[lang]")).toHaveAttribute("lang", "de");
 
     await user.type(
       panel.getByRole("searchbox", { name: "Filter lines" }),
@@ -796,6 +799,21 @@ describe("WatchScreen", () => {
       await waitFor(async () => expect((await word("Hafen")).className).toContain("bg-unknown"));
       return fake;
     }
+
+    it("marks filter matches in the transcript and keeps the status colour inside", async () => {
+      await renderLine();
+      const panel = await transcript();
+      const user = userEvent.setup();
+      await user.click(panel.getByRole("button", { name: "Filter lines" }));
+      await user.type(panel.getByRole("searchbox", { name: "Filter lines" }), "hafen");
+      const marks = await panel.findAllByText("Hafen", { selector: "mark span" });
+      expect(marks[0]).toHaveClass("text-unknown");
+      const box = panel.getByRole("searchbox", { name: "Filter lines" });
+      await user.clear(box);
+      await user.type(box, "harbour");
+      const inTranslation = await panel.findAllByText("harbour", { selector: "mark" });
+      expect(inTranslation[0]!.closest("[lang]")).toHaveAttribute("lang", "en");
+    });
 
     it("colours words by status on the video and in the transcript", async () => {
       await renderLine();

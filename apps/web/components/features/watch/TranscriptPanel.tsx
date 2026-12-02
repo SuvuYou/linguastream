@@ -311,6 +311,7 @@ export default function TranscriptPanel({
                     originalVisibility={visibility.original}
                     translationVisibility={visibility.translation}
                     statuses={statuses}
+                    query={query}
                     onSeek={seekTo}
                     setRef={setRef}
                   />

@@ -101,6 +101,17 @@ export function filterLines(lines: readonly Line[], query: string): Line[] {
   );
 }
 
+export type TextRange = readonly [start: number, end: number];
+
+export function matchRanges(text: string, query: string): TextRange[] {
+  const q = query.trim().toLocaleLowerCase();
+  const lower = text.toLocaleLowerCase();
+  if (!q || lower.length !== text.length) return [];
+  const ranges: TextRange[] = [];
+  for (let at = lower.indexOf(q); at !== -1; at = lower.indexOf(q, at + q.length)) ranges.push([at, at + q.length]);
+  return ranges;
+}
+
 export function formatTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(total / 3600);
