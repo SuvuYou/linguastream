@@ -98,12 +98,15 @@ model Line {
   words   Json
   lemmas  String[] @default([])
 
+  searchVector Unsupported("tsvector")? @default(dbgenerated("to_tsvector('german_all'::regconfig, text)")) @map("search_vector")
+
   track        Track             @relation(fields: [trackId], references: [id], onDelete: Cascade)
   translations LineTranslation[]
   connections  Connection[]
 
   @@unique([trackId, index])
   @@index([lemmas], type: Gin)
+  @@index([searchVector], type: Gin)
   @@map("lines")
 }
 
@@ -127,12 +130,14 @@ model LineTranslation {
   translationId String @map("translation_id") @db.Uuid
   lineId        String @map("line_id") @db.Uuid
   text          String
+  searchVector  Unsupported("tsvector")? @default(dbgenerated("to_tsvector('simple'::regconfig, text)")) @map("search_vector")
 
   translation TrackTranslation @relation(fields: [translationId], references: [id], onDelete: Cascade)
   line        Line             @relation(fields: [lineId], references: [id], onDelete: Cascade)
 
   @@id([translationId, lineId])
   @@index([lineId])
+  @@index([searchVector], type: Gin)
   @@map("line_translations")
 }
 

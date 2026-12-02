@@ -7,6 +7,7 @@ import { HealthController } from "./health/health.controller";
 import { HttpModule } from "./http/http.module";
 import { PlacementModule } from "./placement/placement.module";
 import { PreferencesModule } from "./preferences/preferences.module";
+import { SearchModule } from "./search/search.module";
 import { ProcessingModule } from "./processing/processing.module";
 import { ReviewModule } from "./review/review.module";
 import { UsageModule } from "./usage/usage.module";
@@ -29,6 +30,7 @@ import { VocabularyModule } from "./vocabulary/vocabulary.module";
     UsageModule,
     PreferencesModule,
     PlacementModule,
+    SearchModule,
   ],
   controllers: [HealthController],
 })
