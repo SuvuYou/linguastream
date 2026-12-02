@@ -3,6 +3,7 @@
 import { LIBRARY_SEARCH_MAX } from "@linguastream/contracts";
 import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
@@ -28,12 +29,11 @@ export default function LibrarySearch({
   };
 
   return (
-    <div className="relative flex h-9 w-full items-center text-sm sm:w-72">
-      <Search
-        aria-hidden="true"
-        className="pointer-events-none absolute left-3 size-4 text-text-3"
-      />
-      <input
+    <InputGroup className="h-9 w-full bg-raised sm:w-72">
+      <InputGroupAddon>
+        <Search aria-hidden="true" className="size-4 text-text-3" />
+      </InputGroupAddon>
+      <InputGroupInput
         ref={input}
         type="search"
         value={draft}
@@ -47,21 +47,23 @@ export default function LibrarySearch({
         }}
         placeholder="Search by title or channel"
         aria-label="Search the library"
-        className="h-full w-full rounded-md border border-border bg-raised pr-9 pl-9 placeholder:text-text-3 focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ring [&::-webkit-search-cancel-button]:appearance-none"
+        className="text-sm [&::-webkit-search-cancel-button]:appearance-none"
       />
       {draft && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => {
-            change("", true);
-            input.current?.focus();
-          }}
-          className="absolute right-1 flex size-7 items-center justify-center rounded-sm text-text-3 hover:bg-raised-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <X aria-hidden="true" className="size-4" />
-        </button>
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            size="icon-xs"
+            aria-label="Clear search"
+            onClick={() => {
+              change("", true);
+              input.current?.focus();
+            }}
+            className="size-7 text-text-3 hover:bg-raised-2 hover:text-foreground"
+          >
+            <X aria-hidden="true" className="size-4" />
+          </InputGroupButton>
+        </InputGroupAddon>
       )}
-    </div>
+    </InputGroup>
   );
 }

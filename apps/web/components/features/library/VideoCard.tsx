@@ -4,6 +4,7 @@ import { knownPercent, type Coverage, type LibraryVideo } from "@linguastream/co
 import { CircleAlert, LoaderCircle, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import type { CardState } from "@/lib/library/card-state";
 import { addedLabel, coverTint, thumbnailUrl } from "@/lib/library/format";
 import { TRANSLATION_FAILURE_SHORT } from "@/lib/processing/stages";
@@ -172,11 +173,11 @@ export default function VideoCard({
       />
       {state.kind === "failed" && state.retryable && (
         <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-video items-end justify-center pb-3 text-[13px] font-semibold">
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={onRetry}
             disabled={retrying}
-            className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="pointer-events-auto rounded-md px-3 text-[13px] hover:bg-primary hover:opacity-90 disabled:opacity-60"
           >
             {retrying ? (
               <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin motion-reduce:animate-none" />
@@ -185,7 +186,7 @@ export default function VideoCard({
             )}
             {retryFailed ? "Couldn't start. Try again" : "Try again"}
             <span className="sr-only">: {video.title}</span>
-          </button>
+          </Button>
         </div>
       )}
     </article>

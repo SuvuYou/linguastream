@@ -33,6 +33,9 @@ function PaginationItem({ ...props }: React.ComponentProps<"li">) {
   return <li data-slot="pagination-item" {...props} />
 }
 
+const PAGINATION_ITEM =
+  "w-auto min-w-8 rounded-sm px-1.5 text-[13px] text-text-2 tabular-nums aria-disabled:pointer-events-none aria-disabled:opacity-40 data-[active=true]:bg-tab-on data-[active=true]:font-semibold data-[active=true]:text-accent-text"
+
 type PaginationLinkProps = {
   isActive?: boolean
 } & Pick<React.ComponentProps<typeof Button>, "size"> &
@@ -49,10 +52,7 @@ function PaginationLink({
       asChild
       variant="ghost"
       size={size}
-      className={cn(
-        "w-auto min-w-8 rounded-sm px-1.5 text-[13px] text-text-2 tabular-nums aria-disabled:pointer-events-none aria-disabled:opacity-40 data-[active=true]:bg-tab-on data-[active=true]:font-semibold data-[active=true]:text-accent-text",
-        className,
-      )}
+      className={cn(PAGINATION_ITEM, className)}
     >
       <a
         aria-current={isActive ? "page" : undefined}
@@ -61,6 +61,27 @@ function PaginationLink({
         {...props}
       />
     </Button>
+  )
+}
+
+function PaginationButton({
+  className,
+  isActive,
+  size = "icon-sm",
+  ...props
+}: { isActive?: boolean } & Pick<React.ComponentProps<typeof Button>, "size"> &
+  React.ComponentProps<"button">) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size={size}
+      aria-current={isActive ? "page" : undefined}
+      data-slot="pagination-button"
+      data-active={isActive}
+      className={cn(PAGINATION_ITEM, "font-mono text-xs", className)}
+      {...props}
+    />
   )
 }
 
@@ -137,6 +158,7 @@ function PaginationSummary({
 
 export {
   Pagination,
+  PaginationButton,
   PaginationContent,
   PaginationEllipsis,
   PaginationItem,

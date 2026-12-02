@@ -1,12 +1,16 @@
 "use client";
 
-import type { SearchClip, SearchMatch, SearchWord } from "@linguastream/contracts";
+import type { SearchClip, SearchMatch, SearchScope, SearchWord } from "@linguastream/contracts";
 import { Check, Play, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import ClipPlayer from "@/components/features/review/ClipPlayer";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Toggle } from "@/components/ui/toggle";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLibrarySearch, useSaveClipWord } from "@/hooks/useLibrarySearch";
@@ -28,6 +32,24 @@ const SECTIONS: Record<SearchMatch, string> = {
   translation: "In your translation",
 };
 
+const SCOPES: [SearchScope, string][] = [
+  ["original", "Original"],
+  ["translation", "Translation"],
+  ["both", "Both"],
+];
+
+const WHERE: Record<SearchScope, string> = {
+  original: "in your videos",
+  translation: "in your translations",
+  both: "in your videos or translations",
+};
+
+const HINTS: Record<SearchScope, string> = {
+  original: "Type a word or phrase. One word finds all its forms; a phrase finds it as written, then with the words apart.",
+  translation: "Type a word or phrase in your language to find it in your translations.",
+  both: "Type a word or phrase. Matches in the videos come first, then matches in your translations.",
+};
+
 const STATUS_DOT = {
   unknown: "bg-unknown",
   learning: "bg-learning",
@@ -35,7 +57,6 @@ const STATUS_DOT = {
   ignored: "bg-ignored",
 } as const;
 
-const KBD = "rounded-xs border border-border px-1 py-0.5 font-mono text-[11px] text-text-3";
 
 function useDebounced(value: string, ms: number) {
   const [debounced, setDebounced] = useState(value);
@@ -144,12 +165,12 @@ function ClipRow({
       onPointerMove={onHover}
       className={cn("grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5", selected && "bg-[var(--a10)]")}
     >
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         aria-label={`Play this clip, ${formatTime(clip.start_ms)}`}
         onClick={onPreview}
         style={{ "--tint": coverTint(clip.video_id) } as React.CSSProperties}
-        className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md bg-linear-135 from-[color-mix(in_srgb,var(--tint)_22%,var(--raised-2))] to-inset focus-visible:outline-2 focus-visible:outline-ring"
+        className="relative aspect-video h-auto w-full overflow-hidden rounded-md bg-linear-135 from-[color-mix(in_srgb,var(--tint)_22%,var(--raised-2))] to-inset p-0 hover:bg-transparent"
       >
         {!thumbFailed && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -166,7 +187,7 @@ function ClipRow({
         <span className="absolute right-1 bottom-1 rounded-xs bg-black/70 px-1 font-mono text-[10px]">
           {formatTime(clip.start_ms)}
         </span>
-      </button>
+      </Button>
       <div className="flex min-w-0 flex-col gap-0.5 text-sm leading-[1.45]">
         <Marked text={clip.text} marks={translationMatch ? [] : clip.marks} lang="de" />
         {clip.translation && (
@@ -180,22 +201,23 @@ function ClipRow({
         {picking && (
           <div role="group" aria-label="Pick a word to save" className="mt-1.5 flex flex-wrap gap-1.5">
             {clip.words.map((w) => (
-              <button
+              <Button
                 key={w.i}
-                type="button"
+                variant="outline"
+                size="xs"
                 lang="de"
                 disabled={w.saved || saving !== null}
                 aria-label={w.saved ? `${w.text}, saved` : `Save ${w.text}`}
                 onClick={() => onSave(w.i)}
                 className={cn(
-                  "flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[13px] transition-colors hover:bg-raised hover:text-foreground disabled:pointer-events-none",
-                  w.matched ? "text-accent-text" : "text-text-2",
+                  "h-auto gap-1 rounded-full py-0.5 text-[13px] disabled:opacity-100",
+                  w.matched && "text-accent-text",
                   w.saved && "border-transparent bg-raised-2 text-text-3",
                 )}
               >
                 {w.saved && <Check aria-hidden="true" className="size-3" />}
                 {saving === w.i ? "Saving…" : w.text}
-              </button>
+              </Button>
             ))}
             {clip.words.length === 0 && <span className="text-xs text-text-3">No words to save in this line.</span>}
             {failed && <span className="text-xs text-destructive">Couldn&apos;t save</span>}
@@ -255,10 +277,20 @@ function MakeCardButton({
   );
 }
 
-function Results({ query, exact, onClose }: { query: string; exact: boolean; onClose(): void }) {
+function Results({
+  query,
+  exact,
+  scope,
+  onClose,
+}: {
+  query: string;
+  exact: boolean;
+  scope: SearchScope;
+  onClose(): void;
+}) {
   const router = useRouter();
   const [page, setPage] = useState(0);
-  const search = useLibrarySearch(query, page, exact);
+  const search = useLibrarySearch(query, page, exact, scope);
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
@@ -335,7 +367,7 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
   if (clips.length === 0)
     return (
       <p role="status" className="px-4 py-8 text-center text-sm text-text-2">
-        No clips with “{query}” in your videos.
+        No clips with “{query}” {WHERE[scope]}.
       </p>
     );
 
@@ -379,13 +411,13 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
       </div>
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-4 py-2 text-xs text-text-3">
         <span>
-          <kbd className={KBD}>↑↓</kbd> move
+          <Kbd>↑↓</Kbd> move
         </span>
         <span>
-          <kbd className={KBD}>↵</kbd> open
+          <Kbd>↵</Kbd> open
         </span>
         <span>
-          <kbd className={KBD}>⌘↵</kbd> make card
+          <Kbd>⌘↵</Kbd> make card
         </span>
         <span className="ml-auto font-mono tabular-nums">
           {pageCount > 1 ? `${from}–${from + clips.length - 1} of ${total}` : `${total} ${total === 1 ? "clip" : "clips"}`}
@@ -397,7 +429,7 @@ function Results({ query, exact, onClose }: { query: string; exact: boolean; onC
 }
 
 export default function SearchOverlay() {
-  const { open, setOpen, toggle, query, setQuery, exact, toggleExact } = useSearchOverlay();
+  const { open, setOpen, toggle, query, setQuery, exact, toggleExact, scope, setScope } = useSearchOverlay();
   const debounced = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
   const pathname = usePathname();
   const [seenPath, setSeenPath] = useState(pathname);
@@ -416,9 +448,9 @@ export default function SearchOverlay() {
       >
         <DialogTitle className="sr-only">Search your videos</DialogTitle>
         <DialogDescription className="sr-only">Find a word or phrase in your videos and open it at that line.</DialogDescription>
-        <label className="flex items-center gap-2.5 border-b border-border px-4 py-4">
+        <div className="flex items-center gap-2.5 border-b border-border px-4 py-4">
           <Search aria-hidden="true" className="size-5 text-text-3" />
-          <input
+          <Input
             id="library-search-input"
             type="search"
             role="combobox"
@@ -435,28 +467,39 @@ export default function SearchOverlay() {
               }
             }}
             placeholder="Search a word or phrase in your videos"
-            className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-text-3 [&::-webkit-search-cancel-button]:hidden"
+            className="h-auto flex-1 rounded-none border-0 bg-transparent p-0 text-base focus-visible:outline-none md:text-base [&::-webkit-search-cancel-button]:hidden"
           />
-          <button
-            type="button"
-            aria-pressed={exact}
-            title="Match the words exactly as typed (Alt+E)"
-            onClick={toggleExact}
-            className={cn(
-              "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
-              exact ? "border-transparent bg-tab-on text-accent-text" : "border-border text-text-3 hover:text-text-2",
-            )}
-          >
+          <Select value={scope} onValueChange={(value) => setScope(value as SearchScope)}>
+            <SelectTrigger
+              size="sm"
+              aria-label="Search in"
+              className="h-6 min-w-0 gap-1 rounded-full bg-transparent pr-1.5 pl-2.5 text-xs text-text-2 data-[size=sm]:h-6"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end">
+              {SCOPES.map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Toggle variant="pill" pressed={exact} onPressedChange={toggleExact} title="Match the words exactly as typed (Alt+E)">
             Exact
-          </button>
-          <kbd className={KBD}>Esc</kbd>
-        </label>
+          </Toggle>
+          <Kbd>Esc</Kbd>
+        </div>
         {debounced ? (
-          <Results key={`${debounced}|${exact}`} query={debounced} exact={exact} onClose={() => setOpen(false)} />
+          <Results
+            key={`${debounced}|${exact}|${scope}`}
+            query={debounced}
+            exact={exact}
+            scope={scope}
+            onClose={() => setOpen(false)}
+          />
         ) : (
-          <p className="px-4 py-6 text-sm text-text-3">
-            Type a word or phrase. One word finds all its forms; a phrase finds it as written, then with the words apart.
-          </p>
+          <p className="px-4 py-6 text-sm text-text-3">{HINTS[scope]}</p>
         )}
       </DialogContent>
     </Dialog>

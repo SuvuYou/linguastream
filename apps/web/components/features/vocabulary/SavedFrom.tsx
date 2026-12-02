@@ -3,13 +3,13 @@
 import type { ReviewConnection } from "@linguastream/contracts";
 import { Play } from "lucide-react";
 import Link from "next/link";
+import { Item } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVocabularyWord } from "@/hooks/useVocabulary";
 import { formatTime } from "@/lib/watch/lines";
 import MarkedSentence from "./MarkedSentence";
 
-const ROW =
-  "flex w-full items-start gap-2.5 rounded-lg bg-raised px-3 py-2.5 text-left transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-ring";
+const ROW = "flex-nowrap items-start gap-2.5 text-left hover:bg-raised-2";
 
 function Place({ place, language }: { place: ReviewConnection; language: string }) {
   return (
@@ -55,17 +55,21 @@ export default function SavedFrom({
         {places.map((place) => (
           <li key={place.id}>
             {place.video_id === videoId ? (
-              <button type="button" className={ROW} onClick={() => onSeek(place.start_ms)}>
-                <Place place={place} language={language} />
-              </button>
+              <Item asChild variant="muted" size="xs" className={ROW}>
+                <button type="button" onClick={() => onSeek(place.start_ms)}>
+                  <Place place={place} language={language} />
+                </button>
+              </Item>
             ) : place.video_id ? (
-              <Link className={ROW} href={`/watch/${place.video_id}?t=${place.start_ms}`}>
-                <Place place={place} language={language} />
-              </Link>
+              <Item asChild variant="muted" size="xs" className={ROW}>
+                <Link href={`/watch/${place.video_id}?t=${place.start_ms}`}>
+                  <Place place={place} language={language} />
+                </Link>
+              </Item>
             ) : (
-              <div className={ROW}>
+              <Item variant="muted" size="xs" className="flex-nowrap items-start gap-2.5">
                 <Place place={place} language={language} />
-              </div>
+              </Item>
             )}
           </li>
         ))}

@@ -1,4 +1,5 @@
 import type { WordStatus } from "@linguastream/contracts";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { STATUS_CYCLE, STATUS_LABELS } from "@/lib/watch/words";
 
@@ -30,14 +31,14 @@ export default function StatusPicker({
       {STATUS_CYCLE.map((status) => {
         const dot = DOT[status];
         return (
-          <button
+          <Button
             key={status}
-            type="button"
+            variant="ghost"
             disabled={disabled}
             aria-pressed={value === status}
             onClick={() => onChange(status)}
             className={cn(
-              "group/status flex h-9 items-center justify-center gap-1 rounded-[calc(9px*var(--r))] text-xs text-text-2 transition-colors hover:bg-raised-2 hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:font-semibold",
+              "group/status h-9 gap-1 rounded-[calc(9px*var(--r))] px-0 text-xs text-text-2 hover:bg-raised-2 focus-visible:-outline-offset-2 aria-pressed:font-semibold",
               PRESSED[status],
             )}
           >
@@ -45,7 +46,7 @@ export default function StatusPicker({
               <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full group-aria-pressed/status:hidden", dot)} />
             )}
             {STATUS_LABELS[status]}
-          </button>
+          </Button>
         );
       })}
     </div>

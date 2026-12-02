@@ -8,6 +8,8 @@ import type {
 } from "@linguastream/contracts";
 import { ArrowDownToLine, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import {
@@ -175,7 +177,7 @@ export default function TranscriptPanel({
                       : "translate-x-full opacity-0",
                   )}
                 >
-                  <input
+                  <Input
                     ref={inputRef}
                     type="search"
                     value={query}
@@ -186,7 +188,7 @@ export default function TranscriptPanel({
                     placeholder="Filter lines"
                     aria-label="Filter lines"
                     className={cn(
-                      "h-[34px] w-full rounded-md bg-inset pl-3 text-[13px] text-foreground placeholder:text-text-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring [&::-webkit-search-cancel-button]:hidden",
+                      "h-[34px] border-0 pl-3 text-[13px] focus-visible:-outline-offset-2 md:text-[13px] [&::-webkit-search-cancel-button]:hidden",
                       filtering ? "pr-[4.5rem]" : "pr-3",
                     )}
                   />
@@ -205,8 +207,8 @@ export default function TranscriptPanel({
                   )}
                 </div>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 aria-label={filterOpen ? "Close filter" : "Filter lines"}
                 aria-expanded={filterOpen}
                 onClick={() => {
@@ -218,7 +220,7 @@ export default function TranscriptPanel({
                     );
                   }
                 }}
-                className="relative flex h-[34px] w-[30px] shrink-0 items-center justify-center rounded-md text-text-3 transition-colors hover:bg-raised hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                className="relative h-[34px] w-[30px] rounded-md p-0"
               >
                 <Search
                   aria-hidden="true"
@@ -236,7 +238,7 @@ export default function TranscriptPanel({
                       : "-rotate-90 opacity-0",
                   )}
                 />
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -350,17 +352,18 @@ export default function TranscriptPanel({
         !filtering &&
         pausedUntil !== 0 &&
         currentIndex >= 0 && (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setPausedUntil(0);
               scrollToCurrent();
             }}
-            className="absolute bottom-4 left-1/2 flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full bg-popup px-3 text-[13px] text-foreground shadow-float backdrop-blur-sm transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-ring"
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-popup px-3 text-foreground shadow-float backdrop-blur-sm hover:bg-raised-2"
           >
             <ArrowDownToLine className="size-3.5" />
             Back to current line
-          </button>
+          </Button>
         )}
       {hover.tip}
     </aside>

@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type SidebarTab = "transcript" | "words";
 
@@ -20,22 +20,18 @@ export default function SidebarTabs({
       </h2>
     );
   return (
-    <div role="tablist" aria-label="Sidebar" className="flex items-center gap-0.5">
-      {tabs.map((tab) => (
-        <button
-          key={tab}
-          type="button"
-          role="tab"
-          aria-selected={tab === value}
-          onClick={() => onChange(tab)}
-          className={cn(
-            "flex h-[34px] items-center rounded-md px-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-            tab === value ? "bg-tab-on text-accent-text" : "text-text-2 hover:bg-raised hover:text-foreground",
-          )}
-        >
-          {LABELS[tab]}
-        </button>
-      ))}
-    </div>
+    <Tabs value={value} onValueChange={(next) => onChange(next as SidebarTab)}>
+      <TabsList aria-label="Sidebar" className="gap-0.5">
+        {tabs.map((tab) => (
+          <TabsTrigger
+            key={tab}
+            value={tab}
+            className="flex-none font-semibold text-text-2 hover:bg-raised data-active:hover:bg-tab-on"
+          >
+            {LABELS[tab]}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 }

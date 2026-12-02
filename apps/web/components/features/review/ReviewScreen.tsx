@@ -6,6 +6,8 @@ import { Pencil, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { reviewQueueKey, useGradeCard, useReviewQueue, useUndoGrade } from "@/hooks/useReview";
 import {
@@ -35,20 +37,19 @@ function DirectionToggle({ value, onChange }: { value: Direction; onChange(next:
     ["meaning", "Meaning → German"],
   ];
   return (
-    <div role="radiogroup" aria-label="Direction" className="flex gap-0.5 rounded-md bg-inset p-1 text-[13px]">
+    <ToggleGroup
+      type="single"
+      className="text-[13px]"
+      aria-label="Direction"
+      value={value}
+      onValueChange={(next) => next && onChange(next as Direction)}
+    >
       {options.map(([direction, label]) => (
-        <button
-          key={direction}
-          type="button"
-          role="radio"
-          aria-checked={value === direction}
-          onClick={() => onChange(direction)}
-          className="h-[30px] rounded-sm px-3 text-text-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-checked:bg-raised-2 aria-checked:font-semibold aria-checked:text-foreground"
-        >
+        <ToggleGroupItem key={direction} value={direction}>
           {label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -195,9 +196,9 @@ export default function ReviewScreen() {
       {queue.isError && !card ? (
         <p role="alert" className="rounded-lg bg-raised px-4 py-3 text-sm text-text-2">
           Couldn&apos;t load your cards.{" "}
-          <button type="button" className="text-accent-text underline" onClick={() => void queue.refetch()}>
+          <Button variant="link" className="h-auto p-0 text-sm text-accent-text underline" onClick={() => void queue.refetch()}>
             Try again
-          </button>
+          </Button>
         </p>
       ) : !card && (queue.isPending || queue.isFetching || grade.isPending) ? (
         <div className="flex flex-col gap-3" aria-hidden="true">
@@ -211,7 +212,7 @@ export default function ReviewScreen() {
           {!editing && (
             <Button variant="ghost" size="sm" onClick={() => setEditing(true)} className="-mb-2 self-end text-text-2">
               <Pencil className="size-3.5" aria-hidden="true" /> Edit card
-              <kbd className="ml-1 rounded-xs border border-current/30 px-1 font-mono text-[11px]">E</kbd>
+              <Kbd className="ml-1 border-current/30 text-current">E</Kbd>
             </Button>
           )}
           <article aria-label={`Card ${answers.length + 1}`} className="flex flex-col gap-4 rounded-2xl bg-panel p-5">
@@ -227,27 +228,25 @@ export default function ReviewScreen() {
           {editing ? null : revealed ? (
             <div className="grid grid-cols-4 gap-2 @max-[600px]:grid-cols-2" role="group" aria-label="How well did you know it?">
               {RATINGS.map(({ rating, key, label }) => (
-                <button
+                <Button
                   key={rating}
-                  type="button"
+                  variant={rating === 3 ? "default" : "secondary"}
                   onClick={() => answer(rating)}
                   className={cn(
-                    "flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                    rating === 3
-                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                      : "bg-raised-2 text-foreground hover:bg-raised-2/80",
+                    "h-14 flex-col gap-0.5 rounded-xl font-semibold",
+                    rating === 3 ? "hover:bg-primary/90" : "bg-raised-2 text-foreground hover:bg-raised-2/80",
                   )}
                 >
                   {label}
                   <span className="font-mono text-[11px] font-normal opacity-80">
                     {formatInterval(card.next[key], now)} · {rating}
                   </span>
-                </button>
+                </Button>
               ))}
             </div>
           ) : (
             <Button size="lg" onClick={() => setRevealed(true)} className="self-center">
-              Show answer <kbd className="ml-1 rounded-xs border border-current/30 px-1 font-mono text-[11px]">Space</kbd>
+              Show answer <Kbd className="ml-1 border-current/30 text-current">Space</Kbd>
             </Button>
           )}
           {answers.length > 0 && (

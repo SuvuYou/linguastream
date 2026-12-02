@@ -4,7 +4,12 @@ import type { PersonalMeaning, ReviewConnection, UpdateVocabularyWord } from "@l
 import { WORD_NOTE_MAX, WORD_TRANSLATION_MAX } from "@linguastream/contracts";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { formatTime } from "@/lib/watch/lines";
 import type { EditableSense } from "@/lib/vocabulary/personal";
 import { sameSense } from "@/lib/vocabulary/personal";
@@ -14,7 +19,7 @@ export interface FrontChoice {
   selected: string | null;
 }
 
-const RANDOM = "";
+const RANDOM = "random";
 
 function changes(
   personal: PersonalMeaning,
@@ -29,7 +34,7 @@ function changes(
   if ((!sense || values.allMeanings) && values.wordText.trim() !== (personal.own_translation ?? ""))
     body.own_translation = values.wordText.trim() || null;
   if (values.note.trim() !== (personal.note ?? "")) body.note = values.note.trim() || null;
-  if (front && values.front !== (front.selected ?? RANDOM)) body.front_connection_id = values.front || null;
+  if (front && values.front !== (front.selected ?? RANDOM)) body.front_connection_id = values.front === RANDOM ? null : values.front;
   return body;
 }
 
@@ -91,7 +96,7 @@ export default function WordEditForm({
       }}
     >
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-tr`} className="text-[13px] text-text-2">
+        <Label htmlFor={`${id}-tr`} className="block leading-normal">
           Your translation
           {editingSense && (
             <span className="text-text-3">
@@ -99,7 +104,7 @@ export default function WordEditForm({
               · meaning {sense.number}: {sense.gloss}
             </span>
           )}
-        </label>
+        </Label>
         <Input
           id={`${id}-tr`}
           autoFocus
@@ -111,65 +116,58 @@ export default function WordEditForm({
         <span className="flex flex-wrap items-center gap-x-2 text-xs text-text-3">
           {reference && <span>Dictionary: {reference}</span>}
           {text && (
-            <button
-              type="button"
-              onClick={() => setText("")}
-              className="text-accent-text underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            >
+            <Button variant="link" onClick={() => setText("")} className="h-auto p-0 text-xs text-accent-text">
               Reset to dictionary
-            </button>
+            </Button>
           )}
         </span>
         {sense && (
-          <label className="flex items-center gap-2 pt-1 text-[13px] text-text-2">
-            <input
-              type="checkbox"
-              checked={allMeanings}
-              onChange={(event) => setAllMeanings(event.target.checked)}
-              className="size-4 accent-[var(--primary)]"
-            />
-            Use for all meanings of <span lang={language}>{sense.ref.entry_word}</span>
-          </label>
+          <Label className="pt-1 leading-normal">
+            <Checkbox checked={allMeanings} onCheckedChange={(checked) => setAllMeanings(checked === true)} />
+            <span>
+              Use for all meanings of <span lang={language}>{sense.ref.entry_word}</span>
+            </span>
+          </Label>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-note`} className="text-[13px] text-text-2">
+        <Label htmlFor={`${id}-note`} className="block leading-normal">
           Note <span className="text-text-3">(optional)</span>
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id={`${id}-note`}
           value={note}
           maxLength={WORD_NOTE_MAX}
           rows={3}
           placeholder="A reminder, example or mnemonic"
           onChange={(event) => setNote(event.target.value)}
-          className="w-full rounded-md border border-border bg-inset px-2.5 py-2 text-sm outline-none placeholder:text-text-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="field-sizing-fixed text-sm"
         />
       </div>
       {front && front.places.length > 1 && (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-front`} className="text-[13px] text-text-2">
+          <Label htmlFor={`${id}-front`} className="block leading-normal">
             Clip on the front
-          </label>
-          <select
-            id={`${id}-front`}
-            value={frontId}
-            onChange={(event) => setFrontId(event.target.value)}
-            className="h-[38px] rounded-md border border-border bg-inset px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <option value={RANDOM}>Random from the {front.places.length} saved places</option>
-            {front.places.map((place) => (
-              <option key={place.id} value={place.id}>
-                Always: {place.video_title} · {formatTime(place.start_ms)}
-              </option>
-            ))}
-          </select>
+          </Label>
+          <Select value={frontId} onValueChange={setFrontId}>
+            <SelectTrigger id={`${id}-front`} className="w-full text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={RANDOM}>Random from the {front.places.length} saved places</SelectItem>
+              {front.places.map((place) => (
+                <SelectItem key={place.id} value={place.id}>
+                  Always: {place.video_title} · {formatTime(place.start_ms)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" disabled={saving}>
           {saving ? "Saving…" : "Save"}
-          <kbd className="ml-1 rounded-xs border border-current/30 px-1 font-mono text-[11px]">Ctrl/⌘ ↵</kbd>
+          <Kbd className="ml-1 border-current/30 text-current">Ctrl/⌘ ↵</Kbd>
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel

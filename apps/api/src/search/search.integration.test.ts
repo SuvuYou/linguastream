@@ -35,12 +35,13 @@ describe("/api/library/search", () => {
   it("searches the user's library with the trimmed query and page", async () => {
     const res = await get(`/api/library/search?q=${encodeURIComponent(" keine Ahnung ")}&page=1`).expect(200);
     expect(SearchPage.parse(res.body)).toMatchObject({ query: "keine Ahnung", page: 1 });
-    expect(searches.search).toHaveBeenCalledWith("user-1", "keine Ahnung", 1, false);
+    expect(searches.search).toHaveBeenCalledWith("user-1", "keine Ahnung", 1, false, "original");
   });
 
   it("passes exact mode on", async () => {
-    await get("/api/library/search?q=die&exact=1").expect(200);
-    expect(searches.search).toHaveBeenCalledWith("user-1", "die", 0, true);
+    await get("/api/library/search?q=die&exact=1&in=both").expect(200);
+    expect(searches.search).toHaveBeenCalledWith("user-1", "die", 0, true, "both");
+    await get("/api/library/search?q=die&in=subtitles").expect(400);
     await get("/api/library/search?q=die&exact=yes").expect(400);
   });
 

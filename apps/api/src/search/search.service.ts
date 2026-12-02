@@ -5,6 +5,7 @@ import {
   type SearchClip,
   type SearchMatch,
   type SearchPage,
+  type SearchScope,
   type SearchWord,
 } from "@linguastream/contracts";
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
@@ -55,16 +56,18 @@ export class SearchService {
     @Inject(VocabularyRepository) private readonly vocabulary: VocabularyRepository,
   ) {}
 
-  async search(userId: string, query: string, page: number, exact = false): Promise<SearchPage> {
+  async search(userId: string, query: string, page: number, exact = false, scope: SearchScope = "original"): Promise<SearchPage> {
     const started = performance.now();
     const languages = await this.repository.languages(userId);
-    const lemmas = /\s/.test(query) ? null : await this.lemmasOf(languages?.learningLanguage ?? null, query);
+    const lemmas =
+      /\s/.test(query) || scope === "translation" ? null : await this.lemmasOf(languages?.learningLanguage ?? null, query);
     const [rows, word] = await Promise.all([
       this.repository.search({
         userId,
         query,
         lemmas: lemmas && [...lemmas],
         exact,
+        scope,
         limit: SEARCH_PAGE_SIZE,
         offset: page * SEARCH_PAGE_SIZE,
       }),
@@ -79,7 +82,7 @@ export class SearchService {
         const match = KINDS[row.kind]!;
         const stored = (row.words as StoredWord[] | null) ?? [];
         const marks = exact
-          ? exactMarks(row.text, query)
+          ? exactMarks(match === "translation" ? (row.translation ?? "") : row.text, query)
           : match === "word"
             ? wordMarks(row.text, stored, lemmas ?? new Set())
             : headlineMarks((match === "translation" ? row.translationHeadline : row.headline) ?? "");

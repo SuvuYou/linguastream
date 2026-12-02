@@ -1,13 +1,13 @@
 "use client";
 
-import { saveWordRoute, searchLibraryRoute, type SearchClip, type SearchPage } from "@linguastream/contracts";
+import { saveWordRoute, searchLibraryRoute, type SearchClip, type SearchPage, type SearchScope } from "@linguastream/contracts";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/api/client";
 
-export function useLibrarySearch(query: string, page: number, exact = false) {
+export function useLibrarySearch(query: string, page: number, exact = false, scope: SearchScope = "original") {
   return useQuery({
-    queryKey: ["library-search", query, page, exact],
-    queryFn: () => apiRequest(searchLibraryRoute, { query: { q: query, page, exact: exact ? "1" : undefined } }),
+    queryKey: ["library-search", query, page, exact, scope],
+    queryFn: () => apiRequest(searchLibraryRoute, { query: { q: query, page, exact: exact ? "1" : undefined, in: scope } }),
     placeholderData: keepPreviousData,
     enabled: query.length > 0,
     staleTime: 60_000,

@@ -114,6 +114,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Tooltip,
@@ -458,6 +459,14 @@ export default function ComponentShowcase() {
             <span className="w-10 font-mono text-xs text-text-3">
               {volume[0]}%
             </span>
+          </Row>
+          <Row label="Toggle">
+            <Toggle aria-label="Bold">Filter</Toggle>
+            <Toggle defaultPressed>Pressed</Toggle>
+            <Toggle variant="pill">Exact</Toggle>
+            <Toggle variant="pill" defaultPressed>
+              Exact
+            </Toggle>
           </Row>
           <Row label="Segmented">
             <ToggleGroup type="single" defaultValue="dark" aria-label="Theme">

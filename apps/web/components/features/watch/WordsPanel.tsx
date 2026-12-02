@@ -11,6 +11,7 @@ import {
 } from "@linguastream/contracts";
 import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { subtitleColour } from "@/lib/watch/colours";
 
@@ -92,11 +93,11 @@ function Band({
   })).filter((group) => group.words.length > 0);
   return (
     <section aria-label={title} className="flex flex-col gap-1.5">
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="grid min-h-10 w-full grid-cols-[16px_minmax(0,1fr)_56px] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
+        className="grid h-auto min-h-10 w-full grid-cols-[16px_minmax(0,1fr)_56px] items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-foreground hover:text-foreground aria-expanded:bg-transparent aria-expanded:text-foreground aria-expanded:hover:bg-raised"
       >
         <ChevronRight
           aria-hidden="true"
@@ -104,7 +105,7 @@ function Band({
         />
         <span className="text-[13px] font-semibold">{title}</span>
         <StatusBar counts={distinct(words)} className="h-1.5 rounded-full bg-raised-2" />
-      </button>
+      </Button>
       {open && (
         <div className="flex flex-col gap-2.5 pr-2 pb-1.5 pl-[34px]">
           {groups.map((group) => (
@@ -116,18 +117,19 @@ function Band({
                   const chip = colour !== undefined && colours.mode === "background";
                   return (
                     <li key={word.lemma}>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="xs"
                         lang={language}
                         data-lemma={word.lemma}
                         onClick={(event) => onOpen(word.lemma, event.currentTarget)}
                         className={cn(
-                          "rounded-xs px-1 text-sm font-semibold transition-[background-color,filter,box-shadow] hover:ring-1 hover:ring-text-3 focus-visible:outline-2 focus-visible:outline-ring",
+                          "h-auto rounded-xs px-1 text-sm font-semibold text-foreground transition-[background-color,filter,box-shadow] hover:text-foreground hover:ring-1 hover:ring-text-3",
                           chip ? cn(colour, "hover:brightness-125") : cn(colour, "hover:bg-raised-2"),
                         )}
                       >
                         {word.lemma}
-                      </button>
+                      </Button>
                     </li>
                   );
                 })}

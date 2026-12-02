@@ -79,17 +79,15 @@ function PlaceRow({
         selected && "outline-2 -outline-offset-2 outline-ring/60",
       )}
     >
-      <button
-        type="button"
+      <Button
+        size="icon-sm"
         aria-label={`Play ${formatTime(place.start_ms)}`}
         disabled={video.removed}
         onClick={onPlay}
-        className={cn(
-          "flex size-8 items-center justify-center rounded-[9px] bg-play text-play-ink transition-colors hover:bg-play/90 focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:bg-raised-2 disabled:text-foreground disabled:opacity-40",
-        )}
+        className="rounded-[9px] bg-play text-play-ink hover:bg-play/90 disabled:bg-raised-2 disabled:text-foreground disabled:opacity-40"
       >
         <Play aria-hidden="true" className="size-3 fill-current" />
-      </button>
+      </Button>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-sm leading-normal">
           <Sentence place={place} lang={language} />
@@ -103,11 +101,10 @@ function PlaceRow({
         </span>
       </span>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={`More actions: ${formatTime(place.start_ms)}`}
-          className="flex size-8 items-center justify-center rounded-md text-text-3 transition-colors hover:bg-raised-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring data-[state=open]:bg-raised-2"
-        >
-          <Ellipsis aria-hidden="true" className="size-4" />
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`More actions: ${formatTime(place.start_ms)}`} className="rounded-md">
+            <Ellipsis aria-hidden="true" className="size-4" />
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem variant="destructive" onSelect={onDelete}>

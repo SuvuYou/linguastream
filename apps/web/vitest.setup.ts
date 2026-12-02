@@ -8,7 +8,7 @@ class ResizeObserverMock {
   disconnect() {}
 }
 
-vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+globalThis.ResizeObserver ??= ResizeObserverMock;
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -25,6 +25,11 @@ Object.defineProperty(window, "matchMedia", {
 });
 
 (globalThis as { EventSource?: unknown }).EventSource = FakeEventSource;
+
+// Radix Select and other pointer-driven primitives call these, which jsdom lacks.
+Element.prototype.hasPointerCapture ??= () => false;
+Element.prototype.releasePointerCapture ??= () => {};
+Element.prototype.scrollIntoView ??= () => {};
 
 beforeEach(() => {
   FakeEventSource.instances = [];

@@ -4,6 +4,7 @@ import type { LibraryVideo } from "@linguastream/contracts";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import PaginationControls from "@/components/primitives/PaginationControls";
+import { Button } from "@/components/ui/button";
 import { useLibrary } from "@/hooks/useLibrary";
 import { useDeleteVideo, useTranslateVideo } from "@/hooks/useVideoActions";
 import { cardState } from "@/lib/library/card-state";
@@ -120,13 +121,9 @@ export default function LibraryScreen() {
             The server didn&apos;t answer. Try again in a moment.
           </p>
           <span className="mt-2 text-sm font-semibold">
-            <button
-              type="button"
-              onClick={() => void videos.refetch()}
-              className="h-9 rounded-md bg-raised-2 px-4 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
-            >
+            <Button variant="secondary" onClick={() => void videos.refetch()} className="h-9 bg-raised-2 px-4 font-semibold text-foreground hover:bg-raised">
               Try again
-            </button>
+            </Button>
           </span>
         </Message>
       ) : data && data.total === 0 ? (
@@ -145,13 +142,9 @@ export default function LibraryScreen() {
       ) : data && data.items.length === 0 ? (
         <Message title="This page is empty">
           <span className="mt-2 text-sm font-semibold">
-            <button
-              type="button"
-              onClick={() => navigate({ page: 0 })}
-              className="h-9 rounded-md bg-raised-2 px-4 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring"
-            >
+            <Button variant="secondary" onClick={() => navigate({ page: 0 })} className="h-9 bg-raised-2 px-4 font-semibold text-foreground hover:bg-raised">
               Go to the first page
-            </button>
+            </Button>
           </span>
         </Message>
       ) : (

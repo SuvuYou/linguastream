@@ -1,3 +1,4 @@
+import type { SearchScope } from "@linguastream/contracts";
 import { Prisma } from "@linguastream/db";
 
 export const MARK_START = "\u0001";
@@ -10,6 +11,7 @@ export interface SearchInput {
   query: string;
   lemmas: string[] | null;
   exact: boolean;
+  scope: SearchScope;
   limit: number;
   offset: number;
 }
@@ -56,7 +58,7 @@ export function lemmaForms(userId: string, lemmas: string[]) {
     GROUP BY 1, 2`;
 }
 
-export function searchLines({ userId, query, lemmas, exact, limit, offset }: SearchInput) {
+export function searchLines({ userId, query, lemmas, exact, scope, limit, offset }: SearchInput) {
   const german = exact
     ? Prisma.sql`
       SELECT l.id, ${Prisma.raw(/\s/.test(query.trim()) ? "1" : "0")} AS kind FROM lines l JOIN newest n ON n.id = l.track_id
@@ -72,6 +74,9 @@ export function searchLines({ userId, query, lemmas, exact, limit, offset }: Sea
       UNION ALL
       SELECT l.id, 2 AS kind FROM lines l JOIN newest n ON n.id = l.track_id
       WHERE l.search_vector @@ plainto_tsquery('german_all', ${query})`;
+  const translated = Prisma.sql`
+      SELECT l.id, 3 AS kind FROM native nt JOIN lines l ON l.id = nt.line_id
+      WHERE nt.search_vector @@ ${exact ? Prisma.sql`phraseto_tsquery('simple', ${query})` : Prisma.sql`plainto_tsquery('simple', ${query})`}`;
   return Prisma.sql`
     WITH me AS (SELECT native_language FROM users WHERE id = ${userId}::uuid),
     newest AS (${newestTracks(userId)}),
@@ -83,11 +88,13 @@ export function searchLines({ userId, query, lemmas, exact, limit, offset }: Sea
       WHERE tt.status = 'ready' AND tt.language = (SELECT native_language FROM me)
     ),
     hits AS (
-      ${german}
-      ${exact ? Prisma.empty : Prisma.sql`
-      UNION ALL
-      SELECT l.id, 3 AS kind FROM native nt JOIN lines l ON l.id = nt.line_id
-      WHERE nt.search_vector @@ plainto_tsquery('simple', ${query})`}
+      ${Prisma.join(
+        [
+          ...(scope === "translation" ? [] : [german]),
+          ...(scope === "original" ? [] : [translated]),
+        ],
+        " UNION ALL ",
+      )}
     ),
     best AS (SELECT id, MIN(kind) AS kind FROM hits GROUP BY id),
     page AS (

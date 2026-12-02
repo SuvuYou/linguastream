@@ -78,6 +78,7 @@ describe("SearchService", () => {
       query: "ging",
       lemmas: ["ging", "Ging", "gehen"],
       exact: false,
+      scope: "original",
       limit: 20,
       offset: 0,
     });
@@ -167,6 +168,15 @@ describe("SearchService", () => {
     const [phrase, translation] = (await service.search("u1", "Ahnung haben", 0)).items;
     expect([phrase!.word_i, phrase!.words.map((w) => [w.text, w.matched])]).toEqual([null, [["Ahnung", true], ["keine", false]]]);
     expect([translation!.word_i, translation!.words.map((w) => w.matched)]).toEqual([null, [false, false]]);
+  });
+
+  it("skips the lemmas and the word for a translation search, and marks exact translation matches", async () => {
+    const { service, repository } = setup([row({ kind: 3, translation: "I had no idea, no idea." })], ["gehen"]);
+    const page = await service.search("u1", "idea", 0, true, "translation");
+    expect(repository.lemmasOfForm).not.toHaveBeenCalled();
+    expect(repository.search).toHaveBeenCalledWith(expect.objectContaining({ lemmas: null, exact: true, scope: "translation" }));
+    expect(page.word).toBeNull();
+    expect(page.items[0]).toMatchObject({ match: "translation", marks: [{ start: 9, end: 13 }, { start: 18, end: 22 }] });
   });
 
   it("answers an empty page with a total of 0", async () => {

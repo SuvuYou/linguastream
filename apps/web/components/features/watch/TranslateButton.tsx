@@ -6,6 +6,7 @@ import {
   useLiveTranslationProgress,
   useTranslateVideo,
 } from "@/hooks/useVideoActions";
+import { Button } from "@/components/ui/button";
 import { languageName } from "@/lib/language";
 import { percentOf, progressLabel, remainingMs } from "@/lib/processing/eta";
 import {
@@ -79,14 +80,14 @@ export default function TranslateButton({
           Translation failed. {TRANSLATION_FAILURE_MESSAGES[failure]}
         </span>
       )}
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={() => translate.mutate(videoId)}
-        className="inline-flex h-9 items-center gap-2 rounded-md bg-raised px-3 text-foreground transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="h-9 rounded-md bg-raised px-3 text-foreground hover:bg-raised-2"
       >
         <Languages aria-hidden="true" className="size-4" />
         <span className="@max-[600px]:sr-only">{label}</span>
-      </button>
+      </Button>
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { SearchPage } from "@linguastream/contracts";
+import type { SearchPage, SearchScope } from "@linguastream/contracts";
 import { createWrapper } from "@/helpers/tests/providers";
 import { VideoPlayerFactoryContext } from "@/hooks/useVideoPlayer";
 import { useSearchOverlay } from "@/lib/search/overlay-store";
@@ -46,7 +46,8 @@ function stubApi() {
       const q = url.searchParams.get("q")!;
       const page = Number(url.searchParams.get("page") ?? 0);
       const exact = url.searchParams.get("exact") === "1";
-      const body = api.override ? api.override(q, page) : mockSearch(q, page, exact);
+      const scope = (url.searchParams.get("in") ?? "original") as SearchScope;
+      const body = api.override ? api.override(q, page) : mockSearch(q, page, exact, scope);
       return new Response(JSON.stringify(body), { status: 200 });
     }),
   );
@@ -90,6 +91,9 @@ async function searchFor(text: string) {
 }
 
 const dialog = () => within(screen.getByRole("dialog", { name: "Search your videos" }));
+const results = () => within(dialog().getByRole("listbox", { name: "Clips" }));
+const clips = () => results().getAllByRole("option");
+const findClips = async () => within(await dialog().findByRole("listbox", { name: "Clips" })).findAllByRole("option");
 
 beforeEach(() => {
   api.fail = false;
@@ -99,7 +103,7 @@ beforeEach(() => {
   api.saves = [];
   nav.push.mockClear();
   vi.mocked(factory).mockClear();
-  useSearchOverlay.setState({ open: false, query: "", exact: false });
+  useSearchOverlay.setState({ open: false, query: "", exact: false, scope: "original" });
   Element.prototype.scrollIntoView = vi.fn();
   stubApi();
 });
@@ -113,7 +117,7 @@ describe("SearchOverlay", () => {
     renderOverlay();
     fireEvent.keyDown(window, { code: "KeyK", key: "k", ctrlKey: true });
     expect(await screen.findByRole("dialog", { name: "Search your videos" })).toBeInTheDocument();
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search your videos" }), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.keyDown(window, { code: "KeyK", key: "k", metaKey: true });
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
@@ -128,7 +132,7 @@ describe("SearchOverlay", () => {
     expect(word.getByText("Unknown")).toBeInTheDocument();
     const expected = mockSearch("Hafen", 0);
     expect(dialog().getByText("IN YOUR VIDEOS")).toBeInTheDocument();
-    const options = dialog().getAllByRole("option");
+    const options = clips();
     expect(options).toHaveLength(expected.items.length);
     expect(within(options[0]!).getAllByText("Hafen", { selector: "mark" }).length).toBeGreaterThan(0);
     expect(dialog().getByText(expected.total > 20 ? `1–20 of ${expected.total}` : `${expected.total} clips`)).toBeInTheDocument();
@@ -139,21 +143,22 @@ describe("SearchOverlay", () => {
   });
 
   it("groups a phrase into exact matches and matches found through the translation", async () => {
+    useSearchOverlay.setState({ scope: "both" });
     renderOverlay();
     await searchFor("the harbour");
     expect(await dialog().findByText("IN YOUR TRANSLATION")).toBeInTheDocument();
-    const first = dialog().getAllByRole("option")[0]!;
+    const first = clips()[0]!;
     expect(within(first).getByText("harbour", { selector: "mark" })).toBeInTheDocument();
   });
 
   it("moves with the arrow keys and opens the selected clip with Enter", async () => {
     renderOverlay();
     const user = await searchFor("Hafen");
-    const options = await dialog().findAllByRole("option");
+    const options = await findClips();
     expect(options[0]).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{ArrowDown}");
-    expect(dialog().getAllByRole("option")[1]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("combobox")).toHaveAttribute("aria-activedescendant", "search-clip-1");
+    expect(clips()[1]).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("combobox", { name: "Search your videos" })).toHaveAttribute("aria-activedescendant", "search-clip-1");
     await user.keyboard("{ArrowUp}{ArrowUp}{Enter}");
     const clip = mockSearch("Hafen", 0).items[0]!;
     expect(nav.push).toHaveBeenCalledWith(`/watch/${clip.video_id}?t=${clip.start_ms}`);
@@ -172,7 +177,7 @@ describe("SearchOverlay", () => {
     });
     renderOverlay();
     const user = await searchFor("der");
-    expect(await dialog().findAllByRole("option")).toHaveLength(20);
+    expect(await findClips()).toHaveLength(20);
     expect(dialog().getByText("1–20 of 385")).toBeInTheDocument();
     const pages = within(dialog().getByRole("navigation", { name: "Pages" }));
     expect(pages.getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual([
@@ -182,8 +187,8 @@ describe("SearchOverlay", () => {
     await user.keyboard("{ArrowDown}");
     await user.click(pages.getByRole("button", { name: "Page 20" }));
     await waitFor(() => expect(dialog().getByText("381–385 of 385")).toBeInTheDocument());
-    expect(dialog().getAllByRole("option")).toHaveLength(5);
-    expect(dialog().getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
+    expect(clips()).toHaveLength(5);
+    expect(clips()[0]).toHaveAttribute("aria-selected", "true");
     expect(api.calls.at(-1)).toContain("page=19");
     expect(within(dialog().getByRole("navigation", { name: "Pages" })).getByRole("button", { name: "Next page" })).toBeDisabled();
   });
@@ -193,7 +198,7 @@ describe("SearchOverlay", () => {
     const user = await searchFor("Zzyzx");
     expect(await dialog().findByText("No clips with “Zzyzx” in your videos.")).toBeInTheDocument();
     api.fail = true;
-    await user.type(screen.getByRole("combobox"), "q");
+    await user.type(screen.getByRole("combobox", { name: "Search your videos" }), "q");
     expect(await dialog().findByRole("alert")).toHaveTextContent("Search didn't work.");
     api.fail = false;
     await user.click(dialog().getByRole("button", { name: "Try again" }));
@@ -203,7 +208,7 @@ describe("SearchOverlay", () => {
   it("creates a player only when a clip's play button is pressed", async () => {
     renderOverlay();
     const user = await searchFor("Hafen");
-    const first = (await dialog().findAllByRole("option"))[0]!;
+    const first = (await findClips())[0]!;
     expect(factory).not.toHaveBeenCalled();
     await user.click(within(first).getByRole("button", { name: /^Play this clip/ }));
     await waitFor(() => expect(factory).toHaveBeenCalledTimes(1));
@@ -218,34 +223,34 @@ describe("SearchOverlay", () => {
   it("searches exact forms with the Exact button or Alt+E, and remembers the choice", async () => {
     renderOverlay();
     const user = await searchFor("Hafen");
-    await dialog().findAllByRole("option");
+    await findClips();
     const button = dialog().getByRole("button", { name: "Exact" });
     expect(button).toHaveAttribute("aria-pressed", "false");
     await user.click(button);
     expect(button).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => expect(api.calls.at(-1)).toContain("exact=1"));
     const expected = mockSearch("Hafen", 0, true);
-    expect(await dialog().findAllByRole("option")).toHaveLength(expected.items.length);
-    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: true });
+    expect(await findClips()).toHaveLength(expected.items.length);
+    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: true, scope: "original" });
 
-    fireEvent.keyDown(screen.getByRole("combobox"), { code: "KeyE", key: "´", altKey: true });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search your videos" }), { code: "KeyE", key: "´", altKey: true });
     expect(button).toHaveAttribute("aria-pressed", "false");
-    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: false });
+    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: false, scope: "original" });
   });
 
   it("makes a card from a word match with the button or Ctrl+Enter, then shows it saved", async () => {
     renderOverlay();
     const user = await searchFor("Hafen");
-    const options = await dialog().findAllByRole("option");
+    const options = await findClips();
     const [first, second] = mockSearch("Hafen", 0).items;
     await user.click(within(options[0]!).getByRole("button", { name: "Make card" }));
     expect(api.saves).toEqual([`/api/videos/${first!.video_id}/lines/${first!.line_index}/words/${first!.word_i}/save`]);
-    expect(await within(dialog().getAllByRole("option")[0]!).findByText("Saved")).toBeInTheDocument();
-    expect(within(dialog().getAllByRole("option")[0]!).queryByRole("button", { name: "Make card" })).toBeNull();
+    expect(await within(clips()[0]!).findByText("Saved")).toBeInTheDocument();
+    expect(within(clips()[0]!).queryByRole("button", { name: "Make card" })).toBeNull();
     expect(within(dialog().getByRole("region", { name: "Word" })).getByText("Learning")).toBeInTheDocument();
 
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search your videos" }), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search your videos" }), { key: "Enter", ctrlKey: true });
     await waitFor(() => expect(api.saves).toHaveLength(2));
     expect(api.saves[1]).toBe(`/api/videos/${second!.video_id}/lines/${second!.line_index}/words/${second!.word_i}/save`);
     expect(nav.push).not.toHaveBeenCalled();
@@ -268,8 +273,8 @@ describe("SearchOverlay", () => {
     });
     renderOverlay();
     const user = await searchFor("am Hafen");
-    const option = (await dialog().findAllByRole("option"))[0]!;
-    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter", metaKey: true });
+    const option = (await findClips())[0]!;
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Search your videos" }), { key: "Enter", metaKey: true });
     const group = within(await within(option).findByRole("group", { name: "Pick a word to save" }));
     expect(group.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Save Hafen", "Wir, saved", "Save fangen"]);
     expect(group.getByRole("button", { name: "Wir, saved" })).toBeDisabled();
@@ -288,11 +293,32 @@ describe("SearchOverlay", () => {
     api.saveFail = true;
     renderOverlay();
     const user = await searchFor("Hafen");
-    const [first, second] = await dialog().findAllByRole("option");
+    const [first, second] = await findClips();
     expect(within(first!).getByText("Saved")).toBeInTheDocument();
     await user.hover(second!);
     await user.click(within(second!).getByRole("button", { name: "Make card" }));
     expect(await within(second!).findByRole("button", { name: "Couldn't save" })).toBeEnabled();
+  });
+
+  it("searches the original, the translation or both, remembered and from page 1", async () => {
+    renderOverlay();
+    const user = await searchFor("harbour");
+    expect(await dialog().findByText("No clips with “harbour” in your videos.")).toBeInTheDocument();
+    expect(api.calls.at(-1)).toContain("in=original");
+    const pick = async (label: string) => {
+      await user.click(dialog().getByRole("combobox", { name: "Search in" }));
+      await user.click(await screen.findByRole("option", { name: label }));
+    };
+    await pick("Translation");
+    expect(await dialog().findByText("IN YOUR TRANSLATION")).toBeInTheDocument();
+    expect(api.calls.at(-1)).toContain("in=translation");
+    expect(api.calls.at(-1)).toContain("page=0");
+    expect(dialog().queryByRole("region", { name: "Word" })).toBeNull();
+    expect(JSON.parse(localStorage.getItem("linguastream-search")!).state).toEqual({ exact: false, scope: "translation" });
+    await pick("Both");
+    await waitFor(() => expect(api.calls.at(-1)).toContain("in=both"));
+    await user.clear(screen.getByRole("combobox", { name: "Search your videos" }));
+    expect(await dialog().findByText(/Matches in the videos come first/)).toBeInTheDocument();
   });
 
   it("keeps the query while the page stays and clears it when the page changes", async () => {

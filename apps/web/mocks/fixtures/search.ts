@@ -1,4 +1,12 @@
-import { SEARCH_PAGE_SIZE, type Line, type SearchClip, type SearchMatch, type SearchPage, type TextRange } from "@linguastream/contracts";
+import {
+  SEARCH_PAGE_SIZE,
+  type Line,
+  type SearchClip,
+  type SearchMatch,
+  type SearchPage,
+  type SearchScope,
+  type TextRange,
+} from "@linguastream/contracts";
 import { mockVideos } from "./watch";
 import { lemmaOf, mockSavedHere } from "./words";
 
@@ -52,35 +60,44 @@ function exactRanges(text: string, query: string): TextRange[] {
   return [...text.matchAll(pattern)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
 }
 
-export function mockSearch(query: string, page: number, exact = false): SearchPage {
+function germanHit(videoId: string, line: Line, query: string, terms: string[], lemma: string | null, exact: boolean, forms: Set<string>) {
+  if (exact) {
+    if (lemma) line.words.filter((w) => w.lemma === lemma).forEach((w) => forms.add(bare(w.text)));
+    const marks = exactRanges(line.text, query);
+    return marks.length > 0 ? clip(videoId, line, lemma ? "word" : "phrase", marks) : null;
+  }
+  if (lemma) {
+    const words = line.words.filter((w) => w.lemma === lemma);
+    if (words.length === 0) return null;
+    words.forEach((w) => forms.add(bare(w.text)));
+    return clip(videoId, line, "word", ranges(line.text, words.map((w) => bare(w.text))));
+  }
+  if (line.text.toLowerCase().includes(query.toLowerCase())) return clip(videoId, line, "phrase", ranges(line.text, [query]));
+  if (terms.every((t) => line.text.toLowerCase().includes(t.toLowerCase()))) return clip(videoId, line, "words", ranges(line.text, terms));
+  return null;
+}
+
+function translationHit(videoId: string, line: Line, query: string, terms: string[], exact: boolean) {
+  if (!line.translation) return null;
+  const marks = exact
+    ? exactRanges(line.translation, query)
+    : terms.every((t) => line.translation!.toLowerCase().includes(t.toLowerCase()))
+      ? ranges(line.translation, terms)
+      : [];
+  return marks.length > 0 ? { ...clip(videoId, line, "translation", []), marks } : null;
+}
+
+export function mockSearch(query: string, page: number, exact = false, scope: SearchScope = "original"): SearchPage {
   const terms = query.split(/\s+/).filter(Boolean);
-  const lemma = terms.length === 1 ? (lemmaOf(terms[0]!) ?? terms[0]!) : null;
+  const lemma = terms.length === 1 && scope !== "translation" ? (lemmaOf(terms[0]!) ?? terms[0]!) : null;
   const hits: SearchClip[] = [];
   const forms = new Set<string>();
   for (const [videoId, { lines }] of Object.entries(mockVideos)) {
     for (const line of lines) {
-      if (exact) {
-        if (lemma) line.words.filter((w) => w.lemma === lemma).forEach((w) => forms.add(bare(w.text)));
-        const marks = exactRanges(line.text, query);
-        if (marks.length > 0) hits.push(clip(videoId, line, lemma ? "word" : "phrase", marks));
-        continue;
-      }
-      if (lemma) {
-        const words = line.words.filter((w) => w.lemma === lemma);
-        if (words.length > 0) {
-          words.forEach((w) => forms.add(bare(w.text)));
-          hits.push(clip(videoId, line, "word", ranges(line.text, words.map((w) => bare(w.text)))));
-          continue;
-        }
-      } else if (line.text.toLowerCase().includes(query.toLowerCase())) {
-        hits.push(clip(videoId, line, "phrase", ranges(line.text, [query])));
-        continue;
-      } else if (terms.every((t) => line.text.toLowerCase().includes(t.toLowerCase()))) {
-        hits.push(clip(videoId, line, "words", ranges(line.text, terms)));
-        continue;
-      }
-      if (line.translation && terms.every((t) => line.translation!.toLowerCase().includes(t.toLowerCase())))
-        hits.push({ ...clip(videoId, line, "translation", []), marks: ranges(line.translation, terms) });
+      const hit =
+        (scope !== "translation" ? germanHit(videoId, line, query, terms, lemma, exact, forms) : null) ??
+        (scope !== "original" ? translationHit(videoId, line, query, terms, exact) : null);
+      if (hit) hits.push(hit);
     }
   }
   const order: SearchMatch[] = ["word", "phrase", "words", "translation"];

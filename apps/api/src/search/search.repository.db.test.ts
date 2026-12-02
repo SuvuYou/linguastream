@@ -43,10 +43,18 @@ async function track(videoId: string, lines: { text: string; lemmas: string[]; t
   return t;
 }
 
-const search = (userId: string, query: string, lemmas: string[] | null = null, offset = 0, limit = 20, exact = false) =>
-  repo.search({ userId, query, lemmas, exact, limit, offset });
+const search = (
+  userId: string,
+  query: string,
+  lemmas: string[] | null = null,
+  offset = 0,
+  limit = 20,
+  exact = false,
+  scope: "original" | "translation" | "both" = "both",
+) => repo.search({ userId, query, lemmas, exact, scope, limit, offset });
 
-const exact = (userId: string, query: string) => search(userId, query, null, 0, 20, true);
+const exact = (userId: string, query: string, scope: "original" | "translation" | "both" = "original") =>
+  search(userId, query, null, 0, 20, true, scope);
 
 describe("SearchRepository (Postgres)", () => {
   it("finds a word through the lemma arrays in the newest ready track, newest video first", async () => {
@@ -136,6 +144,45 @@ describe("SearchRepository (Postgres)", () => {
     expect((await exact(u.id, "die Katze")).map((r) => [r.text, r.kind])).toEqual([["Die Katze schläft.", 1]]);
     expect((await exact(u.id, "grüße")).map((r) => r.text)).toEqual(["Süße Grüße."]);
     expect((await exact(u.id, "Grüß")).map((r) => r.text)).toEqual([]);
+  });
+
+  it("searches only the original, only the translation, or both with German first", async () => {
+    const u = await user();
+    const other = await user();
+    const v = await video(u.id, "Ein Tag", new Date());
+    await track(v.id, [
+      { text: "Wir gehen zum Hafen.", lemmas: ["wir", "gehen", "zu", "Hafen"], translation: "We go to the port." },
+      { text: "Gar nichts.", lemmas: [], translation: "The Hafen is nice." },
+      { text: "Etwas anderes.", lemmas: [], translation: "Something else." },
+    ]);
+    const theirs = await video(other.id, "Fremd", new Date());
+    await track(theirs.id, [{ text: "Fremd.", lemmas: [], translation: "The Hafen far away." }]);
+
+    const kinds = async (scope: "original" | "translation" | "both") =>
+      (await search(u.id, "Hafen", ["Hafen"], 0, 20, false, scope)).map((r) => [r.text, r.kind]);
+    expect(await kinds("original")).toEqual([["Wir gehen zum Hafen.", 0]]);
+    expect(await kinds("translation")).toEqual([["Gar nichts.", 3]]);
+    expect(await kinds("both")).toEqual([
+      ["Wir gehen zum Hafen.", 0],
+      ["Gar nichts.", 3],
+    ]);
+  });
+
+  it("matches the typed words exactly in the translation: whole words, any case, in order, punctuation between allowed", async () => {
+    const u = await user();
+    const v = await video(u.id, "Ein Tag", new Date());
+    await track(v.id, [
+      { text: "Eins.", lemmas: [], translation: "I had no idea." },
+      { text: "Zwei.", lemmas: [], translation: "No, idea is wrong." },
+      { text: "Drei.", lemmas: [], translation: "Ideas, no." },
+      { text: "Vier.", lemmas: [], translation: "NO IDEA at all." },
+    ]);
+    expect((await exact(u.id, "no idea", "translation")).map((r) => [r.text, r.kind]).sort()).toEqual([
+      ["Eins.", 3],
+      ["Vier.", 3],
+      ["Zwei.", 3],
+    ]);
+    expect(await exact(u.id, "no idea", "original")).toEqual([]);
   });
 
   it("finds the lemmas the user saved from given lines, never another user's", async () => {

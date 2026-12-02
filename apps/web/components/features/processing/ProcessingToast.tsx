@@ -3,6 +3,7 @@
 import type { ProcessingEvent } from "@linguastream/contracts";
 import { CircleAlert, CircleCheck, LoaderCircle, X } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import type { ProcessingToast as ToastState } from "@/hooks/useProcessingToasts";
 import { progressLabel, remainingMs } from "@/lib/processing/eta";
 import {
@@ -106,14 +107,9 @@ export default function ProcessingToast({
             “{event.title}”
           </span>
         </p>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Close"
-          className="-mt-1 flex size-7 shrink-0 items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-raised hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-        >
+        <Button variant="ghost" size="icon-sm" onClick={onDismiss} aria-label="Close" className="-mt-1 size-7">
           <X className="size-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       {!failed && (
@@ -168,29 +164,20 @@ export default function ProcessingToast({
       {(event.type === "ready" || canTranslateAgain) && (
         <div className="flex gap-2 pr-2">
           {event.type === "ready" && (
-            <Link
-              href={`/watch/${event.video_id}`}
-              className={cn(
-                smallButton,
-                "bg-primary font-semibold text-primary-foreground hover:bg-primary/90",
-              )}
-            >
-              Open video
-            </Link>
+            <Button asChild className={cn(smallButton, "font-semibold hover:bg-primary/90")}>
+              <Link href={`/watch/${event.video_id}`}>Open video</Link>
+            </Button>
           )}
           {canTranslateAgain && (
             <span className="flex text-[13px] font-medium">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={onRetryTranslation}
                 disabled={toast.retrying}
-                className={cn(
-                  smallButton,
-                  "bg-raised-2 text-foreground hover:bg-raised disabled:opacity-60",
-                )}
+                className={cn(smallButton, "bg-raised-2 text-foreground hover:bg-raised disabled:opacity-60")}
               >
                 {toast.retrying ? "Starting…" : "Translate again"}
-              </button>
+              </Button>
             </span>
           )}
         </div>
@@ -205,17 +192,14 @@ export default function ProcessingToast({
           </p>
           {RETRYABLE[event.error_code] && (
             <div className="flex text-[13px] font-medium">
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={onRetry}
                 disabled={toast.retrying}
-                className={cn(
-                  smallButton,
-                  "bg-raised-2 text-foreground hover:bg-raised disabled:opacity-60",
-                )}
+                className={cn(smallButton, "bg-raised-2 text-foreground hover:bg-raised disabled:opacity-60")}
               >
                 {toast.retrying ? "Retrying…" : "Retry"}
-              </button>
+              </Button>
             </div>
           )}
         </div>

@@ -5,6 +5,10 @@ import { WordStatus } from "./words.js";
 export const SEARCH_QUERY_MAX = 100;
 export const SEARCH_PAGE_SIZE = 20;
 
+export const SearchScope = z.enum(["original", "translation", "both"]);
+
+export type SearchScope = z.infer<typeof SearchScope>;
+
 export const SearchMatch = z.enum(["word", "phrase", "words", "translation"]);
 
 export type SearchMatch = z.infer<typeof SearchMatch>;
@@ -74,6 +78,7 @@ export const searchLibraryRoute = defineRoute({
     q: z.string().trim().min(1).max(SEARCH_QUERY_MAX),
     page: z.coerce.number().int().nonnegative().default(0),
     exact: z.literal("1").optional(),
+    in: SearchScope.default("original"),
   }),
   response: SearchPage,
 });

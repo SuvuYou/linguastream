@@ -161,7 +161,8 @@ describe("ReviewScreen", () => {
     await user.type(form.getByRole("textbox", { name: /Your translation/ }), "port");
     await user.keyboard("3");
     expect(calls.grades).toEqual([]);
-    await user.selectOptions(form.getByRole("combobox", { name: "Clip on the front" }), "Always: Ein Tag in Hamburg: Hafen, Fischmarkt und Speicherstadt · 0:42");
+    await user.click(form.getByRole("combobox", { name: "Clip on the front" }));
+    await user.click(await screen.findByRole("option", { name: "Always: Ein Tag in Hamburg: Hafen, Fischmarkt und Speicherstadt · 0:42" }));
     await user.type(form.getByRole("textbox", { name: /Note/ }), "Hamburg{Control>}{Enter}{/Control}");
 
     await waitFor(() =>

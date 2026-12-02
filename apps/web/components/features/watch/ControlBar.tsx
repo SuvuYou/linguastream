@@ -17,7 +17,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { Slider } from "@/components/ui/slider";
 import {
   Tooltip,
   TooltipContent,
@@ -65,8 +67,9 @@ function LineButtons({
   return LINE_BUTTONS.map(({ target, label, key, Icon }, i) => (
     <Tooltip key={target}>
       <TooltipTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => onJump(target)}
           disabled={available[i] !== "1"}
           aria-label={`${label} (${key})`}
@@ -74,7 +77,7 @@ function LineButtons({
           className={iconButton}
         >
           <Icon className="size-5" />
-        </button>
+        </Button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={6}>
         {label}
@@ -120,19 +123,19 @@ export default function ControlBar({
         disabled={!ready}
         onSeek={player.seek}
       />
-      <button
-        type="button"
+      <Button
+        size="icon-lg"
         onClick={player.toggle}
         disabled={!ready}
         aria-label={player.playing ? "Pause (Space)" : "Play (Space)"}
-        className="flex size-11 items-center justify-center rounded-lg bg-play text-play-ink transition-[filter] hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-45"
+        className="bg-play text-play-ink transition-[filter] hover:bg-play hover:brightness-110 disabled:opacity-45"
       >
         {player.playing ? (
           <Pause className="size-5 fill-current" />
         ) : (
           <Play className="size-5 fill-current" />
         )}
-      </button>
+      </Button>
       <LineButtons lines={lines} clock={clock} onJump={onJumpToLine} />
       <span className="px-2 font-mono text-xs text-text-3 tabular-nums">
         <CurrentTime clock={clock} />
@@ -140,12 +143,15 @@ export default function ControlBar({
       </span>
       <span className="flex-1" />
       <DropdownMenu>
-        <DropdownMenuTrigger
-          disabled={!ready}
-          aria-label={`Playback speed: ${player.rate}×`}
-          className={`${iconButton} w-auto px-2.5 font-mono text-[13px]`}
-        >
-          {player.rate}×
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            disabled={!ready}
+            aria-label={`Playback speed: ${player.rate}×`}
+            className={`${iconButton} w-auto px-2.5 font-mono text-[13px]`}
+          >
+            {player.rate}×
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuRadioGroup
@@ -164,8 +170,9 @@ export default function ControlBar({
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={player.toggleMute}
         disabled={!ready}
         aria-label={silent ? "Unmute" : "Mute"}
@@ -176,16 +183,15 @@ export default function ControlBar({
         ) : (
           <Volume2 className="size-5" />
         )}
-      </button>
-      <input
-        type="range"
+      </Button>
+      <Slider
         min={0}
         max={100}
-        value={player.muted ? 0 : player.volume}
-        onChange={(event) => player.setVolume(Number(event.target.value))}
+        value={[player.muted ? 0 : player.volume]}
+        onValueChange={([value]) => player.setVolume(value ?? 0)}
         disabled={!ready}
         aria-label="Volume"
-        className="mx-1 h-1 w-20 cursor-pointer accent-primary disabled:opacity-45 @max-[600px]:hidden"
+        className="mx-1 w-20 data-disabled:opacity-45 @max-[600px]:hidden"
       />
       <SubtitleVisibilityMenu
         {...subtitles}

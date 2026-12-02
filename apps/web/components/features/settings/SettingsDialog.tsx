@@ -2,6 +2,7 @@
 
 import { SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -32,15 +33,15 @@ export default function SettingsDialog() {
           <DialogTitle className="px-2.5 pb-3 text-xl font-bold max-[600px]:pb-0">Settings</DialogTitle>
           <DialogDescription className="sr-only">Change how LinguaStream looks and behaves.</DialogDescription>
           {SECTIONS.map(({ id, label }) => (
-            <button
+            <Button
               key={id}
-              type="button"
+              variant="ghost"
               aria-current={section === id ? "page" : undefined}
               onClick={() => setSection(id)}
-              className="flex h-9 items-center rounded-md px-2.5 text-left text-sm text-text-2 transition-colors hover:bg-raised hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-tab-on aria-[current=page]:font-semibold aria-[current=page]:text-accent-text max-[600px]:hidden"
+              className="h-9 justify-start rounded-md px-2.5 text-sm text-text-2 aria-[current=page]:bg-tab-on aria-[current=page]:font-semibold aria-[current=page]:text-accent-text max-[600px]:hidden"
             >
               {label}
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="min-w-0 flex-1 overflow-y-auto p-6 pr-14 max-[600px]:p-4">
