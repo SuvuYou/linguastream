@@ -58,6 +58,7 @@
   --known-ink: #19251d;
   --ignored: #c9c9cf;
   --ignored-ink: #1e1e22;
+  --spoken: var(--primary);
 
   --accent-text: #a8cfee;
   --play: var(--primary);

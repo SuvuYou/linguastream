@@ -29,6 +29,10 @@ export const WordSwatch = z.enum(WORD_SWATCHES);
 
 export type WordSwatch = z.infer<typeof WordSwatch>;
 
+export const SpokenWordColour = z.enum(["accent", ...WORD_SWATCHES]);
+
+export type SpokenWordColour = z.infer<typeof SpokenWordColour>;
+
 export const WordColourMode = z.enum(["background", "text"]);
 
 export type WordColourMode = z.infer<typeof WordColourMode>;
@@ -53,6 +57,8 @@ export type WordColours = z.infer<typeof WordColours>;
 export const UserPreferences = z.object({
   subtitle_visibility: SubtitleVisibility,
   word_colours: WordColours,
+  mark_spoken_word: z.boolean(),
+  spoken_word_colour: SpokenWordColour,
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -66,6 +72,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
     known: { on: false, swatch: "mint" },
     ignored: { on: false, swatch: "stone" },
   },
+  mark_spoken_word: true,
+  spoken_word_colour: "accent",
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -99,6 +107,8 @@ export const PreferencesChange = z
       })
       .refine(nonEmpty, { message: "Set at least one word colour" })
       .optional(),
+    mark_spoken_word: z.boolean().optional(),
+    spoken_word_colour: SpokenWordColour.optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -123,5 +133,7 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
   return {
     subtitle_visibility: { ...current.subtitle_visibility, ...change.subtitle_visibility },
     word_colours,
+    mark_spoken_word: change.mark_spoken_word ?? current.mark_spoken_word,
+    spoken_word_colour: change.spoken_word_colour ?? current.spoken_word_colour,
   };
 }

@@ -14,6 +14,8 @@ describe("preferences contracts", () => {
         known: { on: false, swatch: "mint" },
         ignored: { on: false, swatch: "stone" },
       },
+      mark_spoken_word: true,
+      spoken_word_colour: "accent",
     });
   });
 
@@ -26,6 +28,20 @@ describe("preferences contracts", () => {
     expect(body.safeParse({ word_colours: { mode: "text" } }).success).toBe(true);
     expect(body.safeParse({ word_colours: { known: { on: true } } }).success).toBe(true);
     expect(body.safeParse({ word_colours: { unknown: { swatch: "rose" } } }).success).toBe(true);
+  });
+
+  it("accepts turning the spoken-word mark off", () => {
+    expect(body.safeParse({ mark_spoken_word: false }).success).toBe(true);
+    expect(body.safeParse({ mark_spoken_word: "no" }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { mark_spoken_word: false }).mark_spoken_word).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { word_colours: { mode: "text" } }).mark_spoken_word).toBe(true);
+  });
+
+  it("accepts the accent or any swatch for the spoken-word mark", () => {
+    expect(body.safeParse({ spoken_word_colour: "gold" }).success).toBe(true);
+    expect(body.safeParse({ spoken_word_colour: "accent" }).success).toBe(true);
+    expect(body.safeParse({ spoken_word_colour: "blue" }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { spoken_word_colour: "gold" }).spoken_word_colour).toBe("gold");
   });
 
   it("rejects empty changes, unknown values and unknown keys", () => {
@@ -49,6 +65,8 @@ describe("preferences contracts", () => {
     expect(next).toEqual({
       subtitle_visibility: { original: "show", translation: "blur" },
       word_colours: { ...DEFAULT_PREFERENCES.word_colours, mode: "text", known: { on: true, swatch: "mint" } },
+      mark_spoken_word: true,
+      spoken_word_colour: "accent",
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

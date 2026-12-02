@@ -29,6 +29,8 @@ describe("PreferencesRepository (Postgres)", () => {
     expect(await repo.read(a.id)).toEqual({
       subtitle_visibility: { original: "hide", translation: "blur" },
       word_colours: { ...DEFAULT_PREFERENCES.word_colours, known: { on: true, swatch: "lime" } },
+      mark_spoken_word: true,
+      spoken_word_colour: "accent",
     });
     expect(await repo.read(b.id)).toEqual(DEFAULT_PREFERENCES);
   });

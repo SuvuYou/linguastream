@@ -1,4 +1,4 @@
-import type { WordColours, WordStatus, WordSwatch } from "@linguastream/contracts";
+import type { SpokenWordColour, WordColours, WordStatus, WordSwatch } from "@linguastream/contracts";
 
 export const SWATCH_COLOURS: Record<WordSwatch, { bg: string; ink: string; label: string }> = {
   coral: { bg: "#ffb4a3", ink: "#2e201d", label: "Coral" },
@@ -35,8 +35,11 @@ export const SWATCH_COLOURS: Record<WordSwatch, { bg: string; ink: string; label
 
 export const COLOURED_STATUSES = ["unknown", "learning", "known", "ignored"] as const satisfies readonly WordStatus[];
 
-export function colourVariables(colours: WordColours): Record<string, string> {
+export const ACCENT = { bg: "#83bae7", label: "Accent" };
+
+export function colourVariables(colours: WordColours, spoken: SpokenWordColour = "accent"): Record<string, string> {
   const vars: Record<string, string> = {};
+  if (spoken !== "accent") vars["--spoken"] = SWATCH_COLOURS[spoken].bg;
   for (const status of COLOURED_STATUSES) {
     const swatch = SWATCH_COLOURS[colours[status].swatch];
     vars[`--${status}`] = swatch.bg;

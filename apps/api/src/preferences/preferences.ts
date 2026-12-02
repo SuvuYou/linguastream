@@ -1,6 +1,7 @@
 import {
   DEFAULT_PREFERENCES,
   mergePreferences,
+  SpokenWordColour,
   TrackVisibility,
   WordColourMode,
   WordSwatch,
@@ -48,6 +49,9 @@ export function preferencesOf(stored: unknown): UserPreferences {
       translation: pick(TrackVisibility, visibility.translation, defaults.translation),
     },
     word_colours: wordColours(raw.word_colours),
+    mark_spoken_word:
+      typeof raw.mark_spoken_word === "boolean" ? raw.mark_spoken_word : DEFAULT_PREFERENCES.mark_spoken_word,
+    spoken_word_colour: pick(SpokenWordColour, raw.spoken_word_colour, DEFAULT_PREFERENCES.spoken_word_colour),
   };
 }
 

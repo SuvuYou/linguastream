@@ -29,7 +29,7 @@ export interface SubtitleWordActions {
 }
 
 export const SPOKEN =
-  "underline decoration-primary decoration-[3px] underline-offset-[8px] [text-decoration-skip-ink:none]";
+  "underline decoration-[var(--spoken)] decoration-[3px] underline-offset-[8px] [text-decoration-skip-ink:none]";
 
 function SpokenText({ text }: { text: string }) {
   const { before, core, after } = splitToken(text);

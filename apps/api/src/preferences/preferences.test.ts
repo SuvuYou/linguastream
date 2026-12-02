@@ -10,6 +10,8 @@ describe("preferences", () => {
     expect(preferencesOf({ subtitle_visibility: { original: "glow", translation: "blur" } })).toEqual({
       subtitle_visibility: { original: "show", translation: "blur" },
       word_colours: COLOURS,
+      mark_spoken_word: true,
+      spoken_word_colour: "accent",
     });
   });
 
@@ -21,11 +23,20 @@ describe("preferences", () => {
     ).toEqual({ ...COLOURS, known: { on: true, swatch: "mint" } });
   });
 
+  it("reads the spoken-word mark, defaulting to on", () => {
+    expect(preferencesOf({ mark_spoken_word: false }).mark_spoken_word).toBe(false);
+    expect(preferencesOf({ mark_spoken_word: "off" }).mark_spoken_word).toBe(true);
+    expect(preferencesOf({ spoken_word_colour: "gold" }).spoken_word_colour).toBe("gold");
+    expect(preferencesOf({ spoken_word_colour: "neon" }).spoken_word_colour).toBe("accent");
+  });
+
   it("merges a partial change into the full preferences", () => {
     const current = preferencesOf({ subtitle_visibility: { translation: "blur" } });
     expect(applyChange(current, { subtitle_visibility: { original: "hide" } })).toEqual({
       subtitle_visibility: { original: "hide", translation: "blur" },
       word_colours: COLOURS,
+      mark_spoken_word: true,
+      spoken_word_colour: "accent",
     });
   });
 

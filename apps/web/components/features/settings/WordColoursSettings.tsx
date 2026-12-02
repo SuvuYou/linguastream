@@ -3,6 +3,7 @@
 import {
   DEFAULT_PREFERENCES,
   WORD_SWATCHES,
+  type SpokenWordColour,
   type StatusColour,
   type WordColourMode,
   type WordColours,
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
-import { COLOURED_STATUSES, SWATCH_COLOURS } from "@/lib/watch/colours";
+import { ACCENT, COLOURED_STATUSES, SWATCH_COLOURS } from "@/lib/watch/colours";
 import { cn } from "@/lib/utils";
 
 type Status = (typeof COLOURED_STATUSES)[number];
@@ -77,17 +78,21 @@ function Sample({
   );
 }
 
-function SwatchPicker({
+const colourOf = (id: string) => (id === "accent" ? ACCENT : SWATCH_COLOURS[id as WordSwatch]);
+
+function SwatchPicker<T extends string>({
   label,
   value,
   onChange,
+  withAccent = false,
 }: {
   label: string;
-  value: WordSwatch;
-  onChange(swatch: WordSwatch): void;
+  value: T;
+  onChange(swatch: T): void;
+  withAccent?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [hovered, setHovered] = useState<WordSwatch | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeSwatch = hovered ?? value;
 
@@ -104,7 +109,7 @@ function SwatchPicker({
   }, [clearHoverTimeout]);
 
   const handleItemEnter = useCallback(
-    (id: WordSwatch) => {
+    (id: string) => {
       clearHoverTimeout();
       hoverTimeout.current = setTimeout(() => {
         setHovered(id);
@@ -126,9 +131,9 @@ function SwatchPicker({
       }}
     >
       <Popover.Trigger
-        aria-label={`Colour for ${label.toLowerCase()} words: ${SWATCH_COLOURS[value].label}`}
+        aria-label={`Colour for ${label}: ${colourOf(value).label}`}
         className="size-[26px] cursor-pointer rounded-sm border border-foreground/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        style={{ background: SWATCH_COLOURS[value].bg }}
+        style={{ background: colourOf(value).bg }}
       />
       <Popover.Portal>
         <Popover.Content
@@ -137,36 +142,54 @@ function SwatchPicker({
           onPointerLeave={resetHover}
           className="z-50 flex flex-col gap-2 rounded-[16px] border border-border bg-popover p-3 shadow-float"
         >
-          <span className="text-[13px] font-semibold">{label} words</span>
+          <span className="text-[13px] font-semibold first-letter:uppercase">{label}</span>
           <RadioGroup.Root
-            aria-label={`Colour for ${label.toLowerCase()} words`}
+            aria-label={`Colour for ${label}`}
             value={value}
             onValueChange={(next) => {
               resetHover();
-              onChange(next as WordSwatch);
+              onChange(next as T);
               setOpen(false);
             }}
-            className="grid grid-flow-col grid-rows-3 gap-1.5"
+            className="flex flex-col gap-2"
           >
-            {WORD_SWATCHES.map((id) => (
+            {withAccent && (
               <RadioGroup.Item
-                key={id}
-                value={id}
-                onPointerEnter={() => handleItemEnter(id)}
+                value="accent"
+                onPointerEnter={() => handleItemEnter("accent")}
                 onPointerLeave={clearHoverTimeout}
-                aria-label={SWATCH_COLOURS[id].label}
-                style={{
-                  background: SWATCH_COLOURS[id].bg,
-                }}
-                className="size-6 cursor-pointer rounded-[7px] outline-offset-2 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-ring data-[state=checked]:outline-2 data-[state=checked]:outline-foreground motion-reduce:transition-none"
-              />
-            ))}
+                aria-label={`${ACCENT.label} (default)`}
+                className="group/accent flex h-7 cursor-pointer items-center gap-2 rounded-md px-1 text-[13px] text-text-2 outline-offset-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-ring data-[state=checked]:text-foreground"
+              >
+                <span
+                  aria-hidden="true"
+                  style={{ background: ACCENT.bg }}
+                  className="size-5 rounded-[6px] group-data-[state=checked]/accent:outline-2 group-data-[state=checked]/accent:outline-offset-2 group-data-[state=checked]/accent:outline-foreground"
+                />
+                {ACCENT.label} (default)
+              </RadioGroup.Item>
+            )}
+            <div className="grid grid-flow-col grid-rows-3 gap-1.5">
+              {WORD_SWATCHES.map((id) => (
+                <RadioGroup.Item
+                  key={id}
+                  value={id}
+                  onPointerEnter={() => handleItemEnter(id)}
+                  onPointerLeave={clearHoverTimeout}
+                  aria-label={SWATCH_COLOURS[id].label}
+                  style={{
+                    background: SWATCH_COLOURS[id].bg,
+                  }}
+                  className="size-6 cursor-pointer rounded-[7px] outline-offset-2 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-ring data-[state=checked]:outline-2 data-[state=checked]:outline-foreground motion-reduce:transition-none"
+                />
+              ))}
+            </div>
           </RadioGroup.Root>
           <span
             key={activeSwatch}
             className="text-[12px] text-text-3 opacity-100 transition-opacity duration-200 motion-reduce:transition-none starting:opacity-0"
           >
-            {SWATCH_COLOURS[activeSwatch].label}
+            {colourOf(activeSwatch).label}
           </span>
         </Popover.Content>
       </Popover.Portal>
@@ -201,9 +224,9 @@ function StatusRow({
       </div>
       <span className="flex justify-center">
         <SwatchPicker
-          label={row.label}
+          label={`${row.label.toLowerCase()} words`}
           value={colour.swatch}
-          onChange={(swatch) => onChange({ swatch })}
+          onChange={(swatch: WordSwatch) => onChange({ swatch })}
         />
       </span>
       <span className="flex justify-center">
@@ -229,7 +252,8 @@ function StatusRow({
 }
 
 export default function WordColoursSettings() {
-  const colours = usePreferences().word_colours;
+  const preferences = usePreferences();
+  const colours = preferences.word_colours;
   const { mutate: save } = useUpdatePreferences();
 
   return (
@@ -265,6 +289,30 @@ export default function WordColoursSettings() {
           <ToggleGroupItem value="background">Background</ToggleGroupItem>
           <ToggleGroupItem value="text">Text colour</ToggleGroupItem>
         </ToggleGroup>
+      </div>
+
+      <div className="flex items-center justify-between gap-6 rounded-xl bg-raised px-4 py-3.5">
+        <div className="flex min-w-0 flex-col">
+          <b id="mark-spoken-label" className="text-sm font-semibold">
+            Mark the word being spoken
+          </b>
+          <span className="text-[13px] text-text-3">
+            Underlines each word as it is said, on videos with automatic captions.
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-5">
+          <SwatchPicker
+            label="the spoken word"
+            value={preferences.spoken_word_colour}
+            onChange={(colour: SpokenWordColour) => save({ spoken_word_colour: colour })}
+            withAccent
+          />
+          <Switch
+            aria-labelledby="mark-spoken-label"
+            checked={preferences.mark_spoken_word}
+            onCheckedChange={(on) => save({ mark_spoken_word: on })}
+          />
+        </div>
       </div>
 
       <div className="rounded-xl bg-raised">

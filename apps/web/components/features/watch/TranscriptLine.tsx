@@ -43,7 +43,7 @@ function pieces(text: string, spans: readonly WordSpan[], ranges: readonly TextR
   return out;
 }
 
-const SPOKEN = "underline decoration-primary decoration-2 underline-offset-[5px] [text-decoration-skip-ink:none]";
+const SPOKEN = "underline decoration-[var(--spoken)] decoration-2 underline-offset-[5px] [text-decoration-skip-ink:none]";
 
 function Piece({ piece, spoken }: { piece: Piece; spoken: number }) {
   const { word } = piece;

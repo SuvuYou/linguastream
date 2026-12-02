@@ -93,6 +93,7 @@ describe("current spoken word", () => {
           visibility={SHOWN}
           statuses={undefined}
           colours={COLOURS}
+          markSpoken
           onSeek={vi.fn()}
         />
       </TooltipProvider>,
@@ -114,7 +115,7 @@ describe("current spoken word", () => {
     render(
       <TooltipProvider>
         <TranscriptPanel
-          video={{ ...VIDEO, track: { ...VIDEO.track!, is_auto_captions: false } }}
+          video={VIDEO}
           lines={LINES}
           state="ready"
           clock={clock}
@@ -122,6 +123,7 @@ describe("current spoken word", () => {
           visibility={SHOWN}
           statuses={undefined}
           colours={COLOURS}
+          markSpoken={false}
           onSeek={vi.fn()}
         />
       </TooltipProvider>,
@@ -202,6 +204,7 @@ describe("word colours on the video and in the transcript", () => {
           visibility={SHOWN}
           statuses={statuses}
           colours={{ ...COLOURS, unknown: { on: false, swatch: "coral" }, known: { on: true, swatch: "lime" } }}
+          markSpoken
           onSeek={vi.fn()}
         />
       </TooltipProvider>,

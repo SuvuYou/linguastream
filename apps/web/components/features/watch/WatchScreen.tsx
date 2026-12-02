@@ -117,7 +117,8 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
   const preferences = usePreferences();
   const visibility = preferences.subtitle_visibility;
   const colours = preferences.word_colours;
-  useWordColourVariables(colours);
+  const markSpoken = preferences.mark_spoken_word && video.track?.is_auto_captions === true;
+  useWordColourVariables(colours, preferences.spoken_word_colour);
   const { mutate: updatePreferences } = useUpdatePreferences();
   const setVisibility = useCallback(
     (change: Partial<SubtitleVisibility>) =>
@@ -184,7 +185,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
             language={video.language}
             translationLanguage={video.translation_language}
             words={words}
-            wordTimed={video.track?.is_auto_captions === true}
+            wordTimed={markSpoken}
             colours={colours}
           />
           {popup}
@@ -215,6 +216,7 @@ function Watch({ video, startMs }: { video: VideoDetail; startMs: number }) {
           statuses={words.statuses}
           translations={translations}
           colours={colours}
+          markSpoken={markSpoken}
           onSeek={player.seek}
         />
         )

@@ -70,6 +70,32 @@ describe("WordColoursSettings", () => {
     await waitFor(() => expect(api.changes.at(-1)).toEqual({ word_colours: { unknown: { on: true, swatch: "coral" } } }));
   });
 
+  it("turns the spoken-word mark off and on", async () => {
+    const user = userEvent.setup();
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    const toggle = screen.getByRole("switch", { name: "Mark the word being spoken" });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+
+    await waitFor(() => expect(api.changes).toEqual([{ mark_spoken_word: false }]));
+    expect(toggle).not.toBeChecked();
+  });
+
+  it("picks the spoken word's colour, the accent first", async () => {
+    const user = userEvent.setup();
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    await user.click(screen.getByRole("button", { name: "Colour for the spoken word: Accent" }));
+    const picker = await screen.findByRole("radiogroup", { name: "Colour for the spoken word" });
+    expect(within(picker).getAllByRole("radio")).toHaveLength(31);
+    expect(within(picker).getByRole("radio", { name: "Accent (default)" })).toHaveAttribute("aria-checked", "true");
+    await user.click(within(picker).getByRole("radio", { name: "Gold" }));
+
+    await waitFor(() => expect(api.changes).toEqual([{ spoken_word_colour: "gold" }]));
+    expect(await screen.findByRole("button", { name: "Colour for the spoken word: Gold" })).toBeInTheDocument();
+  });
+
   it("puts the colours back and says so when saving fails", async () => {
     api.fail = true;
     const user = userEvent.setup();
