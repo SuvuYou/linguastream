@@ -5,6 +5,7 @@ import { DefinitionModule } from "./definition/definition.module";
 import { ExtensionModule } from "./extension/extension.module";
 import { HealthController } from "./health/health.controller";
 import { HttpModule } from "./http/http.module";
+import { PreferencesModule } from "./preferences/preferences.module";
 import { ProcessingModule } from "./processing/processing.module";
 import { ReviewModule } from "./review/review.module";
 import { UsageModule } from "./usage/usage.module";
@@ -25,6 +26,7 @@ import { VocabularyModule } from "./vocabulary/vocabulary.module";
     VocabularyModule,
     ReviewModule,
     UsageModule,
+    PreferencesModule,
   ],
   controllers: [HealthController],
 })

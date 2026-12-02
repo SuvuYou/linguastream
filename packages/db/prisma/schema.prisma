@@ -20,6 +20,7 @@ model User {
   nativeLanguage   String   @map("native_language")
   learningLanguage String   @map("learning_language")
   isAdmin          Boolean  @default(false) @map("is_admin")
+  preferences      Json     @default("{}")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   videos          Video[]
