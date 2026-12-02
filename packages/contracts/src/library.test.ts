@@ -10,6 +10,7 @@ const video = {
   added_at: "2026-11-27T01:00:00.000Z",
   track: { id: "0190f3c2-7d1a-7c00-8a00-000000000002", status: "processing", progress: 2, error_code: null },
   translation: { language: "uk", status: "none", error_code: null, progress: null },
+  coverage: { known: 120, learning: 8, unknown: 30 },
 };
 
 const query = listVideosRoute.query!;
@@ -20,7 +21,7 @@ describe("library contract", () => {
   });
 
   it("accepts a page of videos with or without a track", () => {
-    const page = { items: [video, { ...video, track: null }], page: 0, page_size: 24, total: 2 };
+    const page = { items: [video, { ...video, track: null, coverage: null }], page: 0, page_size: 24, total: 2 };
     expect(LibraryPage.parse(page)).toEqual(page);
     expect(LibraryPage.safeParse({ ...page, items: [{ ...video, added_at: "yesterday" }] }).success).toBe(false);
     expect(

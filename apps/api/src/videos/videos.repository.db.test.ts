@@ -167,6 +167,7 @@ describe("VideosRepository (Postgres)", () => {
         added_at: "2026-11-20T00:00:00.000Z",
         track: { id: failed.id, status: "failed", progress: 1, error_code: "empty_track" },
         translation: null,
+        coverage: null,
       });
       expect(page.items[1]!.track).toMatchObject({ status: "ready", error_code: null });
     });
@@ -183,6 +184,33 @@ describe("VideosRepository (Postgres)", () => {
       const ready = await track(v.id, "ready", new Date("2026-11-02"));
       await track(v.id, "processing", new Date("2026-11-03"));
       expect((await repo.listVideos(u.id, 0)).items[0]!.track).toMatchObject({ id: ready.id, status: "ready" });
+    });
+
+    it("gives each video its coverage in word uses for the user's own statuses", async () => {
+      const u = await user();
+      const other = await user();
+      const v = await video(u.id);
+      const empty = await video(u.id, "Ohne Wörter", new Date("2026-10-01"));
+      await db.videoLemmaCount.createMany({
+        data: [
+          { videoId: v.id, lemma: "der", count: 40 },
+          { videoId: v.id, lemma: "Hamburg", count: 3 },
+          { videoId: v.id, lemma: "Hafen", count: 5 },
+          { videoId: v.id, lemma: "Möwe", count: 2 },
+          { videoId: v.id, lemma: "Fischbrötchen", count: 1 },
+        ],
+      });
+      const status = (userId: string, lemma: string, status: "known" | "learning" | "ignored", language = "de") =>
+        db.vocabularyWord.create({ data: { userId, language, lemma, status, statusSource: "manual" } });
+      await status(u.id, "der", "known");
+      await status(u.id, "Hamburg", "ignored");
+      await status(u.id, "Hafen", "learning");
+      await status(u.id, "Möwe", "known", "fr");
+      await status(other.id, "Fischbrötchen", "known");
+
+      const items = (await repo.listVideos(u.id, 0)).items;
+      expect(items.find((i) => i.id === v.id)!.coverage).toEqual({ known: 43, learning: 5, unknown: 3 });
+      expect(items.find((i) => i.id === empty.id)!.coverage).toBeNull();
     });
 
     it("pages by 24 and searches title and channel without case", async () => {

@@ -86,6 +86,7 @@ describe("videos API", () => {
             added_at: "2026-11-27T01:00:00.000Z",
             track: { id: TRACK_ID, status: "failed", progress: 1, error_code: "internal" },
             translation: null,
+            coverage: { known: 120, learning: 8, unknown: 30 },
           },
         ],
         page,
@@ -162,6 +163,7 @@ describe("videos API", () => {
       progress: 1,
       error_code: "internal",
     });
+    expect(LibraryPage.parse(res.body).items[0]!.coverage).toEqual({ known: 120, learning: 8, unknown: 30 });
     expect(repo.listVideos).toHaveBeenCalledWith("user-1", 0, undefined);
 
     await get("/api/videos?page=2&q=%20Hamburg%20").expect(200);

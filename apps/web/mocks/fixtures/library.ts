@@ -18,6 +18,13 @@ const TOPICS = [
   "Zehn Wörter, die jeder braucht",
 ];
 
+function mockCoverage(n: number): LibraryVideo["coverage"] {
+  const total = 900 + (n % 7) * 150;
+  const known = Math.round(total * (0.55 + (n % 9) * 0.05));
+  const learning = Math.round(total * 0.04);
+  return { known, learning, unknown: total - known - learning };
+}
+
 function fromWatch(index: number): LibraryVideo {
   const { video } = Object.values(mockVideos)[index]!;
   const track = video.track;
@@ -35,6 +42,7 @@ function fromWatch(index: number): LibraryVideo {
       error_code: track.status === "failed" ? "internal" : null,
     },
     translation: video.translation,
+    coverage: track?.status === "ready" ? mockCoverage(index) : null,
   };
 }
 
@@ -68,6 +76,7 @@ function generated(n: number): LibraryVideo {
       error_code: null,
     },
     translation: mockTranslation(n),
+    coverage: mockCoverage(n),
   };
 }
 

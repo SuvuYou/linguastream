@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Coverage } from "./coverage.js";
 import { ProcessingErrorCode } from "./processing.js";
 import { defineRoute } from "./route.js";
 import { ProcessingStatus, VideoTranslation } from "./watch.js";
@@ -23,6 +24,7 @@ export const LibraryVideo = z.object({
     })
     .nullable(),
   translation: VideoTranslation,
+  coverage: Coverage.nullable(),
 });
 
 export type LibraryVideo = z.infer<typeof LibraryVideo>;

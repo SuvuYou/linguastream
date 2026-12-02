@@ -1,6 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import {
   LIBRARY_PAGE_SIZE,
+  coverageGroup,
+  type Coverage,
   ProcessingErrorCode,
   TranslationErrorCode,
   type LibraryPage,
@@ -8,10 +10,12 @@ import {
   type ProcessingStatus,
   type VideoDetail,
   type VideoTranslation,
+  type WordStatus,
 } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
 import type { StoredWord } from "../processing/analyse/analyse";
 import { vocabularyLemma } from "../processing/index/lemma-counts";
+import { coverageByVideo } from "./videos.sql";
 
 export interface VideoView {
   detail: VideoDetail;
@@ -89,6 +93,7 @@ export class VideosRepository {
         },
       }),
     ]);
+    const coverage = await this.coverage(userId, videos.map((video) => video.id));
 
     return {
       page,
@@ -111,9 +116,24 @@ export class VideosRepository {
               track.status === "failed" ? (ProcessingErrorCode.safeParse(track.errorCode).data ?? "internal") : null,
           },
           translation: translationState(track && { ...track, lineCount: track._count.lines }, nativeLanguage),
+          coverage: coverage.get(video.id) ?? null,
         };
       }),
     };
+  }
+
+  private async coverage(userId: string, videoIds: string[]): Promise<Map<string, Coverage>> {
+    if (videoIds.length === 0) return new Map();
+    const rows = await db.$queryRaw<{ videoId: string; status: WordStatus; uses: number }[]>(
+      coverageByVideo(userId, videoIds),
+    );
+    const out = new Map<string, Coverage>();
+    for (const row of rows) {
+      const coverage = out.get(row.videoId) ?? { known: 0, learning: 0, unknown: 0 };
+      coverage[coverageGroup(row.status)] += row.uses;
+      out.set(row.videoId, coverage);
+    }
+    return out;
   }
 
   async findVideo(userId: string, videoId: string): Promise<VideoView | null> {
