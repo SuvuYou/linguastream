@@ -1,0 +1,146 @@
+import { db } from "@linguastream/db";
+import { DictionaryRepository } from "../dictionary/dictionary.repository";
+import { NotebookRepository } from "./notebook.repository";
+import { NotebookService, type NotebookQuery } from "./notebook.service";
+
+const service = new NotebookService(new NotebookRepository(), new DictionaryRepository());
+
+let n = 0;
+async function user(learningLanguage = "de") {
+  n++;
+  return db.user.create({
+    data: { firebaseUid: `uid-${n}`, email: `l${n}@example.com`, nativeLanguage: "en", learningLanguage },
+  });
+}
+
+async function word(
+  userId: string,
+  lemma: string,
+  over: { status?: "unknown" | "learning" | "known" | "ignored"; savedAt?: Date | null; ownTranslation?: string; note?: string; language?: string } = {},
+) {
+  return db.vocabularyWord.create({
+    data: {
+      userId,
+      language: over.language ?? "de",
+      lemma,
+      status: over.status ?? "learning",
+      statusSource: "save",
+      savedAt: over.savedAt === undefined ? new Date("2026-11-20T10:00:00Z") : over.savedAt,
+      ownTranslation: over.ownTranslation ?? null,
+      note: over.note ?? null,
+    },
+  });
+}
+
+async function video(userId: string, title = "Ein Tag") {
+  n++;
+  return db.video.create({ data: { userId, youtubeVideoId: `yt-${n}`, title, language: "de" } });
+}
+
+async function connect(wordId: string, videoId: string | null, sentence: string, createdAt = new Date()) {
+  return db.connection.create({
+    data: { wordId, videoId, youtubeVideoId: "yt", videoTitle: "Ein Tag", startMs: 17000, endMs: 18000, sentence, createdAt },
+  });
+}
+
+const q = (over: Partial<NotebookQuery> = {}): NotebookQuery => ({ sort: "newest", page: 0, ...over });
+const lemmas = async (userId: string, over: Partial<NotebookQuery> = {}) =>
+  (await service.list(userId, q(over))).items.map((i) => i.lemma);
+
+describe("NotebookService (Postgres)", () => {
+  it("lists only the user's saved words in the learning language, newest first", async () => {
+    const u = await user();
+    const other = await user();
+    await word(u.id, "Hafen", { savedAt: new Date("2026-11-01") });
+    await word(u.id, "unbedingt", { savedAt: new Date("2026-11-25") });
+    await word(u.id, "essen", { status: "known", savedAt: null });
+    await word(u.id, "harbour", { language: "en" });
+    await word(other.id, "Katze");
+    expect(await lemmas(u.id)).toEqual(["unbedingt", "Hafen"]);
+    expect(await lemmas(other.id)).toEqual(["Katze"]);
+  });
+
+  it("filters by status, video, list, text and dates, and counts statuses without the status filter", async () => {
+    const u = await user();
+    const v = await video(u.id);
+    const otherVideo = await video(u.id, "Kochen");
+    const hafen = await word(u.id, "Hafen", { savedAt: new Date("2026-11-01T08:00:00Z"), ownTranslation: "port" });
+    const ruhig = await word(u.id, "ruhig", { status: "known", savedAt: new Date("2026-11-10T23:00:00Z"), note: "Quiet 100%" });
+    const morgen = await word(u.id, "Morgen", { status: "unknown", savedAt: new Date("2026-11-30T12:00:00Z") });
+    await connect(hafen.id, v.id, "Am Hafen.");
+    await connect(ruhig.id, otherVideo.id, "Ruhig.");
+    const list = await db.deck.create({ data: { userId: u.id, name: "Hamburg" } });
+    await db.deckWord.createMany({ data: [{ deckId: list.id, wordId: hafen.id }, { deckId: list.id, wordId: morgen.id }] });
+
+    expect(await lemmas(u.id, { status: "known" })).toEqual(["ruhig"]);
+    expect(await lemmas(u.id, { video: v.id })).toEqual(["Hafen"]);
+    expect(await lemmas(u.id, { list: list.id })).toEqual(["Morgen", "Hafen"]);
+    expect(await lemmas(u.id, { q: "POR" })).toEqual(["Hafen"]);
+    expect(await lemmas(u.id, { q: "100%" })).toEqual(["ruhig"]);
+    expect(await lemmas(u.id, { q: "_" })).toEqual([]);
+    expect(await lemmas(u.id, { q: "mor" })).toEqual(["Morgen"]);
+    expect(await lemmas(u.id, { from: "2026-11-10", to: "2026-11-10" })).toEqual(["ruhig"]);
+    expect(await lemmas(u.id, { from: "2026-11-02" })).toEqual(["Morgen", "ruhig"]);
+    expect(await lemmas(u.id, { to: "2026-11-01" })).toEqual(["Hafen"]);
+
+    const page = await service.list(u.id, q({ status: "known", list: list.id }));
+    expect(page.items).toEqual([]);
+    expect(page.counts).toEqual({ all: 2, unknown: 1, learning: 1, known: 0, ignored: 0 });
+    expect(page.saved_total).toBe(3);
+    expect(page.lists).toEqual([{ id: list.id, name: "Hamburg", icon: null, color: null, count: 2 }]);
+  });
+
+  it("sorts by frequency rank with unranked words last, and A–Z ignoring case", async () => {
+    const u = await user();
+    for (const lemma of ["Zug", "aber", "Hafen", "ähnlich"]) await word(u.id, lemma);
+    await db.lemmaFrequency.createMany({
+      data: [
+        { language: "de", word: "aber", count: 1000n, rank: 50 },
+        { language: "de", word: "Zug", count: 100n, rank: 900 },
+      ],
+      skipDuplicates: true,
+    });
+    expect(await lemmas(u.id, { sort: "frequent" })).toEqual(["aber", "Zug", "ähnlich", "Hafen"]);
+    expect(await lemmas(u.id, { sort: "az" })).toEqual(["aber", "ähnlich", "Hafen", "Zug"]);
+    const ranked = (await service.list(u.id, q({ sort: "frequent" }))).items.map((i) => [i.lemma, i.rank]);
+    expect(ranked[0]).toEqual(["aber", 50]);
+    expect(ranked[3]![1]).toBeNull();
+  });
+
+  it("pages by 25 and shows the newest connection, its count, the lists and the own translation", async () => {
+    const u = await user();
+    for (let k = 0; k < 26; k++) await word(u.id, `W${String(k).padStart(2, "0")}`, { savedAt: new Date(2026, 0, k + 1) });
+    const first = await service.list(u.id, q());
+    expect([first.items.length, first.total, first.items[0]!.lemma]).toEqual([25, 26, "W25"]);
+    expect((await service.list(u.id, q({ page: 1 }))).items.map((i) => i.lemma)).toEqual(["W00"]);
+
+    const v = await video(u.id);
+    const w = await word(u.id, "Zukunft", { savedAt: new Date("2030-01-01"), ownTranslation: "future" });
+    await connect(w.id, v.id, "Alte Zukunft.", new Date("2026-11-01"));
+    const newest = await connect(w.id, null, "Die Zukunft ist hier.", new Date("2026-11-05"));
+    const list = await db.deck.create({ data: { userId: u.id, name: "Zeit", icon: "Z", color: "#fff" } });
+    await db.deckWord.create({ data: { deckId: list.id, wordId: w.id } });
+    const [item] = (await service.list(u.id, q())).items;
+    expect(item).toMatchObject({
+      lemma: "Zukunft",
+      gloss: "future",
+      gloss_own: true,
+      connections: 2,
+      saved_at: "2030-01-01T00:00:00.000Z",
+      latest: { id: newest.id, video_id: null, sentence: "Die Zukunft ist hier.", marks: [] },
+      lists: [{ id: list.id, name: "Zeit", icon: "Z", color: "#fff" }],
+    });
+  });
+
+  it("never counts another user's lists or connections", async () => {
+    const u = await user();
+    const other = await user();
+    const mine = await word(u.id, "Hafen");
+    const theirVideo = await video(other.id);
+    const theirList = await db.deck.create({ data: { userId: other.id, name: "Fremd" } });
+    await db.deckWord.create({ data: { deckId: theirList.id, wordId: mine.id } });
+    expect(await lemmas(u.id, { list: theirList.id })).toEqual([]);
+    expect(await lemmas(u.id, { video: theirVideo.id })).toEqual([]);
+    expect((await service.list(u.id, q())).lists).toEqual([]);
+  });
+});

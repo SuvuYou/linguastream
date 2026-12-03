@@ -2,13 +2,19 @@ import {
   deleteConnectionRoute,
   getVocabularyWordRoute,
   getWordConnectionsRoute,
+  listVocabularyRoute,
   updateVocabularyWordRoute,
   type UpdateVocabularyWord,
 } from "@linguastream/contracts";
 import { mockDeleteConnection, mockUpdateVocabularyWord, mockVocabularyWord, mockWordConnections } from "../fixtures/vocabulary";
+import { mockNotebook } from "../fixtures/notebook";
 import { mockRoute } from "../mockRoute";
 
 export const vocabularyHandlers = [
+  mockRoute(listVocabularyRoute, ({ url }) => {
+    const query = listVocabularyRoute.query!.safeParse(Object.fromEntries(url.searchParams));
+    return query.success ? mockNotebook(query.data) : undefined;
+  }),
   mockRoute(getVocabularyWordRoute, ({ params }) => mockVocabularyWord(params.wordId!)),
   mockRoute(updateVocabularyWordRoute, ({ params, body }) =>
     mockUpdateVocabularyWord(params.wordId!, body as UpdateVocabularyWord),

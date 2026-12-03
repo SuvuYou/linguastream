@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   UpdateVocabularyWord,
+  NotebookPage,
   WordConnections,
   deleteConnectionRoute,
+  listVocabularyRoute,
   getVocabularyWordRoute,
   getWordConnectionsRoute,
   updateVocabularyWordRoute,
@@ -71,5 +73,65 @@ describe("word connections contracts", () => {
       ],
     };
     expect(WordConnections.parse(page)).toEqual(page);
+  });
+});
+
+describe("notebook contracts", () => {
+  const query = listVocabularyRoute.query!;
+
+  it("defaults to the newest words on the first page and trims the search", () => {
+    expect(listVocabularyRoute.path).toBe("/api/vocabulary/words");
+    expect(query.parse({})).toEqual({ sort: "newest", page: 0 });
+    expect(query.parse({ q: " hafen ", status: "learning", from: "2026-11-01", to: "2026-11-30", sort: "az", page: "2" })).toEqual({
+      q: "hafen",
+      status: "learning",
+      from: "2026-11-01",
+      to: "2026-11-30",
+      sort: "az",
+      page: 2,
+    });
+  });
+
+  it("rejects bad filters", () => {
+    for (const bad of [
+      { status: "mastered" },
+      { video: "x" },
+      { list: "x" },
+      { q: "a".repeat(101) },
+      { from: "1.11.2026" },
+      { from: "2026-12-02", to: "2026-12-01" },
+      { sort: "random" },
+      { page: "-1" },
+    ])
+      expect(query.safeParse(bad).success).toBe(false);
+  });
+
+  it("accepts a page of words", () => {
+    const id = "0190f3c2-7d1a-7c00-8a00-000000000001";
+    const page = {
+      items: [
+        {
+          word_id: id,
+          lemma: "unbedingt",
+          status: "learning",
+          pos: "adv",
+          gloss: "absolutely",
+          gloss_language: "en",
+          gloss_own: false,
+          rank: 1240,
+          saved_at: "2026-11-20T10:00:00.000Z",
+          connections: 3,
+          latest: { id, video_id: id, youtube_video_id: "yt", video_title: "Ein Tag", start_ms: 17000, sentence: "Unbedingt.", marks: [{ start: 0, end: 9 }] },
+          lists: [{ id, name: "Hamburg trip", icon: "H", color: "#83BAE7" }],
+        },
+      ],
+      page: 0,
+      page_size: 25,
+      total: 1,
+      counts: { all: 1, unknown: 0, learning: 1, known: 0, ignored: 0 },
+      saved_total: 128,
+      lists: [{ id, name: "Hamburg trip", icon: "H", color: "#83BAE7", count: 18 }],
+    };
+    expect(NotebookPage.parse(page)).toEqual(page);
   });
 });

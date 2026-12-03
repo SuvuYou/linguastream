@@ -1,0 +1,104 @@
+import {
+  NOTEBOOK_PAGE_SIZE,
+  type NotebookListRef,
+  type NotebookPage,
+  type NotebookSort,
+  type NotebookWord,
+  type WordStatus,
+} from "@linguastream/contracts";
+
+const id = (group: string, n: number) => `0190f3c2-7d1a-7c00-8${group}00-${String(n).padStart(12, "0")}`;
+const VIDEO = "0190f3c2-7d1a-7c00-8a00-000000000001";
+const COOKING = "0190f3c2-7d1a-7c00-8a00-000000000002";
+
+export const MOCK_NOTEBOOK_LISTS: NotebookListRef[] = [
+  { id: id("e", 1), name: "Hamburg trip", icon: "H", color: "#83BAE7" },
+  { id: id("e", 2), name: "Kitchen", icon: "K", color: "#FFB4A3" },
+  { id: id("e", 3), name: "Verbs with prefixes", icon: "V", color: "#9EE6B8" },
+];
+
+const [HAMBURG, KITCHEN, VERBS] = MOCK_NOTEBOOK_LISTS as [NotebookListRef, NotebookListRef, NotebookListRef];
+
+type Seed = [lemma: string, gloss: string, status: WordStatus, rank: number | null, before: string, after: string, video: string, ms: number, places: number, lists: NotebookListRef[], own?: boolean];
+
+const SEEDS: Seed[] = [
+  ["unbedingt", "absolutely, definitely", "learning", 1240, "Man sollte es ", " warm essen.", VIDEO, 17_000, 3, [HAMBURG], true],
+  ["Franzbrötchen", "cinnamon pastry from Hamburg", "unknown", null, "Das ", " ist hier fast schon eine Religion.", VIDEO, 13_000, 1, [HAMBURG]],
+  ["anfangen", "to start, to begin", "unknown", 312, "Wir fangen am Hafen ", ".", VIDEO, 4_000, 4, [VERBS]],
+  ["Ahnung", "idea, clue", "learning", 1388, "Ich hatte keine ", ", was mich erwartet.", VIDEO, 9_000, 2, []],
+  ["umrühren", "to stir", "known", 4120, "Jetzt alles gut ", ".", COOKING, 401_000, 2, [KITCHEN, VERBS]],
+  ["Hafen", "harbour, port", "learning", 2810, "Wir fangen am ", " an.", VIDEO, 9_000, 5, [HAMBURG]],
+  ["Zimtschnecke", "cinnamon roll", "unknown", null, "Es ist ein bisschen wie eine ", ".", VIDEO, 21_000, 1, [HAMBURG, KITCHEN]],
+  ["ruhig", "quiet, calm", "known", 1610, "Es ist dort noch ", ".", VIDEO, 9_500, 1, []],
+  ["Teig", "dough", "learning", 6120, "Der ", " muss ruhen.", COOKING, 125_000, 2, [KITCHEN]],
+  ["abschmecken", "to season to taste", "ignored", 15_400, "Zum Schluss ", ".", COOKING, 610_000, 1, [KITCHEN, VERBS]],
+];
+
+const WORDS: NotebookWord[] = SEEDS.flatMap((seed, k) => {
+  const [lemma, gloss, status, rank, before, after, video, ms, places, lists, own] = seed;
+  const base = (n: number, suffix = ""): NotebookWord => ({
+    word_id: id("d", k * 10 + n),
+    lemma: lemma + suffix,
+    status,
+    pos: null,
+    gloss,
+    gloss_language: "en",
+    gloss_own: own ?? false,
+    rank: rank && rank + n,
+    saved_at: new Date(Date.UTC(2026, 10, 30 - k * 3 - n, 9)).toISOString(),
+    connections: places,
+    latest: {
+      id: id("f", k * 10 + n),
+      video_id: video,
+      youtube_video_id: video === VIDEO ? "mock-hamburg" : "mock-kochen",
+      video_title: video === VIDEO ? "Ein Tag in Hamburg" : "Kochen mit Oma",
+      start_ms: ms,
+      sentence: before + lemma + suffix + after,
+      marks: [{ start: before.length, end: before.length + lemma.length + suffix.length }],
+    },
+    lists,
+  });
+  return [base(0), base(1, "chen"), base(2, "e")];
+});
+
+export interface MockNotebookQuery {
+  status?: WordStatus;
+  video?: string;
+  list?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  sort?: NotebookSort;
+  page?: number;
+}
+
+export function mockNotebook({ status, video, list, q, from, to, sort = "newest", page = 0 }: MockNotebookQuery): NotebookPage {
+  const text = q?.trim().toLowerCase();
+  const filtered = WORDS.filter(
+    (w) =>
+      (!video || w.latest?.video_id === video) &&
+      (!list || w.lists.some((l) => l.id === list)) &&
+      (!text || w.lemma.toLowerCase().includes(text) || (w.gloss_own && w.gloss?.toLowerCase().includes(text))) &&
+      (!from || w.saved_at.slice(0, 10) >= from) &&
+      (!to || w.saved_at.slice(0, 10) <= to),
+  );
+  const shown = filtered
+    .filter((w) => !status || w.status === status)
+    .sort((a, b) =>
+      sort === "frequent"
+        ? (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.lemma.localeCompare(b.lemma, "de")
+        : sort === "az"
+          ? a.lemma.localeCompare(b.lemma, "de")
+          : b.saved_at.localeCompare(a.saved_at),
+    );
+  const count = (s: WordStatus) => filtered.filter((w) => w.status === s).length;
+  return {
+    items: shown.slice(page * NOTEBOOK_PAGE_SIZE, (page + 1) * NOTEBOOK_PAGE_SIZE),
+    page,
+    page_size: NOTEBOOK_PAGE_SIZE,
+    total: shown.length,
+    counts: { all: filtered.length, unknown: count("unknown"), learning: count("learning"), known: count("known"), ignored: count("ignored") },
+    saved_total: WORDS.length,
+    lists: MOCK_NOTEBOOK_LISTS.map((l) => ({ ...l, count: WORDS.filter((w) => w.lists.includes(l)).length })),
+  };
+}
