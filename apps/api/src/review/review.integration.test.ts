@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import { ReviewGraded, ReviewQueue } from "@linguastream/contracts";
+import { KnownHintSnoozed, ReviewGraded, ReviewQueue } from "@linguastream/contracts";
 import request from "supertest";
 import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
 import { ReviewService } from "./review.service";
@@ -9,7 +9,12 @@ const AT = "2026-12-01T10:00:00.000Z";
 
 describe("review API", () => {
   let app: INestApplication;
-  let reviews: { queue: ReturnType<typeof vi.fn>; grade: ReturnType<typeof vi.fn>; undo: ReturnType<typeof vi.fn> };
+  let reviews: {
+    queue: ReturnType<typeof vi.fn>;
+    grade: ReturnType<typeof vi.fn>;
+    undo: ReturnType<typeof vi.fn>;
+    snoozeKnownHint: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     reviews = {
@@ -20,6 +25,7 @@ describe("review API", () => {
       undo: vi.fn(async (_u: string, cardId: string) =>
         cardId === CARD ? { card_id: CARD, state: "new", due: AT, scheduled_days: 0, due_count: 4 } : null,
       ),
+      snoozeKnownHint: vi.fn(async (_u: string, cardId: string) => (cardId === CARD ? { known_hint_after: 9 } : null)),
     };
     app = await createTestApp({ providers: [{ token: ReviewService, value: reviews }] });
   });
@@ -63,5 +69,14 @@ describe("review API", () => {
     const res = await auth(request(app.getHttpServer()).post(`/api/review/cards/${CARD}/undo`)).expect(200);
     expect(ReviewGraded.parse(res.body)).toMatchObject({ state: "new", due_count: 4 });
     await auth(request(app.getHttpServer()).post("/api/review/cards/0190f3c2-7d1a-7c00-8a00-00000000ffff/undo")).expect(404);
+  });
+
+  it("snoozes the known hint, or answers 404 when the card has none", async () => {
+    const res = await auth(request(app.getHttpServer()).post(`/api/review/cards/${CARD}/known-hint/snooze`)).expect(200);
+    expect(KnownHintSnoozed.parse(res.body)).toEqual({ known_hint_after: 9 });
+    expect(reviews.snoozeKnownHint).toHaveBeenCalledWith("user-1", CARD);
+    await auth(request(app.getHttpServer()).post("/api/review/cards/0190f3c2-7d1a-7c00-8a00-00000000ffff/known-hint/snooze")).expect(404);
+    await auth(request(app.getHttpServer()).post("/api/review/cards/nope/known-hint/snooze")).expect(400);
+    await request(app.getHttpServer()).post(`/api/review/cards/${CARD}/known-hint/snooze`).expect(401);
   });
 });

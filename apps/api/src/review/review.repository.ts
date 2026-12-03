@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { ReviewRating, WordStatus } from "@linguastream/contracts";
-import { db } from "@linguastream/db";
+import { db, Prisma } from "@linguastream/db";
+import type { KnownHintState } from "./known-hint";
 import { PLACE_SELECT, type PlaceRow } from "../vocabulary/places";
 import type { Schedule } from "./scheduler";
 
@@ -18,9 +19,9 @@ const SCHEDULE = {
   lastReview: true,
 } as const;
 
-
 export interface DueCard extends Schedule {
   id: string;
+  knownHintAfter: number | null;
   word: {
     id: string;
     language: string;
@@ -55,6 +56,7 @@ export class ReviewRepository {
       select: {
         id: true,
         ...SCHEDULE,
+        knownHintAfter: true,
         frontConnection: { select: PLACE_SELECT },
         word: {
           select: {
@@ -99,7 +101,7 @@ export class ReviewRepository {
 
   async grade({ cardId, before, after, rating, durationMs, reviewedAt }: GradeRecord): Promise<void> {
     await db.$transaction([
-      db.card.update({ where: { id: cardId }, data: after }),
+      db.card.update({ where: { id: cardId }, data: rating === 1 ? { ...after, knownHintAfter: null } : after }),
       db.reviewLog.create({
         data: {
           cardId,
@@ -142,5 +144,36 @@ export class ReviewRepository {
       db.card.update({ where: { id: cardId }, data: before }),
       db.reviewLog.delete({ where: { id: logId } }),
     ]);
+  }
+
+  /** Right answers (Hard, Good, Easy) in a row since the newest Again, per card. */
+  async streaks(userId: string, cardIds: readonly string[]): Promise<Map<string, number>> {
+    if (cardIds.length === 0) return new Map();
+    const rows = await db.$queryRaw<{ card_id: string; streak: number }[]>(Prisma.sql`
+      SELECT l.card_id, count(*)::int AS streak
+      FROM review_logs l
+      JOIN cards c ON c.id = l.card_id
+      JOIN vocabulary_words w ON w.id = c.word_id
+      WHERE w.user_id = ${userId}::uuid
+        AND l.card_id = ANY(${cardIds}::uuid[])
+        AND l.rating > 1
+        AND l.reviewed_at > COALESCE(
+          (SELECT max(a.reviewed_at) FROM review_logs a WHERE a.card_id = l.card_id AND a.rating = 1),
+          '-infinity'
+        )
+      GROUP BY l.card_id`);
+    return new Map(rows.map((row) => [row.card_id, row.streak]));
+  }
+
+  async hintState(userId: string, cardId: string): Promise<KnownHintState | null> {
+    const card = await db.card.findFirst({
+      where: { id: cardId, word: { userId } },
+      select: { scheduledDays: true, knownHintAfter: true, word: { select: { status: true } } },
+    });
+    return card && { status: card.word.status, scheduledDays: card.scheduledDays, knownHintAfter: card.knownHintAfter };
+  }
+
+  async snoozeKnownHint(userId: string, cardId: string, after: number): Promise<void> {
+    await db.card.updateMany({ where: { id: cardId, word: { userId } }, data: { knownHintAfter: after } });
   }
 }

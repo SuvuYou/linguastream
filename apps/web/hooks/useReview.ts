@@ -3,10 +3,12 @@
 import {
   getReviewQueueRoute,
   gradeReviewRoute,
+  setWordStatusRoute,
+  snoozeKnownHintRoute,
   undoReviewRoute,
   type ReviewRating,
 } from "@linguastream/contracts";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/api/client";
 
@@ -36,5 +38,24 @@ export function useUndoGrade() {
   return useMutation({
     mutationFn: (cardId: string) => apiRequest(undoReviewRoute, { params: { cardId } }),
     onError: () => toast.error("Couldn't undo the last answer"),
+  });
+}
+
+/** Status only (D-041): the card keeps its schedule, and the session keeps its queue. */
+export function useMarkKnown() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ language, lemma }: { language: string; lemma: string }) =>
+      apiRequest(setWordStatusRoute, { body: { language, lemma, status: "known" } }),
+    onSuccess: () => {
+      for (const key of ["notebook", "vocabulary-word", "word-pack", "word-lookup"])
+        void queryClient.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}
+
+export function useSnoozeKnownHint() {
+  return useMutation({
+    mutationFn: (cardId: string) => apiRequest(snoozeKnownHintRoute, { params: { cardId } }),
   });
 }

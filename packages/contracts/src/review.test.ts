@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ReviewCard, ReviewGrade, gradeReviewRoute, getReviewQueueRoute, undoReviewRoute } from "./review.js";
+import {
+  KnownHintSnoozed,
+  ReviewCard,
+  ReviewGrade,
+  gradeReviewRoute,
+  getReviewQueueRoute,
+  snoozeKnownHintRoute,
+  undoReviewRoute,
+} from "./review.js";
 
 const ID = "0190f3c2-7d1a-7c00-8a00-000000000001";
 const AT = "2026-12-01T10:00:00.000Z";
@@ -40,7 +48,16 @@ describe("review contracts", () => {
       entries: [],
       ai: null,
       next: { again: AT, hard: AT, good: AT, easy: AT },
+      known_hint: null,
     };
     expect(ReviewCard.parse(card)).toEqual(card);
+    expect(ReviewCard.parse({ ...card, known_hint: { streak: 6 } }).known_hint).toEqual({ streak: 6 });
+    expect(ReviewCard.safeParse({ ...card, known_hint: { streak: 0 } }).success).toBe(false);
+  });
+
+  it("snoozes the known hint of a card with POST", () => {
+    expect([snoozeKnownHintRoute.method, snoozeKnownHintRoute.path]).toEqual(["POST", "/api/review/cards/:cardId/known-hint/snooze"]);
+    expect(snoozeKnownHintRoute.params!.safeParse({ cardId: "nope" }).success).toBe(false);
+    expect(KnownHintSnoozed.parse({ known_hint_after: 9 })).toEqual({ known_hint_after: 9 });
   });
 });

@@ -43,6 +43,7 @@ const connection = (n: number) => ({
 const card = (lemma: string, connections = [connection(1), connection(2)], front: DueCard["frontConnection"] = null): DueCard => ({
   id: ID(1),
   ...schedule,
+  knownHintAfter: null,
   frontConnection: front,
   word: {
     id: ID(2),
@@ -67,8 +68,13 @@ const hund: DictionaryEntry = {
   senses: [{ gloss: "dog (animal)", glosses: ["dog"], tags: [], example: null, example_en: null }],
 };
 
-function setup(due: DueCard[] = [card("Hund")]) {
+function setup(due: DueCard[] = [card("Hund")], streak = 0) {
   const reviews = {
+    streaks: vi.fn(async (_u: string, ids: readonly string[]) => new Map(ids.map((id) => [id, streak]))),
+    hintState: vi.fn(async (_u: string, id: string) =>
+      id === ID(1) ? { status: "learning" as const, scheduledDays: 30, knownHintAfter: null } : null,
+    ),
+    snoozeKnownHint: vi.fn(async () => {}),
     dueCards: vi.fn(async () => due),
     dueCount: vi.fn(async () => 7),
     cardForUser: vi.fn(async (_u: string, id: string) => (id === ID(1) ? schedule : null)),
@@ -160,5 +166,22 @@ describe("ReviewService", () => {
     });
     expect(reviews.undo).toHaveBeenCalledWith(ID(1), "log-1", expect.objectContaining({ state: "review" }));
     expect(await service.undo("u1", ID(3))).toBeNull();
+  });
+
+  it("adds the known hint to a mature card only", async () => {
+    const mature = { ...card("Hund"), state: "review" as const, scheduledDays: 30 };
+    const { service, reviews } = setup([mature], 5);
+    expect((await service.queue("u1", 20)).cards[0]!.known_hint).toEqual({ streak: 5 });
+    expect(reviews.streaks).toHaveBeenCalledWith("u1", [ID(1)]);
+    expect((await setup([mature], 3).service.queue("u1", 20)).cards[0]!.known_hint).toBeNull();
+    expect((await setup([card("Hund")], 9).service.queue("u1", 20)).cards[0]!.known_hint).toBeNull();
+  });
+
+  it("snoozes the hint for 3 more right answers, or answers null when there is no hint", async () => {
+    const { service, reviews } = setup([], 6);
+    expect(await service.snoozeKnownHint("u1", ID(1))).toEqual({ known_hint_after: 9 });
+    expect(reviews.snoozeKnownHint).toHaveBeenCalledWith("u1", ID(1), 9);
+    expect(await service.snoozeKnownHint("u1", ID(3))).toBeNull();
+    expect(await setup([], 2).service.snoozeKnownHint("u1", ID(1))).toBeNull();
   });
 });

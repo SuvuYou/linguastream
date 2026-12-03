@@ -83,4 +83,42 @@ describe("ReviewRepository (Postgres)", () => {
     expect(await repo.cardForUser(a.id, card.id)).toMatchObject({ state: "learning", reps: 1 });
     expect(await db.reviewLog.count({ where: { cardId: card.id } })).toBe(1);
   });
+
+  it("counts right answers in a row since the newest Again, only for the user's cards", async () => {
+    const a = await user();
+    const card = await word(a.id, "Hund", NOW);
+    const other = await word(a.id, "Katze", NOW);
+    const at = (minute: number) => new Date(NOW.getTime() + minute * 60_000);
+    const before = (await repo.cardForUser(a.id, card.id))!;
+    for (const [minute, rating] of [[1, 3], [2, 1], [3, 2], [4, 3], [5, 4]] as const)
+      await repo.grade({ cardId: card.id, before, after: before, rating, durationMs: null, reviewedAt: at(minute) });
+    await repo.grade({ cardId: other.id, before, after: before, rating: 3, durationMs: null, reviewedAt: at(1) });
+
+    expect(await repo.streaks(a.id, [card.id, other.id])).toEqual(new Map([[card.id, 3], [other.id, 1]]));
+    expect(await repo.streaks((await user()).id, [card.id])).toEqual(new Map());
+    expect(await repo.streaks(a.id, [])).toEqual(new Map());
+
+    const last = await repo.lastLog(a.id, card.id);
+    await repo.undo(card.id, last!.id, last!.before);
+    expect((await repo.streaks(a.id, [card.id])).get(card.id)).toBe(2);
+  });
+
+  it("snoozes the hint for its owner and clears the snooze on Again", async () => {
+    const a = await user();
+    const card = await word(a.id, "Hund", NOW);
+    await db.card.update({ where: { id: card.id }, data: { scheduledDays: 30 } });
+    await repo.snoozeKnownHint((await user()).id, card.id, 9);
+    expect(await repo.hintState(a.id, card.id)).toEqual({ status: "learning", scheduledDays: 30, knownHintAfter: null });
+
+    await repo.snoozeKnownHint(a.id, card.id, 9);
+    expect(await repo.hintState(a.id, card.id)).toMatchObject({ knownHintAfter: 9 });
+    expect(await repo.hintState((await user()).id, card.id)).toBeNull();
+
+    const before = (await repo.cardForUser(a.id, card.id))!;
+    await repo.grade({ cardId: card.id, before, after: before, rating: 3, durationMs: null, reviewedAt: NOW });
+    expect(await repo.hintState(a.id, card.id)).toMatchObject({ knownHintAfter: 9 });
+    await repo.grade({ cardId: card.id, before, after: before, rating: 1, durationMs: null, reviewedAt: NOW });
+    expect(await repo.hintState(a.id, card.id)).toMatchObject({ knownHintAfter: null });
+    expect((await repo.dueCards(a.id, new Date("2027-01-01"), 5))[0]).toMatchObject({ knownHintAfter: null });
+  });
 });

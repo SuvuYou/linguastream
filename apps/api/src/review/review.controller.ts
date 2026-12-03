@@ -2,8 +2,10 @@ import { Controller, Get, HttpCode, Inject, NotFoundException, Post } from "@nes
 import {
   getReviewQueueRoute,
   gradeReviewRoute,
+  snoozeKnownHintRoute,
   undoReviewRoute,
   type ApiError,
+  type KnownHintSnoozed,
   type RequestBody,
   type RequestParams,
   type RequestQuery,
@@ -48,5 +50,16 @@ export class ReviewController {
     const undone = await this.reviews.undo(user.id, params.cardId);
     if (!undone) throw new NotFoundException({ error: "Nothing to undo" } satisfies ApiError);
     return undone;
+  }
+
+  @Post("cards/:cardId/known-hint/snooze")
+  @HttpCode(200)
+  async snoozeKnownHint(
+    @CurrentUser() user: AuthUser,
+    @ValidParams(snoozeKnownHintRoute) params: RequestParams<typeof snoozeKnownHintRoute>,
+  ): Promise<KnownHintSnoozed> {
+    const snoozed = await this.reviews.snoozeKnownHint(user.id, params.cardId);
+    if (!snoozed) throw new NotFoundException({ error: "No hint to snooze" } satisfies ApiError);
+    return snoozed;
   }
 }

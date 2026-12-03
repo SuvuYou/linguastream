@@ -1,6 +1,6 @@
 import { ReviewCard } from "@linguastream/contracts";
 import { describe, expect, it, beforeEach } from "vitest";
-import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, resetMockReview } from "./review";
+import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockSnoozeKnownHint, mockUndo, resetMockReview } from "./review";
 
 describe("review mocks", () => {
   beforeEach(resetMockReview);
@@ -19,5 +19,12 @@ describe("review mocks", () => {
     expect(mockUndo(first!.card_id)).toMatchObject({ due_count: 3 });
     expect(mockReviewQueue(20).cards[0]).toBe(first);
     expect(mockUndo("missing")).toBeUndefined();
+  });
+
+  it("snooze the known hint of a mature card", () => {
+    const mature = MOCK_REVIEW_CARDS.find((c) => c.known_hint)!;
+    expect(mockSnoozeKnownHint(mature.card_id)).toEqual({ known_hint_after: 9 });
+    expect(mockReviewQueue(20).cards.find((c) => c.card_id === mature.card_id)!.known_hint).toBeNull();
+    expect(mockSnoozeKnownHint(mature.card_id)).toBeUndefined();
   });
 });

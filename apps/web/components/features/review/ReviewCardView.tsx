@@ -9,6 +9,7 @@ import { personalTranslation, senseRefFor, senseTranslation } from "@/lib/vocabu
 import { isPicked } from "@/lib/watch/sense";
 import { splitToken } from "@/lib/watch/words";
 import ClipPlayer from "./ClipPlayer";
+import KnownHint from "./KnownHint";
 
 function exampleOf(card: ReviewCard) {
   for (const entry of card.entries)
@@ -159,7 +160,7 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
           {card.ai.parts.join(" + ")} · written by AI
         </p>
       )}
-      {(card.front?.video_id || card.connections > 0) && (
+      {(card.front?.video_id || card.connections > 0 || card.known_hint) && (
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-text-3">
           {card.front?.video_id && (
             <Link
@@ -174,6 +175,7 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
               {card.connections > 1 ? `Saved from ${card.connections} places` : "All places"}
             </Link>
           )}
+          <KnownHint card={card} />
         </div>
       )}
     </div>

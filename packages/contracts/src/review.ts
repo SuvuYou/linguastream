@@ -60,6 +60,7 @@ export const ReviewCard = z.object({
   entries: z.array(DictionaryEntry),
   ai: AiWordEntry.nullable(),
   next: NextDue,
+  known_hint: z.object({ streak: z.number().int().positive() }).nullable(),
 });
 
 export type ReviewCard = z.infer<typeof ReviewCard>;
@@ -112,4 +113,17 @@ export const undoReviewRoute = defineRoute({
   path: "/api/review/cards/:cardId/undo",
   params: z.object({ cardId: z.uuid() }),
   response: ReviewGraded,
+});
+
+export const KnownHintSnoozed = z.object({
+  known_hint_after: z.number().int().positive(),
+});
+
+export type KnownHintSnoozed = z.infer<typeof KnownHintSnoozed>;
+
+export const snoozeKnownHintRoute = defineRoute({
+  method: "POST",
+  path: "/api/review/cards/:cardId/known-hint/snooze",
+  params: z.object({ cardId: z.uuid() }),
+  response: KnownHintSnoozed,
 });

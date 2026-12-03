@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  type KnownHintSnoozed,
   type ReviewCard,
   type ReviewGrade,
   type ReviewGraded,
@@ -8,6 +9,7 @@ import {
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "../dictionary/word-pack";
 import { senseTranslationsOf, toPlace } from "../vocabulary/places";
+import { KNOWN_HINT_SNOOZE, knownHint } from "./known-hint";
 import { ReviewRepository, type DueCard } from "./review.repository";
 import { ReviewScheduler } from "./scheduler";
 
@@ -33,8 +35,19 @@ export class ReviewService {
       this.reviews.dueCards(userId, now, limit),
       this.reviews.dueCount(userId, now),
     ]);
-    const cards = await Promise.all(due.map((card) => this.toCard(card, now)));
+    const streaks = await this.reviews.streaks(userId, due.map((card) => card.id));
+    const cards = await Promise.all(due.map((card) => this.toCard(card, now, streaks.get(card.id) ?? 0)));
     return { cards, due_count: dueCount };
+  }
+
+  async snoozeKnownHint(userId: string, cardId: string): Promise<KnownHintSnoozed | null> {
+    const state = await this.reviews.hintState(userId, cardId);
+    if (!state) return null;
+    const streak = (await this.reviews.streaks(userId, [cardId])).get(cardId) ?? 0;
+    if (!knownHint(state, streak)) return null;
+    const after = streak + KNOWN_HINT_SNOOZE;
+    await this.reviews.snoozeKnownHint(userId, cardId, after);
+    return { known_hint_after: after };
   }
 
   async grade(userId: string, cardId: string, grade: ReviewGrade): Promise<ReviewGraded | null> {
@@ -72,7 +85,7 @@ export class ReviewService {
     };
   }
 
-  private async toCard(card: DueCard, now: Date): Promise<ReviewCard> {
+  private async toCard(card: DueCard, now: Date, streak: number): Promise<ReviewCard> {
     const { word } = card;
     const entries = await this.dictionary.fullEntries(word.language, word.lemma);
     const summaries: EntrySummary[] = entries.map((entry) => ({
@@ -131,6 +144,7 @@ export class ReviewService {
       entries: [...entries.filter((e) => e.word === word.lemma), ...entries.filter((e) => e.word !== word.lemma)],
       ai,
       next: this.scheduler.preview(card, now),
+      known_hint: knownHint({ status: word.status, scheduledDays: card.scheduledDays, knownHintAfter: card.knownHintAfter }, streak),
     };
   }
 }

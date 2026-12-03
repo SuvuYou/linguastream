@@ -285,6 +285,7 @@ model Card {
   state             CardState @default(new)
   lastReview        DateTime? @map("last_review") @db.Timestamptz(6)
   frontConnectionId String?   @map("front_connection_id") @db.Uuid
+  knownHintAfter    Int?      @map("known_hint_after") @db.SmallInt
   createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
 
   word            VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)

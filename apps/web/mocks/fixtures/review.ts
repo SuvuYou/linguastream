@@ -1,4 +1,4 @@
-import type { ReviewCard, ReviewGraded, ReviewRating } from "@linguastream/contracts";
+import type { KnownHintSnoozed, ReviewCard, ReviewGraded, ReviewRating } from "@linguastream/contracts";
 
 const id = (n: number) => `0190f3c2-7d1a-7c00-8b00-${String(n).padStart(12, "0")}`;
 const VIDEO = "0190f3c2-7d1a-7c00-8a00-000000000001";
@@ -27,6 +27,7 @@ const card = (n: number, fields: Partial<ReviewCard> & Pick<ReviewCard, "word">)
   entries: [],
   ai: null,
   next: { again: at(1), hard: at(6), good: at(10), easy: days(8) },
+  known_hint: null,
   ...fields,
 });
 
@@ -91,7 +92,8 @@ export const MOCK_REVIEW_CARDS: ReviewCard[] = [
         senses: [sense("to begin, to start", "Der Film fängt um acht an.", "The film starts at eight."), sense("to do (with)")],
       },
     ],
-    next: { again: at(10), hard: days(3), good: days(9), easy: days(21) },
+    next: { again: at(10), hard: days(30), good: days(64), easy: days(110) },
+    known_hint: { streak: 6 },
   }),
   card(3, {
     word: { id: id(103), language: "de", lemma: "Schulterblick", status: "learning", own_translation: null, sense_translations: [], note: null },
@@ -115,6 +117,14 @@ export function mockUndo(cardId: string): ReviewGraded | undefined {
   graded = graded.filter((c) => c !== card);
   if (!queue.includes(card)) queue = [card, ...queue];
   return { card_id: cardId, state: card.state, due: card.due, scheduled_days: 0, due_count: queue.length };
+}
+
+export function mockSnoozeKnownHint(cardId: string): KnownHintSnoozed | undefined {
+  const card = queue.find((c) => c.card_id === cardId);
+  if (!card?.known_hint) return undefined;
+  const after = card.known_hint.streak + 3;
+  queue = queue.map((c) => (c === card ? { ...c, known_hint: null } : c));
+  return { known_hint_after: after };
 }
 
 export function mockReviewQueue(limit: number) {
