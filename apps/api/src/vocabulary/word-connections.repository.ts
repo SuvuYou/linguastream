@@ -28,7 +28,7 @@ export interface ConnectionVideoRow {
 export class WordConnectionsRepository {
   word(userId: string, wordId: string): Promise<ConnectionsWord | null> {
     return db.vocabularyWord.findFirst({
-      where: { id: wordId, userId, savedAt: { not: null } },
+      where: { id: wordId, userId, addedAt: { not: null } },
       select: { id: true, lemma: true },
     });
   }

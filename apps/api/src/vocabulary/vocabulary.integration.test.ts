@@ -1,5 +1,5 @@
 import type { INestApplication } from "@nestjs/common";
-import { ConnectionDeleted, SetWordStatus, VocabularyWordDetail, WordConnections } from "@linguastream/contracts";
+import { ConnectionDeleted, SetWordStatus, VocabularyWordDetail, WordConnections, WordDeleted } from "@linguastream/contracts";
 import request from "supertest";
 import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
 import { VocabularyWordService } from "./vocabulary-word.service";
@@ -32,12 +32,15 @@ const DETAIL: VocabularyWordDetail = {
 
 describe("vocabulary API", () => {
   let app: INestApplication;
-  let repo: { setStatus: ReturnType<typeof vi.fn> };
+  let repo: { setStatus: ReturnType<typeof vi.fn>; deleteWord: ReturnType<typeof vi.fn> };
   let words: { get: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
   let connections: { connections: ReturnType<typeof vi.fn>; deleteConnection: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
-    repo = { setStatus: vi.fn(async () => {}) };
+    repo = {
+      setStatus: vi.fn(async () => {}),
+      deleteWord: vi.fn(async (_u: string, id: string) => (id === WORD ? { language: "de", lemma: "Hund" } : null)),
+    };
     words = {
       get: vi.fn(async (_u: string, id: string) => (id === WORD ? DETAIL : null)),
       update: vi.fn(async (_u: string, id: string) => (id === WORD ? DETAIL : null)),
@@ -124,5 +127,14 @@ describe("vocabulary API", () => {
     await auth(request(app.getHttpServer()).delete(`/api/vocabulary/words/${WORD}/connections/${WORD}`)).expect(404);
     await auth(request(app.getHttpServer()).delete(`/api/vocabulary/words/${WORD}/connections/nope`)).expect(400);
     await request(app.getHttpServer()).delete(path).expect(401);
+  });
+
+  it("deletes a word from the vocabulary and answers 404 for anything else", async () => {
+    const res = await auth(request(app.getHttpServer()).delete(`/api/vocabulary/words/${WORD}`)).expect(200);
+    expect(WordDeleted.parse(res.body)).toEqual({ word_id: WORD, language: "de", lemma: "Hund" });
+    expect(repo.deleteWord).toHaveBeenCalledWith("user-1", WORD);
+    await auth(request(app.getHttpServer()).delete(`/api/vocabulary/words/${CONNECTION}`)).expect(404);
+    await auth(request(app.getHttpServer()).delete("/api/vocabulary/words/nope")).expect(400);
+    await request(app.getHttpServer()).delete(`/api/vocabulary/words/${WORD}`).expect(401);
   });
 });

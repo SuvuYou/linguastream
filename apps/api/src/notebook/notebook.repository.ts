@@ -8,7 +8,7 @@ export interface NotebookWordRow {
   language: string;
   lemma: string;
   status: WordStatus;
-  savedAt: Date | null;
+  addedAt: Date | null;
   ownTranslation: string | null;
   _count: { connections: number };
   connections: {
@@ -55,7 +55,7 @@ export class NotebookRepository {
         language: true,
         lemma: true,
         status: true,
-        savedAt: true,
+        addedAt: true,
         ownTranslation: true,
         _count: { select: { connections: true } },
         connections: {
@@ -79,8 +79,15 @@ export class NotebookRepository {
     });
   }
 
-  async savedTotal(userId: string, language: string): Promise<number> {
-    return db.vocabularyWord.count({ where: { userId, language, savedAt: { not: null } } });
+  async vocabularyTotal(userId: string, language: string): Promise<number> {
+    return db.vocabularyWord.count({ where: { userId, language, addedAt: { not: null } } });
+  }
+
+  video(userId: string, videoId: string) {
+    return db.video.findFirst({
+      where: { id: videoId, userId },
+      select: { id: true, title: true, youtubeVideoId: true, channelName: true },
+    });
   }
 
   lists(userId: string, language: string): Promise<NotebookListRow[]> {
@@ -92,7 +99,7 @@ export class NotebookRepository {
         name: true,
         icon: true,
         color: true,
-        _count: { select: { words: { where: { word: { savedAt: { not: null }, language } } } } },
+        _count: { select: { words: { where: { word: { addedAt: { not: null }, language } } } } },
       },
     });
   }

@@ -881,6 +881,9 @@ describe("WatchScreen", () => {
       await waitFor(() =>
         expect(api.statusChanges).toEqual([{ language: "de", lemma: "ruhig", status: "known" }]),
       );
+      fireEvent.contextMenu(await word("ruhig"));
+      expect(screen.getByRole("status")).toHaveTextContent("ruhig: Unknown");
+      await waitFor(() => expect(api.statusChanges.at(-1)).toEqual({ language: "de", lemma: "ruhig", status: "unknown" }));
     });
 
     it("puts the colour back when saving a status fails", async () => {

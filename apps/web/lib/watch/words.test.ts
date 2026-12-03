@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { isWorthLearning, nextStatus, splitToken, statusOf } from "./words";
 
 describe("word helpers", () => {
-  it("cycles unknown → learning → known → ignored → unknown", () => {
+  it("cycles unknown → learning → known → unknown on right-click; ignored goes back to unknown", () => {
     expect(nextStatus("unknown")).toBe("learning");
     expect(nextStatus("learning")).toBe("known");
-    expect(nextStatus("known")).toBe("ignored");
+    expect(nextStatus("known")).toBe("unknown");
     expect(nextStatus("ignored")).toBe("unknown");
   });
 

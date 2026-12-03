@@ -4,6 +4,7 @@ import {
   NotebookPage,
   WordConnections,
   deleteConnectionRoute,
+  deleteVocabularyWordRoute,
   listVocabularyRoute,
   getVocabularyWordRoute,
   getWordConnectionsRoute,
@@ -81,9 +82,11 @@ describe("notebook contracts", () => {
 
   it("defaults to the newest words on the first page and trims the search", () => {
     expect(listVocabularyRoute.path).toBe("/api/vocabulary/words");
+    expect([deleteVocabularyWordRoute.method, deleteVocabularyWordRoute.path]).toEqual(["DELETE", "/api/vocabulary/words/:wordId"]);
     expect(query.parse({})).toEqual({ sort: "newest", page: 0 });
-    expect(query.parse({ q: " hafen ", status: "learning", from: "2026-11-01", to: "2026-11-30", sort: "az", page: "2" })).toEqual({
+    expect(query.parse({ q: " hafen ", status: "learning", saved: "no", from: "2026-11-01", to: "2026-11-30", sort: "az", page: "2" })).toEqual({
       q: "hafen",
+      saved: "no",
       status: "learning",
       from: "2026-11-01",
       to: "2026-11-30",
@@ -101,6 +104,7 @@ describe("notebook contracts", () => {
       { from: "1.11.2026" },
       { from: "2026-12-02", to: "2026-12-01" },
       { sort: "random" },
+      { saved: "maybe" },
       { page: "-1" },
     ])
       expect(query.safeParse(bad).success).toBe(false);
@@ -119,7 +123,7 @@ describe("notebook contracts", () => {
           gloss_language: "en",
           gloss_own: false,
           rank: 1240,
-          saved_at: "2026-11-20T10:00:00.000Z",
+          added_at: "2026-11-20T10:00:00.000Z",
           connections: 3,
           latest: { id, video_id: id, youtube_video_id: "yt", video_title: "Ein Tag", start_ms: 17000, sentence: "Unbedingt.", marks: [{ start: 0, end: 9 }] },
           lists: [{ id, name: "Hamburg trip", icon: "H", color: "#83BAE7" }],
@@ -129,7 +133,8 @@ describe("notebook contracts", () => {
       page_size: 25,
       total: 1,
       counts: { all: 1, unknown: 0, learning: 1, known: 0, ignored: 0 },
-      saved_total: 128,
+      vocabulary_total: 128,
+      video: { id, title: "Ein Tag", youtube_video_id: "yt", channel_name: null },
       lists: [{ id, name: "Hamburg trip", icon: "H", color: "#83BAE7", count: 18 }],
     };
     expect(NotebookPage.parse(page)).toEqual(page);

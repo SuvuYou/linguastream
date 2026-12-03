@@ -37,7 +37,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Calendar } from "@/components/ui/calendar";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Dialog,
   DialogContent,
@@ -88,6 +90,7 @@ import {
   PaginationPrevious,
   PaginationSummary,
 } from "@/components/ui/pagination";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import {
   Select,
@@ -239,6 +242,7 @@ function PagerDemo() {
 
 export default function ComponentShowcase() {
   const [volume, setVolume] = React.useState([80]);
+  const [range, setRange] = React.useState<{ from: string | null; to: string | null }>({ from: null, to: null });
 
   return (
     <div className="min-h-screen">
@@ -354,6 +358,14 @@ export default function ComponentShowcase() {
 
         <Section id="fields" title="Form fields">
           <div className="grid gap-5 md:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="sc-range">Added between</Label>
+              <DateRangePicker id="sc-range" from={range.from} to={range.to} onChange={setRange} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] text-text-2">Calendar</span>
+              <Calendar mode="single" className="rounded-lg bg-inset" />
+            </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="sc-email">Email</Label>
               <Input id="sc-email" type="email" placeholder="you@example.com" />
@@ -678,6 +690,17 @@ export default function ComponentShowcase() {
         </Section>
 
         <Section id="floating" title="Floating layers">
+          <Row label="Popover">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="secondary">Filters</Button>
+              </PopoverTrigger>
+              <PopoverContent>
+                <Label htmlFor="showcase-from">Saved from</Label>
+                <Input id="showcase-from" type="date" />
+              </PopoverContent>
+            </Popover>
+          </Row>
           <Row label="Open">
             <Dialog>
               <DialogTrigger asChild>

@@ -60,11 +60,15 @@ export class VocabularyRepository {
   }
 
   async setStatus(userId: string, { language, lemma, status }: SetWordStatus): Promise<void> {
-    await db.vocabularyWord.upsert({
-      where: { userId_language_lemma: { userId, language, lemma } },
-      create: { userId, language, lemma, status, statusSource: "manual" },
-      update: { status, statusSource: "manual" },
-    });
+    const now = new Date();
+    await db.$transaction([
+      db.vocabularyWord.upsert({
+        where: { userId_language_lemma: { userId, language, lemma } },
+        create: { userId, language, lemma, status, statusSource: "manual", addedAt: now },
+        update: { status, statusSource: "manual" },
+      }),
+      db.vocabularyWord.updateMany({ where: { userId, language, lemma, addedAt: null }, data: { addedAt: now } }),
+    ]);
   }
 
   async savedInfo(
@@ -95,7 +99,7 @@ export class VocabularyRepository {
 
   async word(userId: string, wordId: string): Promise<WordRow | null> {
     const row = await db.vocabularyWord.findFirst({
-      where: { id: wordId, userId, savedAt: { not: null } },
+      where: { id: wordId, userId, addedAt: { not: null } },
       select: {
         id: true,
         language: true,
@@ -117,6 +121,15 @@ export class VocabularyRepository {
       placesTotal: _count.connections,
       places: connections,
     };
+  }
+
+  async deleteWord(userId: string, wordId: string): Promise<{ language: string; lemma: string } | null> {
+    return db.$transaction(async (tx) => {
+      const word = await tx.vocabularyWord.findFirst({ where: { id: wordId, userId }, select: { language: true, lemma: true } });
+      if (!word) return null;
+      await tx.vocabularyWord.delete({ where: { id: wordId } });
+      return word;
+    });
   }
 
   async hasConnection(wordId: string, connectionId: string): Promise<boolean> {
@@ -142,9 +155,9 @@ export class VocabularyRepository {
       const now = new Date();
       const found = await tx.vocabularyWord.upsert({
         where: { userId_language_lemma: { userId, language, lemma } },
-        create: { userId, language, lemma, status: "learning", statusSource: "save", savedAt: now },
+        create: { userId, language, lemma, status: "learning", statusSource: "save", savedAt: now, addedAt: now },
         update: {},
-        select: { id: true, status: true, savedAt: true },
+        select: { id: true, status: true, savedAt: true, addedAt: true },
       });
       const promote = found.status === "unknown" || found.status === "ignored";
       const word = await tx.vocabularyWord.update({
@@ -152,6 +165,7 @@ export class VocabularyRepository {
         data: {
           ...(promote ? { status: "learning" as const, statusSource: "save" as const } : {}),
           ...(found.savedAt ? {} : { savedAt: now }),
+          ...(found.addedAt ? {} : { addedAt: now }),
         },
         select: { id: true, status: true },
       });

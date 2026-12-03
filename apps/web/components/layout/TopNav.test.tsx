@@ -12,7 +12,7 @@ vi.mock("./AccountMenu", () => ({
   default: () => <button type="button">Account</button>,
 }));
 
-vi.mock("@/components/features/search/SearchOverlay", () => ({
+vi.mock("@/components/features/search/overlay/SearchOverlay", () => ({
   default: () => null,
 }));
 
@@ -26,6 +26,7 @@ describe("TopNav", () => {
     const links = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Library", "/dashboard/personal"],
+      ["Vocabulary", "/dashboard/vocabulary"],
       ["Decks", "/dashboard/decks"],
       ["Review", "/dashboard/study"],
     ]);
@@ -35,6 +36,8 @@ describe("TopNav", () => {
 
   it.each([
     ["/dashboard/personal", "Library"],
+    ["/dashboard/vocabulary", "Vocabulary"],
+    ["/dashboard/vocabulary/0190f3c2-7d1a-7c00-8a00-000000000001/connections", "Vocabulary"],
     ["/dashboard/decks", "Decks"],
     ["/dashboard/decks/0190f3c2-7d1a-7c00-8a00-000000000001", "Decks"],
     ["/dashboard/study", "Review"],

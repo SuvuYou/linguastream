@@ -7,6 +7,7 @@ import {
   type WordConnectionVideo,
   type WordConnections,
 } from "@linguastream/contracts";
+import { mockNotebookWord } from "./notebook";
 import { MOCK_REVIEW_CARDS, MOCK_REVIEW_EXTRA_PLACES } from "./review";
 import { mockVideos } from "./watch";
 import { mockPersonal, mockSavedLemma, mockSavedPlaces, mockWordStatus, setMockPersonal, unsaveMockPlace } from "./words";
@@ -62,7 +63,18 @@ export function mockVocabularyWord(wordId: string): VocabularyWordDetail | undef
     return { ...base, language: "de", lemma: card.word.lemma, status: card.word.status, places, places_total: places.length };
   }
   const lemma = mockSavedLemma(wordId);
-  if (!lemma) return undefined;
+  if (!lemma) {
+    const word = mockNotebookWord(wordId);
+    if (!word) return undefined;
+    const base = edits.get(wordId) ?? {
+      word_id: wordId,
+      own_translation: word.gloss_own ? word.gloss : null,
+      sense_translations: [],
+      note: null,
+      front_connection_id: null,
+    };
+    return { ...base, language: "de", lemma: word.lemma, status: word.status, places: [], places_total: word.connections };
+  }
   const places = mockSavedPlaces(lemma).flatMap((key) => placeOf(key, lemma) ?? []);
   return {
     ...mockPersonal(lemma)!,

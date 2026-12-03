@@ -16,6 +16,7 @@ export interface NotebookQuery {
   status?: WordStatus;
   video?: string;
   list?: string;
+  saved?: "yes" | "no";
   q?: string;
   from?: string;
   to?: string;
@@ -42,8 +43,16 @@ export class NotebookService {
   async list(userId: string, query: NotebookQuery): Promise<NotebookPage> {
     const languages = await this.repository.languages(userId);
     const language = languages?.learningLanguage ?? "de";
-    const filters = { userId, video: query.video, list: query.list, q: query.q || undefined, from: query.from, to: query.to };
-    const [rows, counts, savedTotal, lists] = await Promise.all([
+    const filters = {
+      userId,
+      video: query.video,
+      list: query.list,
+      saved: query.saved,
+      q: query.q || undefined,
+      from: query.from,
+      to: query.to,
+    };
+    const [rows, counts, vocabularyTotal, lists, video] = await Promise.all([
       this.repository.page({
         ...filters,
         status: query.status,
@@ -52,8 +61,9 @@ export class NotebookService {
         offset: query.page * NOTEBOOK_PAGE_SIZE,
       }),
       this.repository.counts(filters),
-      this.repository.savedTotal(userId, language),
+      this.repository.vocabularyTotal(userId, language),
       this.repository.lists(userId, language),
+      query.video ? this.repository.video(userId, query.video) : null,
     ]);
     const words = new Map((await this.repository.words(userId, rows.map((r) => r.id))).map((w) => [w.id, w]));
     const ordered = rows.flatMap((row) => {
@@ -73,7 +83,13 @@ export class NotebookService {
         known: counts.get("known") ?? 0,
         ignored: counts.get("ignored") ?? 0,
       },
-      saved_total: savedTotal,
+      vocabulary_total: vocabularyTotal,
+      video: video && {
+        id: video.id,
+        title: video.title,
+        youtube_video_id: video.youtubeVideoId,
+        channel_name: video.channelName,
+      },
       lists: lists.map(({ _count, ...list }) => ({ ...list, count: _count.words })),
     };
   }
@@ -121,7 +137,7 @@ function toItem(word: NotebookWordRow, rank: number | null, meaning: Meaning): N
     status: word.status,
     ...meaning,
     rank,
-    saved_at: (word.savedAt ?? new Date(0)).toISOString(),
+    added_at: (word.addedAt ?? new Date(0)).toISOString(),
     connections: word._count.connections,
     latest: latest
       ? {

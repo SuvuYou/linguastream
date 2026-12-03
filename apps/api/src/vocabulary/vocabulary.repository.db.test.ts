@@ -132,6 +132,39 @@ describe("VocabularyRepository (Postgres)", () => {
       });
     });
 
+    it("records when a word entered the vocabulary: the first save or own status, never moved later", async () => {
+      const a = await user();
+      const conn = await line(a.id, 0);
+      await db.vocabularyWord.create({ data: { userId: a.id, language: "de", lemma: "Haus", status: "known", statusSource: "placement" } });
+      const addedAt = async (lemma: string) =>
+        (await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id, lemma } })).addedAt;
+      expect(await addedAt("Haus")).toBeNull();
+      await repo.setStatus(a.id, { language: "de", lemma: "Haus", status: "learning" });
+      const first = await addedAt("Haus");
+      expect(first).not.toBeNull();
+      await repo.setStatus(a.id, { language: "de", lemma: "Haus", status: "known" });
+      await repo.save(a.id, { language: "de", lemma: "Haus", connection: conn });
+      expect(await addedAt("Haus")).toEqual(first);
+      await repo.save(a.id, { language: "de", lemma: "Hund", connection: conn });
+      expect(await addedAt("Hund")).not.toBeNull();
+    });
+
+    it("deletes a word with its connections, card and lists, only the user's", async () => {
+      const a = await user();
+      const b = await user();
+      await repo.save(a.id, { language: "de", lemma: "Hund", connection: await line(a.id, 0) });
+      const hund = await db.vocabularyWord.findFirstOrThrow({ where: { userId: a.id, lemma: "Hund" } });
+      const deck = await db.deck.create({ data: { userId: a.id, name: "Tiere" } });
+      await db.deckWord.create({ data: { deckId: deck.id, wordId: hund.id } });
+      expect(await repo.deleteWord(b.id, hund.id)).toBeNull();
+      expect(await repo.deleteWord(a.id, hund.id)).toEqual({ language: "de", lemma: "Hund" });
+      expect(await db.connection.count({ where: { wordId: hund.id } })).toBe(0);
+      expect(await db.card.count({ where: { wordId: hund.id } })).toBe(0);
+      expect(await db.deckWord.count({ where: { deckId: deck.id } })).toBe(0);
+      expect(await repo.status(a.id, "de", "Hund")).toBe("unknown");
+      expect(await repo.deleteWord(a.id, hund.id)).toBeNull();
+    });
+
     it("moves unknown and ignored words to learning but keeps a known word known", async () => {
       const a = await user();
       const conn = await line(a.id, 0);
@@ -157,7 +190,11 @@ describe("VocabularyRepository (Postgres)", () => {
       expect(row).toMatchObject({ lemma: "Hund", placesTotal: 2, frontConnectionId: null });
       expect(row!.places.map((p) => p.sentence)).toEqual(["Zeile 1", "Zeile 0"]);
       expect(await repo.word(b.id, hund.id)).toBeNull();
-      expect(await repo.word(a.id, katze.id)).toBeNull();
+      expect(await repo.word(a.id, katze.id)).toMatchObject({ lemma: "Katze", placesTotal: 0 });
+      const placed = await db.vocabularyWord.create({
+        data: { userId: a.id, language: "de", lemma: "Haus", status: "known", statusSource: "placement" },
+      });
+      expect(await repo.word(a.id, placed.id)).toBeNull();
 
       const pinned = row!.places[1]!.id;
       expect(await repo.hasConnection(hund.id, pinned)).toBe(true);

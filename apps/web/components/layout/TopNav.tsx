@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import SearchButton from "@/components/features/search/SearchButton";
-import SearchOverlay from "@/components/features/search/SearchOverlay";
+import SearchOverlay from "@/components/features/search/overlay/SearchOverlay";
 import AccountMenu from "./AccountMenu";
 
 export const NAV_LINKS = [
   { href: "/dashboard/personal", label: "Library" },
+  { href: "/dashboard/vocabulary", label: "Vocabulary" },
   { href: "/dashboard/decks", label: "Decks" },
   { href: "/dashboard/study", label: "Review" },
 ] as const;

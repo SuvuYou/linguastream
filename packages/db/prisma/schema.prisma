@@ -189,6 +189,7 @@ model VocabularyWord {
   status            WordStatus
   statusSource      StatusSource @map("status_source")
   savedAt           DateTime?    @map("saved_at") @db.Timestamptz(6)
+  addedAt           DateTime?    @map("added_at") @db.Timestamptz(6)
   ownTranslation    String?      @map("own_translation")
   senseTranslations Json         @default("[]") @map("sense_translations")
   note              String?
@@ -202,6 +203,7 @@ model VocabularyWord {
 
   @@unique([userId, language, lemma])
   @@index([userId, savedAt(sort: Desc)])
+  @@index([userId, addedAt(sort: Desc)])
   @@map("vocabulary_words")
 }
 

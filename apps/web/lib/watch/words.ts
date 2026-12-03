@@ -19,8 +19,10 @@ export interface WordTarget {
   lemma: string;
 }
 
+const RIGHT_CLICK_CYCLE: readonly WordStatus[] = ["unknown", "learning", "known"];
+
 export function nextStatus(status: WordStatus): WordStatus {
-  return STATUS_CYCLE[(STATUS_CYCLE.indexOf(status) + 1) % STATUS_CYCLE.length]!;
+  return RIGHT_CLICK_CYCLE[(RIGHT_CLICK_CYCLE.indexOf(status) + 1) % RIGHT_CLICK_CYCLE.length]!;
 }
 
 export function statusOf(statuses: WordStatuses | undefined, lemma: string | null): WordStatus | null {

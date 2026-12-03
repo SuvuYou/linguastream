@@ -1,5 +1,6 @@
 import {
   deleteConnectionRoute,
+  deleteVocabularyWordRoute,
   getVocabularyWordRoute,
   getWordConnectionsRoute,
   listVocabularyRoute,
@@ -7,10 +8,11 @@ import {
   type UpdateVocabularyWord,
 } from "@linguastream/contracts";
 import { mockDeleteConnection, mockUpdateVocabularyWord, mockVocabularyWord, mockWordConnections } from "../fixtures/vocabulary";
-import { mockNotebook } from "../fixtures/notebook";
+import { mockDeleteNotebookWord, mockNotebook } from "../fixtures/notebook";
 import { mockRoute } from "../mockRoute";
 
 export const vocabularyHandlers = [
+  mockRoute(deleteVocabularyWordRoute, ({ params }) => mockDeleteNotebookWord(params.wordId!)),
   mockRoute(listVocabularyRoute, ({ url }) => {
     const query = listVocabularyRoute.query!.safeParse(Object.fromEntries(url.searchParams));
     return query.success ? mockNotebook(query.data) : undefined;

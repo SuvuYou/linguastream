@@ -28,7 +28,7 @@ import TranscriptPanel, { trackState } from "./TranscriptPanel";
 import TranslateButton from "./TranslateButton";
 import { useWordPopup } from "./useWordPopup";
 import VideoStage from "./VideoStage";
-import SearchOverlay from "@/components/features/search/SearchOverlay";
+import SearchOverlay from "@/components/features/search/overlay/SearchOverlay";
 import WatchHeader from "./WatchHeader";
 import WordsPanel from "./WordsPanel";
 

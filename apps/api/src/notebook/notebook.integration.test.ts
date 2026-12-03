@@ -10,7 +10,8 @@ const EMPTY: NotebookPage = {
   page_size: 25,
   total: 0,
   counts: { all: 0, unknown: 0, learning: 0, known: 0, ignored: 0 },
-  saved_total: 0,
+  vocabulary_total: 0,
+  video: null,
   lists: [],
 };
 
@@ -34,10 +35,11 @@ describe("/api/vocabulary/words", () => {
       .set("Origin", TEST_WEB_ORIGIN);
 
   it("lists the user's words with the parsed filters", async () => {
-    const res = await get("?status=known&q=%20hafen%20&from=2026-11-01&to=2026-11-30&sort=az&page=1").expect(200);
+    const res = await get("?status=known&saved=no&q=%20hafen%20&from=2026-11-01&to=2026-11-30&sort=az&page=1").expect(200);
     expect(NotebookPage.parse(res.body)).toEqual(EMPTY);
     expect(notebook.list).toHaveBeenCalledWith("user-1", {
       status: "known",
+      saved: "no",
       q: "hafen",
       from: "2026-11-01",
       to: "2026-11-30",

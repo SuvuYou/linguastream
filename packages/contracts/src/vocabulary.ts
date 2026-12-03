@@ -112,6 +112,17 @@ export const deleteConnectionRoute = defineRoute({
 export const NOTEBOOK_PAGE_SIZE = 25;
 export const NOTEBOOK_QUERY_MAX = 100;
 
+export const WordDeleted = z.object({ word_id: z.uuid(), language: z.string(), lemma: z.string() });
+
+export type WordDeleted = z.infer<typeof WordDeleted>;
+
+export const deleteVocabularyWordRoute = defineRoute({
+  method: "DELETE",
+  path: "/api/vocabulary/words/:wordId",
+  params: wordParams,
+  response: WordDeleted,
+});
+
 export const NotebookSort = z.enum(["newest", "frequent", "az"]);
 
 export type NotebookSort = z.infer<typeof NotebookSort>;
@@ -134,7 +145,7 @@ export const NotebookWord = z.object({
   gloss_language: z.string().nullable(),
   gloss_own: z.boolean(),
   rank: z.number().int().positive().nullable(),
-  saved_at: z.iso.datetime(),
+  added_at: z.iso.datetime(),
   connections: z.number().int().nonnegative(),
   latest: z
     .object({
@@ -168,7 +179,15 @@ export const NotebookPage = z.object({
   page_size: z.number().int().positive(),
   total: z.number().int().nonnegative(),
   counts: NotebookCounts,
-  saved_total: z.number().int().nonnegative(),
+  vocabulary_total: z.number().int().nonnegative(),
+  video: z
+    .object({
+      id: z.uuid(),
+      title: z.string(),
+      youtube_video_id: z.string(),
+      channel_name: z.string().nullable(),
+    })
+    .nullable(),
   lists: z.array(NotebookListRef.extend({ count: z.number().int().nonnegative() })),
 });
 
@@ -182,6 +201,7 @@ export const listVocabularyRoute = defineRoute({
       status: WordStatus.optional(),
       video: z.uuid().optional(),
       list: z.uuid().optional(),
+      saved: z.enum(["yes", "no"]).optional(),
       q: z.string().trim().max(NOTEBOOK_QUERY_MAX).optional(),
       from: z.iso.date().optional(),
       to: z.iso.date().optional(),

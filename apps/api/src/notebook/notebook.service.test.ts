@@ -9,7 +9,7 @@ const row = (n: number, lemma: string, ownTranslation: string | null = null): No
   language: "de",
   lemma,
   status: "learning",
-  savedAt: new Date("2026-11-20T10:00:00Z"),
+  addedAt: new Date("2026-11-20T10:00:00Z"),
   ownTranslation,
   _count: { connections: 1 },
   connections: [
@@ -44,7 +44,8 @@ function setup(native: string) {
     page: vi.fn(async () => words.map((w, k) => ({ id: w.id, rank: k === 0 ? null : k * 100, total: words.length }))),
     counts: vi.fn(async () => new Map([["learning", 5]])),
     words: vi.fn(async () => [...words].reverse()),
-    savedTotal: vi.fn(async () => 5),
+    vocabularyTotal: vi.fn(async () => 5),
+    video: vi.fn(async () => null),
     lists: vi.fn(async () => []),
   };
   const dictionary = {

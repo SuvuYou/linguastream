@@ -30,7 +30,7 @@ async function line(videoId: string, text: string) {
 }
 
 async function word(userId: string, lemma = "unbedingt") {
-  return db.vocabularyWord.create({ data: { userId, language: "de", lemma, status: "learning", statusSource: "save", savedAt: new Date() } });
+  return db.vocabularyWord.create({ data: { userId, language: "de", lemma, status: "learning", statusSource: "save", savedAt: new Date(), addedAt: new Date() } });
 }
 
 async function connect(wordId: string, place: { videoId: string | null; lineId?: string; startMs: number; sentence: string }, meaning?: object) {

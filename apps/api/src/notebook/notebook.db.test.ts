@@ -16,7 +16,15 @@ async function user(learningLanguage = "de") {
 async function word(
   userId: string,
   lemma: string,
-  over: { status?: "unknown" | "learning" | "known" | "ignored"; savedAt?: Date | null; ownTranslation?: string; note?: string; language?: string } = {},
+  over: {
+    status?: "unknown" | "learning" | "known" | "ignored";
+    savedAt?: Date | null;
+    addedAt?: Date | null;
+    statusSource?: "manual" | "placement" | "save";
+    ownTranslation?: string;
+    note?: string;
+    language?: string;
+  } = {},
 ) {
   return db.vocabularyWord.create({
     data: {
@@ -24,8 +32,14 @@ async function word(
       language: over.language ?? "de",
       lemma,
       status: over.status ?? "learning",
-      statusSource: "save",
+      statusSource: over.statusSource ?? "save",
       savedAt: over.savedAt === undefined ? new Date("2026-11-20T10:00:00Z") : over.savedAt,
+      addedAt:
+        over.addedAt !== undefined
+          ? over.addedAt
+          : over.savedAt === undefined
+            ? new Date("2026-11-20T10:00:00Z")
+            : over.savedAt,
       ownTranslation: over.ownTranslation ?? null,
       note: over.note ?? null,
     },
@@ -48,16 +62,33 @@ const lemmas = async (userId: string, over: Partial<NotebookQuery> = {}) =>
   (await service.list(userId, q(over))).items.map((i) => i.lemma);
 
 describe("NotebookService (Postgres)", () => {
-  it("lists only the user's saved words in the learning language, newest first", async () => {
+  it("lists the user's words they saved or set a status for, in the learning language, newest first", async () => {
     const u = await user();
     const other = await user();
     await word(u.id, "Hafen", { savedAt: new Date("2026-11-01") });
     await word(u.id, "unbedingt", { savedAt: new Date("2026-11-25") });
-    await word(u.id, "essen", { status: "known", savedAt: null });
+    await word(u.id, "essen", { status: "known", statusSource: "manual", savedAt: null, addedAt: new Date("2026-11-10") });
+    await word(u.id, "Haus", { status: "known", statusSource: "placement", savedAt: null, addedAt: null });
     await word(u.id, "harbour", { language: "en" });
     await word(other.id, "Katze");
-    expect(await lemmas(u.id)).toEqual(["unbedingt", "Hafen"]);
+    expect(await lemmas(u.id)).toEqual(["unbedingt", "essen", "Hafen"]);
     expect(await lemmas(other.id)).toEqual(["Katze"]);
+    const page = await service.list(u.id, q());
+    expect([page.vocabulary_total, page.items.find((i) => i.lemma === "essen")!.latest]).toEqual([3, null]);
+  });
+
+  it("filters by whether a word has a connection and echoes the filtered video", async () => {
+    const u = await user();
+    const v = await db.video.create({ data: { userId: u.id, youtubeVideoId: "yt-echo", title: "Echo", channelName: "Kanal", language: "de" } });
+    const hafen = await word(u.id, "Hafen");
+    await word(u.id, "essen", { statusSource: "manual", savedAt: null, addedAt: new Date("2026-11-21") });
+    await connect(hafen.id, v.id, "Am Hafen.");
+    expect(await lemmas(u.id, { saved: "yes" })).toEqual(["Hafen"]);
+    expect(await lemmas(u.id, { saved: "no" })).toEqual(["essen"]);
+    const page = await service.list(u.id, q({ video: v.id }));
+    expect(page.video).toEqual({ id: v.id, title: "Echo", youtube_video_id: "yt-echo", channel_name: "Kanal" });
+    const other = await user();
+    expect((await service.list(other.id, q({ video: v.id }))).video).toBeNull();
   });
 
   it("filters by status, video, list, text and dates, and counts statuses without the status filter", async () => {
@@ -86,7 +117,7 @@ describe("NotebookService (Postgres)", () => {
     const page = await service.list(u.id, q({ status: "known", list: list.id }));
     expect(page.items).toEqual([]);
     expect(page.counts).toEqual({ all: 2, unknown: 1, learning: 1, known: 0, ignored: 0 });
-    expect(page.saved_total).toBe(3);
+    expect(page.vocabulary_total).toBe(3);
     expect(page.lists).toEqual([{ id: list.id, name: "Hamburg", icon: null, color: null, count: 2 }]);
   });
 
@@ -126,7 +157,7 @@ describe("NotebookService (Postgres)", () => {
       gloss: "future",
       gloss_own: true,
       connections: 2,
-      saved_at: "2030-01-01T00:00:00.000Z",
+      added_at: "2030-01-01T00:00:00.000Z",
       latest: { id: newest.id, video_id: null, sentence: "Die Zukunft ist hier.", marks: [] },
       lists: [{ id: list.id, name: "Zeit", icon: "Z", color: "#fff" }],
     });

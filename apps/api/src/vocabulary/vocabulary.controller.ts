@@ -1,6 +1,7 @@
 import { Controller, Delete, Get, Inject, NotFoundException, Patch, Put } from "@nestjs/common";
 import {
   deleteConnectionRoute,
+  deleteVocabularyWordRoute,
   getVocabularyWordRoute,
   getWordConnectionsRoute,
   setWordStatusRoute,
@@ -12,6 +13,7 @@ import {
   type RequestQuery,
   type SetWordStatus,
   type VocabularyWordDetail,
+  type WordDeleted,
   type WordConnections,
 } from "@linguastream/contracts";
 import type { AuthUser } from "../auth/auth-user";
@@ -46,6 +48,16 @@ export class VocabularyController {
     @ValidParams(getVocabularyWordRoute) params: RequestParams<typeof getVocabularyWordRoute>,
   ): Promise<VocabularyWordDetail> {
     return (await this.words.get(user.id, params.wordId)) ?? Promise.reject(notFound());
+  }
+
+  @Delete("words/:wordId")
+  async deleteWord(
+    @CurrentUser() user: AuthUser,
+    @ValidParams(deleteVocabularyWordRoute) params: RequestParams<typeof deleteVocabularyWordRoute>,
+  ): Promise<WordDeleted> {
+    const word = await this.vocabulary.deleteWord(user.id, params.wordId);
+    if (!word) throw notFound();
+    return { word_id: params.wordId, ...word };
   }
 
   @Patch("words/:wordId")

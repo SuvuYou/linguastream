@@ -45,9 +45,9 @@ const WORDS: NotebookWord[] = SEEDS.flatMap((seed, k) => {
     gloss_language: "en",
     gloss_own: own ?? false,
     rank: rank && rank + n,
-    saved_at: new Date(Date.UTC(2026, 10, 30 - k * 3 - n, 9)).toISOString(),
-    connections: places,
-    latest: {
+    added_at: new Date(Date.UTC(2026, 10, 30 - k * 3 - n, 9)).toISOString(),
+    connections: n === 2 ? 0 : places,
+    latest: n === 2 ? null : {
       id: id("f", k * 10 + n),
       video_id: video,
       youtube_video_id: video === VIDEO ? "mock-hamburg" : "mock-kochen",
@@ -61,10 +61,33 @@ const WORDS: NotebookWord[] = SEEDS.flatMap((seed, k) => {
   return [base(0), base(1, "chen"), base(2, "e")];
 });
 
+let deleted = new Set<string>();
+
+export function resetMockNotebook() {
+  deleted = new Set();
+}
+
+export function mockNotebookWord(wordId: string): NotebookWord | undefined {
+  return WORDS.find((w) => w.word_id === wordId && !deleted.has(w.word_id));
+}
+
+export function mockDeleteNotebookWord(wordId: string): { word_id: string; language: string; lemma: string } | undefined {
+  const word = mockNotebookWord(wordId);
+  if (!word) return undefined;
+  deleted.add(wordId);
+  return { word_id: wordId, language: "de", lemma: word.lemma };
+}
+
+const VIDEOS: Record<string, NonNullable<NotebookPage["video"]>> = {
+  [VIDEO]: { id: VIDEO, title: "Ein Tag in Hamburg", youtube_video_id: "mock-hamburg", channel_name: "Nordlicht Reisen" },
+  [COOKING]: { id: COOKING, title: "Kochen mit Oma", youtube_video_id: "mock-kochen", channel_name: "Omas Küche" },
+};
+
 export interface MockNotebookQuery {
   status?: WordStatus;
   video?: string;
   list?: string;
+  saved?: "yes" | "no";
   q?: string;
   from?: string;
   to?: string;
@@ -72,15 +95,17 @@ export interface MockNotebookQuery {
   page?: number;
 }
 
-export function mockNotebook({ status, video, list, q, from, to, sort = "newest", page = 0 }: MockNotebookQuery): NotebookPage {
+export function mockNotebook({ status, video, list, saved, q, from, to, sort = "newest", page = 0 }: MockNotebookQuery): NotebookPage {
   const text = q?.trim().toLowerCase();
-  const filtered = WORDS.filter(
+  const words = WORDS.filter((w) => !deleted.has(w.word_id));
+  const filtered = words.filter(
     (w) =>
       (!video || w.latest?.video_id === video) &&
+      (!saved || (saved === "yes") === w.connections > 0) &&
       (!list || w.lists.some((l) => l.id === list)) &&
       (!text || w.lemma.toLowerCase().includes(text) || (w.gloss_own && w.gloss?.toLowerCase().includes(text))) &&
-      (!from || w.saved_at.slice(0, 10) >= from) &&
-      (!to || w.saved_at.slice(0, 10) <= to),
+      (!from || w.added_at.slice(0, 10) >= from) &&
+      (!to || w.added_at.slice(0, 10) <= to),
   );
   const shown = filtered
     .filter((w) => !status || w.status === status)
@@ -89,7 +114,7 @@ export function mockNotebook({ status, video, list, q, from, to, sort = "newest"
         ? (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.lemma.localeCompare(b.lemma, "de")
         : sort === "az"
           ? a.lemma.localeCompare(b.lemma, "de")
-          : b.saved_at.localeCompare(a.saved_at),
+          : b.added_at.localeCompare(a.added_at),
     );
   const count = (s: WordStatus) => filtered.filter((w) => w.status === s).length;
   return {
@@ -98,7 +123,8 @@ export function mockNotebook({ status, video, list, q, from, to, sort = "newest"
     page_size: NOTEBOOK_PAGE_SIZE,
     total: shown.length,
     counts: { all: filtered.length, unknown: count("unknown"), learning: count("learning"), known: count("known"), ignored: count("ignored") },
-    saved_total: WORDS.length,
-    lists: MOCK_NOTEBOOK_LISTS.map((l) => ({ ...l, count: WORDS.filter((w) => w.lists.includes(l)).length })),
+    vocabulary_total: words.length,
+    video: (video && VIDEOS[video]) || null,
+    lists: MOCK_NOTEBOOK_LISTS.map((l) => ({ ...l, count: words.filter((w) => w.lists.includes(l)).length })),
   };
 }
