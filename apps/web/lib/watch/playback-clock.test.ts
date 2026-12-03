@@ -14,6 +14,17 @@ describe("createPlaybackClock", () => {
     expect(clock.get()).toBe(200);
   });
 
+  it("counts jumps separately from playback", () => {
+    const clock = createPlaybackClock();
+    const listener = vi.fn();
+    clock.subscribe(listener);
+    clock.set(100);
+    clock.jump(5000);
+    expect(clock.get()).toBe(5000);
+    expect(clock.jumps()).toBe(1);
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
   it("re-renders a component only when its selected value changes", () => {
     const clock = createPlaybackClock();
     let renders = 0;

@@ -1059,4 +1059,66 @@ describe("WatchScreen", () => {
       expect(within(picked).getByText("feel free to (as a particle)")).toBeInTheDocument();
     });
   });
+
+  describe("when a line ends", () => {
+    const lines = mockVideos[MOCK_VIDEO_IDS.normal]!.lines;
+    const first = lines[0]!;
+    const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 40)));
+
+    async function playFromFirstLine() {
+      const fake = renderWatch(MOCK_VIDEO_IDS.normal, fakePlayer(), first.start_ms + 100);
+      const play = await screen.findByRole("button", { name: "Play (Space)" });
+      await waitFor(() => expect(play).toBeEnabled());
+      await firstLine(first.text);
+      await userEvent.setup().click(play);
+      fake.state.seconds = (first.end_ms - 60) / 1000;
+      await tick();
+      fake.state.seconds = (first.end_ms + 20) / 1000;
+      return fake;
+    }
+
+    it("picks Normal, Pause or Repeat in the player settings and saves it", async () => {
+      renderWatch(MOCK_VIDEO_IDS.normal);
+      const user = userEvent.setup();
+      const gear = await screen.findByRole("button", { name: "Player settings" });
+      await waitFor(() => expect(gear).toBeEnabled());
+      await user.click(gear);
+      const modes = await screen.findByRole("radiogroup", { name: "When a line ends" });
+      expect(within(modes).getByRole("radio", { name: "Normal" })).toBeChecked();
+      await user.click(within(modes).getByRole("radio", { name: "Repeat" }));
+      await waitFor(() => expect(api.preferences.line_end).toBe("repeat"));
+      expect(within(modes).getByRole("radio", { name: "Repeat" })).toBeChecked();
+    });
+
+    it("cycles the mode with R and names it", async () => {
+      renderWatch(MOCK_VIDEO_IDS.normal);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Play (Space)" })).toBeEnabled());
+      fireEvent.keyDown(document.body, { code: "KeyR", key: "r" });
+      expect(await screen.findByText("When a line ends: Pause")).toBeInTheDocument();
+      await waitFor(() => expect(api.preferences.line_end).toBe("pause"));
+      fireEvent.keyDown(document.body, { code: "KeyR", key: "r" });
+      await waitFor(() => expect(api.preferences.line_end).toBe("repeat"));
+    });
+
+    it("pauses at the end of each line in Pause", async () => {
+      api.preferences = { ...DEFAULT_PREFERENCES, line_end: "pause" };
+      const fake = await playFromFirstLine();
+      await waitFor(() => expect(fake.player.pause).toHaveBeenCalledTimes(1));
+      expect(fake.player.seekTo).not.toHaveBeenCalled();
+    });
+
+    it("goes back to the start of the line in Repeat", async () => {
+      api.preferences = { ...DEFAULT_PREFERENCES, line_end: "repeat" };
+      const fake = await playFromFirstLine();
+      await waitFor(() => expect(fake.player.seekTo).toHaveBeenLastCalledWith(first.start_ms / 1000));
+      expect(fake.player.pause).not.toHaveBeenCalled();
+    });
+
+    it("keeps playing in Normal", async () => {
+      const fake = await playFromFirstLine();
+      await tick();
+      expect(fake.player.pause).not.toHaveBeenCalled();
+      expect(fake.player.seekTo).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -45,7 +45,9 @@ export function useUpdatePreferences() {
       toast.error(
         change.word_colours
           ? "Couldn't save the word colours"
-          : "Couldn't save the subtitle setting",
+          : change.line_end
+            ? "Couldn't save the player setting"
+            : "Couldn't save the subtitle setting",
       );
     },
     onSuccess: (saved) => {

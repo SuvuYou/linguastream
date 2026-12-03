@@ -12,6 +12,7 @@ describe("preferences", () => {
       word_colours: COLOURS,
       mark_spoken_word: true,
       spoken_word_colour: "accent",
+      line_end: "continue",
     });
   });
 
@@ -30,6 +31,11 @@ describe("preferences", () => {
     expect(preferencesOf({ spoken_word_colour: "neon" }).spoken_word_colour).toBe("accent");
   });
 
+  it("reads the line-end mode, defaulting to continue", () => {
+    expect(preferencesOf({ line_end: "repeat" }).line_end).toBe("repeat");
+    expect(preferencesOf({ line_end: "loop" }).line_end).toBe("continue");
+  });
+
   it("merges a partial change into the full preferences", () => {
     const current = preferencesOf({ subtitle_visibility: { translation: "blur" } });
     expect(applyChange(current, { subtitle_visibility: { original: "hide" } })).toEqual({
@@ -37,6 +43,7 @@ describe("preferences", () => {
       word_colours: COLOURS,
       mark_spoken_word: true,
       spoken_word_colour: "accent",
+      line_end: "continue",
     });
   });
 

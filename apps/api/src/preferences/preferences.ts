@@ -1,5 +1,6 @@
 import {
   DEFAULT_PREFERENCES,
+  LineEnd,
   mergePreferences,
   SpokenWordColour,
   TrackVisibility,
@@ -52,6 +53,7 @@ export function preferencesOf(stored: unknown): UserPreferences {
     mark_spoken_word:
       typeof raw.mark_spoken_word === "boolean" ? raw.mark_spoken_word : DEFAULT_PREFERENCES.mark_spoken_word,
     spoken_word_colour: pick(SpokenWordColour, raw.spoken_word_colour, DEFAULT_PREFERENCES.spoken_word_colour),
+    line_end: pick(LineEnd, raw.line_end, DEFAULT_PREFERENCES.line_end),
   };
 }
 

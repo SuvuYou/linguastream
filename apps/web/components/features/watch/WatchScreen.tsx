@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProcessingToasts from "@/components/features/processing/ProcessingToasts";
 import { Sonner } from "@/components/ui/sonner";
+import { useLineEnd } from "@/hooks/useLineEnd";
 import { useLineWindows } from "@/hooks/useLineWindows";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 import { useWordColourVariables } from "@/hooks/useWordColourVariables";
@@ -19,10 +20,12 @@ import { ApiRequestError } from "@/lib/api/client";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
 import type {
+  LineEnd,
   SubtitleVisibility,
   VideoDetail,
 } from "@linguastream/contracts";
 import ControlBar from "./ControlBar";
+import { LINE_END_MODES } from "./PlayerSettingsMenu";
 import SidebarTabs, { type SidebarTab } from "./SidebarTabs";
 import TranscriptPanel, { trackState } from "./TranscriptPanel";
 import TranslateButton from "./TranslateButton";
@@ -132,6 +135,18 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
   );
   const navigable = state === "ready" && player.status === "ready";
   const lineList = lines.lines;
+  const lineEnd = preferences.line_end;
+  useLineEnd(clock, lineList, lineEnd, player);
+  const setLineEnd = useCallback(
+    (mode: LineEnd) => updatePreferences({ line_end: mode }),
+    [updatePreferences],
+  );
+  const cycleLineEnd = useCallback(() => {
+    const i = LINE_END_MODES.findIndex((m) => m.value === lineEnd);
+    const next = LINE_END_MODES[(i + 1) % LINE_END_MODES.length]!;
+    setLineEnd(next.value);
+    toast(`When a line ends: ${next.label}`, { id: "line-end" });
+  }, [lineEnd, setLineEnd]);
   const [tab, setTab] = useState<SidebarTab>("transcript");
   const pack = useWordPack(video.id, state === "ready");
   const packWords = pack.data?.words ?? [];
@@ -187,6 +202,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       ignoreWithin: "button, [role=slider], [role=menuitemradio]",
       run: toggle,
     },
+    { code: "KeyR", enabled: player.status === "ready", run: cycleLineEnd },
     ...Object.entries(LINE_KEYS).map(([code, target]) => ({
       code,
       enabled: navigable,
@@ -232,6 +248,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
             fallbackDurationMs={video.duration_ms}
             lines={navigable ? lineList : null}
             onJumpToLine={jumpToLine}
+            lineEnd={lineEnd}
+            onLineEnd={setLineEnd}
             subtitles={{
               visibility,
               language: video.language,

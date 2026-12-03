@@ -54,11 +54,16 @@ export const WordColours = z.object({
 
 export type WordColours = z.infer<typeof WordColours>;
 
+export const LineEnd = z.enum(["continue", "pause", "repeat"]);
+
+export type LineEnd = z.infer<typeof LineEnd>;
+
 export const UserPreferences = z.object({
   subtitle_visibility: SubtitleVisibility,
   word_colours: WordColours,
   mark_spoken_word: z.boolean(),
   spoken_word_colour: SpokenWordColour,
+  line_end: LineEnd,
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -74,6 +79,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   },
   mark_spoken_word: true,
   spoken_word_colour: "accent",
+  line_end: "continue",
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -109,6 +115,7 @@ export const PreferencesChange = z
       .optional(),
     mark_spoken_word: z.boolean().optional(),
     spoken_word_colour: SpokenWordColour.optional(),
+    line_end: LineEnd.optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -135,5 +142,6 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     word_colours,
     mark_spoken_word: change.mark_spoken_word ?? current.mark_spoken_word,
     spoken_word_colour: change.spoken_word_colour ?? current.spoken_word_colour,
+    line_end: change.line_end ?? current.line_end,
   };
 }

@@ -136,7 +136,7 @@ export function useVideoPlayer(
         at: performance.now(),
       };
       player.seekTo(ms / 1000);
-      clock.set(ms);
+      clock.jump(ms);
     },
     [clock, status],
   );
@@ -151,7 +151,7 @@ export function useVideoPlayer(
         at: performance.now(),
       };
       player.seekTo(ms / 1000);
-      clock.set(ms);
+      clock.jump(ms);
       if (!playing) player.play();
     },
     [clock, playing, status],

@@ -25,12 +25,14 @@ describe("PreferencesRepository (Postgres)", () => {
     await repo.update(a.id, { subtitle_visibility: { original: "hide" } });
 
     await repo.update(a.id, { word_colours: { known: { on: true, swatch: "lime" } } });
+    await repo.update(a.id, { line_end: "repeat" });
 
     expect(await repo.read(a.id)).toEqual({
       subtitle_visibility: { original: "hide", translation: "blur" },
       word_colours: { ...DEFAULT_PREFERENCES.word_colours, known: { on: true, swatch: "lime" } },
       mark_spoken_word: true,
       spoken_word_colour: "accent",
+      line_end: "repeat",
     });
     expect(await repo.read(b.id)).toEqual(DEFAULT_PREFERENCES);
   });

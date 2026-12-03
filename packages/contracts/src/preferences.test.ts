@@ -16,7 +16,15 @@ describe("preferences contracts", () => {
       },
       mark_spoken_word: true,
       spoken_word_colour: "accent",
+      line_end: "continue",
     });
+  });
+
+  it("accepts a line-end mode", () => {
+    expect(body.safeParse({ line_end: "repeat" }).success).toBe(true);
+    expect(body.safeParse({ line_end: "loop" }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { line_end: "pause" }).line_end).toBe("pause");
+    expect(mergePreferences(DEFAULT_PREFERENCES, { mark_spoken_word: false }).line_end).toBe("continue");
   });
 
   it("accepts a change to one track", () => {
@@ -67,6 +75,7 @@ describe("preferences contracts", () => {
       word_colours: { ...DEFAULT_PREFERENCES.word_colours, mode: "text", known: { on: true, swatch: "mint" } },
       mark_spoken_word: true,
       spoken_word_colour: "accent",
+      line_end: "continue",
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

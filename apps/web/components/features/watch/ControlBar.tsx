@@ -1,6 +1,6 @@
 "use client";
 
-import type { Line, SubtitleVisibility } from "@linguastream/contracts";
+import type { Line, LineEnd, SubtitleVisibility } from "@linguastream/contracts";
 import {
   Pause,
   Play,
@@ -28,6 +28,7 @@ import {
 import type { VideoPlayerControls } from "@/hooks/useVideoPlayer";
 import { formatTime, lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
+import PlayerSettingsMenu from "./PlayerSettingsMenu";
 import SeekBar from "./SeekBar";
 import SubtitleVisibilityMenu from "./SubtitleVisibilityMenu";
 
@@ -93,6 +94,8 @@ export default function ControlBar({
   fallbackDurationMs,
   lines,
   onJumpToLine,
+  lineEnd,
+  onLineEnd,
   subtitles,
 }: {
   player: VideoPlayerControls;
@@ -100,6 +103,8 @@ export default function ControlBar({
   fallbackDurationMs: number | null;
   lines: readonly Line[] | null;
   onJumpToLine(target: keyof LineTargets): void;
+  lineEnd: LineEnd;
+  onLineEnd(mode: LineEnd): void;
   subtitles: {
     visibility: SubtitleVisibility;
     language: string;
@@ -193,6 +198,7 @@ export default function ControlBar({
         aria-label="Volume"
         className="mx-1 w-20 data-disabled:opacity-45 @max-[600px]:hidden"
       />
+      <PlayerSettingsMenu lineEnd={lineEnd} disabled={!ready} triggerClassName={iconButton} onLineEnd={onLineEnd} />
       <SubtitleVisibilityMenu
         {...subtitles}
         disabled={!ready}
