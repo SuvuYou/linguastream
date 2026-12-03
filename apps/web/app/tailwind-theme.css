@@ -15,6 +15,10 @@
   --color-known-ink: var(--known-ink);
   --color-ignored: var(--ignored);
   --color-ignored-ink: var(--ignored-ink);
+  --color-unknown-text: var(--unknown-text);
+  --color-learning-text: var(--learning-text);
+  --color-known-text: var(--known-text);
+  --color-ignored-text: var(--ignored-text);
   --color-accent-text: var(--accent-text);
   --color-play: var(--play);
   --color-play-ink: var(--play-ink);

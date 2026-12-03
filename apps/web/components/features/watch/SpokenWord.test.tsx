@@ -190,8 +190,8 @@ describe("word colours on the video and in the transcript", () => {
         styles={STYLES}
       />,
     );
-    expect(screen.getByRole("button", { name: "Wir" })).toHaveClass("text-known");
-    expect(screen.getByRole("button", { name: "fangen" })).toHaveClass("text-unknown");
+    expect(screen.getByRole("button", { name: "Wir" })).toHaveClass("text-known-text");
+    expect(screen.getByRole("button", { name: "fangen" })).toHaveClass("text-unknown-text");
     expect(screen.getByRole("button", { name: "fangen" })).not.toHaveClass("bg-unknown");
   });
 
@@ -231,7 +231,7 @@ describe("word colours on the video and in the transcript", () => {
         />
       </TooltipProvider>,
     );
-    expect(screen.getByText("Wir")).toHaveClass("text-known");
+    expect(screen.getByText("Wir")).toHaveClass("text-known-text");
     expect(screen.queryByText("fangen")).toBeNull();
   });
 });

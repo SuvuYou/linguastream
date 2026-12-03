@@ -113,6 +113,7 @@ Language-learning web app plus a Chrome extension: YouTube videos with dual subt
 - Never put API keys in URLs or responses sent to the browser.
 - Don't run `npm audit fix --force` or `pnpm audit --fix`.
 - Don't restyle components unless the task is about styling (a redesign is planned).
+- Don't write code comments (no `//`, `/* */` or JSDoc) in new or changed code.
 - Don't commit or push unless asked.
 
 ## Checks before finishing a task

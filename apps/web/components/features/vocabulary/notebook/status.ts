@@ -9,9 +9,9 @@ export const STATUS_DOT: Record<WordStatus, string> = {
 };
 
 export const STATUS_TEXT: Record<WordStatus, string> = {
-  unknown: "text-unknown",
-  learning: "text-learning",
-  known: "text-known",
+  unknown: "text-unknown-text",
+  learning: "text-learning-text",
+  known: "text-known-text",
   ignored: "text-text-2",
 };
 

@@ -19,7 +19,7 @@ describe("rank colours", () => {
     expect(screen.getByText("#312")).toHaveClass("text-accent-text");
     expect(screen.getByTitle("Worth learning: common, not known yet")).toBeInTheDocument();
     rerender(<Rank rank={312} status="known" />);
-    expect(screen.getByText("#312")).toHaveClass("text-known");
+    expect(screen.getByText("#312")).toHaveClass("text-known-text");
     rerender(<Rank rank={9000} status="unknown" />);
     expect(screen.getByText("#9000")).toHaveClass("text-text-3");
   });

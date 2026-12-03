@@ -1,6 +1,6 @@
-import { DEFAULT_PREFERENCES, WORD_SWATCHES } from "@linguastream/contracts";
+import { DARK_WORD_SWATCHES, DEFAULT_PREFERENCES, WORD_SWATCHES } from "@linguastream/contracts";
 import { describe, expect, it } from "vitest";
-import { SWATCH_COLOURS, colourVariables, subtitleColour, transcriptColour } from "./colours";
+import { SWATCH_COLOURS, colourVariables, subtitleColour, textColour, transcriptColour } from "./colours";
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -27,8 +27,24 @@ describe("word colour palette", () => {
   it.each(WORD_SWATCHES)("%s stays readable as a background and as text", (id) => {
     const { bg, ink } = SWATCH_COLOURS[id];
     expect(contrast(bg, ink)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(bg, PANEL)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(bg, SUBTITLE_BACKING)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(textColour(id), PANEL)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(textColour(id), SUBTITLE_BACKING)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("has a dark shade in every family whose text is its family's lightest shade", () => {
+    expect(DARK_WORD_SWATCHES).toHaveLength(10);
+    for (const id of DARK_WORD_SWATCHES) {
+      expect(contrast(SWATCH_COLOURS[id].bg, "#f4f4f5")).toBeGreaterThan(contrast(SWATCH_COLOURS[id].bg, "#08080a"));
+      expect(textColour(id)).not.toBe(SWATCH_COLOURS[id].bg);
+    }
+    expect(textColour("brick")).toBe(SWATCH_COLOURS.coral.bg);
+    expect(textColour("coral")).toBe(SWATCH_COLOURS.coral.bg);
+    expect(colourVariables({ ...COLOURS, learning: { on: true, swatch: "ochre" } })).toMatchObject({
+      "--learning": SWATCH_COLOURS.ochre.bg,
+      "--learning-ink": "#f4f4f5",
+      "--learning-text": SWATCH_COLOURS.butter.bg,
+    });
+    expect(colourVariables(COLOURS, "wine")["--spoken"]).toBe(SWATCH_COLOURS.rose.bg);
   });
 
   it("keeps the defaults equal to the theme's status colours", () => {
@@ -48,13 +64,13 @@ describe("word colour classes", () => {
     expect(subtitleColour("known", COLOURS)).toBeUndefined();
     expect(subtitleColour(null, COLOURS)).toBeUndefined();
     const text = { ...COLOURS, mode: "text" as const, known: { on: true, swatch: "lime" as const } };
-    expect(subtitleColour("unknown", text)).toBe("text-unknown");
-    expect(subtitleColour("known", text)).toBe("text-known");
+    expect(subtitleColour("unknown", text)).toBe("text-unknown-text");
+    expect(subtitleColour("known", text)).toBe("text-known-text");
   });
 
   it("always uses text colour in the transcript", () => {
-    expect(transcriptColour("learning", COLOURS)).toBe("text-learning");
+    expect(transcriptColour("learning", COLOURS)).toBe("text-learning-text");
     expect(transcriptColour("ignored", COLOURS)).toBeUndefined();
-    expect(transcriptColour("ignored", { ...COLOURS, ignored: { on: true, swatch: "stone" } })).toBe("text-ignored");
+    expect(transcriptColour("ignored", { ...COLOURS, ignored: { on: true, swatch: "stone" } })).toBe("text-ignored-text");
   });
 });

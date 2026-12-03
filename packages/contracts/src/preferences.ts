@@ -12,18 +12,28 @@ export const SubtitleVisibility = z.object({
 
 export type SubtitleVisibility = z.infer<typeof SubtitleVisibility>;
 
-export const WORD_SWATCHES = [
-  "coral", "salmon", "tomato",
-  "peach", "apricot", "tangerine",
-  "butter", "sunflower", "gold",
-  "lime", "chartreuse", "leaf",
-  "mint", "jade", "emerald",
-  "seafoam", "aqua", "teal",
-  "lavender", "iris", "violet",
-  "orchid", "mauve", "amethyst",
-  "rose", "pink", "fuchsia",
-  "stone", "silver", "slate",
+export const DARK_WORD_SWATCHES = [
+  "brick", "rust", "ochre", "olive", "forest",
+  "deepsea", "indigo", "plum", "wine", "graphite",
 ] as const;
+
+export const WORD_SWATCHES = [
+  "coral", "salmon", "tomato", "brick",
+  "peach", "apricot", "tangerine", "rust",
+  "butter", "sunflower", "gold", "ochre",
+  "lime", "chartreuse", "leaf", "olive",
+  "mint", "jade", "emerald", "forest",
+  "seafoam", "aqua", "teal", "deepsea",
+  "lavender", "iris", "violet", "indigo",
+  "orchid", "mauve", "amethyst", "plum",
+  "rose", "pink", "fuchsia", "wine",
+  "stone", "silver", "slate", "graphite",
+] as const;
+
+type LightWordSwatch = Exclude<(typeof WORD_SWATCHES)[number], (typeof DARK_WORD_SWATCHES)[number]>;
+
+const isLightWordSwatch = (swatch: (typeof WORD_SWATCHES)[number]): swatch is LightWordSwatch =>
+  !(DARK_WORD_SWATCHES as readonly string[]).includes(swatch);
 
 export const WordSwatch = z.enum(WORD_SWATCHES);
 
@@ -71,23 +81,23 @@ export type SubtitleOutline = z.infer<typeof SubtitleOutline>;
 export const SUBTITLE_SIZE = { min: 12, max: 64 } as const;
 
 export const SUBTITLE_SWATCHES = [
-  "white", "ivory", "mist",
-  "graphite", "charcoal", "black",
+  "white", "ivory", "mist", "smoke",
+  "black", "charcoal", "navy", "cocoa",
   ...WORD_SWATCHES,
-  "navy", "forest", "wine",
-  "plum", "cocoa", "deepsea",
 ] as const;
 
 export const SubtitleSwatch = z.enum(SUBTITLE_SWATCHES);
 
 export type SubtitleSwatch = z.infer<typeof SubtitleSwatch>;
 
-export const LIGHT_INK_SWATCHES = ["white", "ivory", "mist", ...WORD_SWATCHES] as const;
+export const LIGHT_INK_SWATCHES = [
+  "white", "ivory", "mist", "smoke",
+  ...WORD_SWATCHES.filter(isLightWordSwatch),
+] as const;
 
 export const DARK_INK_SWATCHES = [
-  "graphite", "charcoal", "black",
-  "navy", "forest", "wine",
-  "plum", "cocoa", "deepsea",
+  "black", "charcoal", "navy", "cocoa",
+  ...DARK_WORD_SWATCHES,
 ] as const;
 
 export const LightInk = z.enum(LIGHT_INK_SWATCHES);

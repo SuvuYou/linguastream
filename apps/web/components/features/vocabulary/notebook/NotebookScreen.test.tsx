@@ -127,7 +127,7 @@ describe("NotebookScreen", () => {
     expect(screen.getByRole("tab", { name: /Learning\s*12/ })).toBeInTheDocument();
     expect(rows()).toHaveLength(25);
     const first = within(rows()[0]!);
-    expect(first.getByText("unbedingt", { selector: "b.text-learning" })).toBeInTheDocument();
+    expect(first.getByText("unbedingt", { selector: "b.text-learning-text" })).toBeInTheDocument();
     expect(first.getByText("unbedingt", { selector: "b.text-accent-text" })).toBeInTheDocument();
     expect(first.getByRole("link", { name: "Open Ein Tag in Hamburg at 0:17" })).toHaveAttribute(
       "href",
@@ -150,7 +150,7 @@ describe("NotebookScreen", () => {
     await waitFor(() => expect(nav.search).toBe("page=2"));
     await user.click(screen.getByRole("tab", { name: /Learning/ }));
     expect(nav.search).toBe("status=learning");
-    await waitFor(() => expect(rows().every((r) => r.querySelector("b.text-learning"))).toBe(true));
+    await waitFor(() => expect(rows().every((r) => r.querySelector("b.text-learning-text"))).toBe(true));
     await user.click(screen.getByRole("button", { name: /Kitchen/ }));
     expect(nav.search).toBe(`status=learning&list=${MOCK_NOTEBOOK_LISTS[1]!.id}`);
     await user.click(screen.getByRole("button", { name: /All words/ }));

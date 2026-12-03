@@ -149,7 +149,7 @@ describe("SubtitleStyleSettings", () => {
     await open(user, /Translation subtitle style/);
     await user.click(screen.getByRole("button", { name: "Colour for translation text: Mist" }));
     const picker = await screen.findByRole("radiogroup", { name: "Colour for translation text" });
-    expect(within(picker).getAllByRole("radio")).toHaveLength(42);
+    expect(within(picker).getAllByRole("radio")).toHaveLength(48);
     for (const name of ["White", "Black", "Coral", "Slate", "Deep sea"])
       expect(within(picker).getByRole("radio", { name })).toBeInTheDocument();
   });

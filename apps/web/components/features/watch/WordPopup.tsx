@@ -37,7 +37,7 @@ export function Rank({ rank, status }: { rank: number; status: WordStatus | null
       className={cn(
         "flex items-center gap-1 rounded-xs px-1.5 py-0.5 font-mono text-[11px] tabular-nums",
         look === "worth" && "bg-[var(--a14)] text-accent-text",
-        look === "known" && "text-known",
+        look === "known" && "text-known-text",
         look === "rare" && "text-text-3",
       )}
     >

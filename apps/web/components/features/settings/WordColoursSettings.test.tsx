@@ -52,7 +52,7 @@ describe("WordColoursSettings", () => {
     await user.click(within(row("Known")).getByRole("switch", { name: "Colour known words" }));
     await user.click(screen.getByRole("button", { name: "Colour for unknown words: Coral" }));
     const picker = await screen.findByRole("radiogroup", { name: "Colour for unknown words" });
-    expect(within(picker).getAllByRole("radio")).toHaveLength(30);
+    expect(within(picker).getAllByRole("radio")).toHaveLength(40);
     expect(within(picker).getByRole("radio", { name: "Coral" })).toHaveAttribute("aria-checked", "true");
     await user.click(within(picker).getByRole("radio", { name: "Rose" }));
     await waitFor(() => expect(screen.queryByRole("radiogroup", { name: "Colour for unknown words" })).toBeNull());
@@ -88,7 +88,7 @@ describe("WordColoursSettings", () => {
 
     await user.click(screen.getByRole("button", { name: "Colour for the spoken word: Accent" }));
     const picker = await screen.findByRole("radiogroup", { name: "Colour for the spoken word" });
-    expect(within(picker).getAllByRole("radio")).toHaveLength(31);
+    expect(within(picker).getAllByRole("radio")).toHaveLength(41);
     expect(within(picker).getByRole("radio", { name: "Accent (default)" })).toHaveAttribute("aria-checked", "true");
     await user.click(within(picker).getByRole("radio", { name: "Gold" }));
 

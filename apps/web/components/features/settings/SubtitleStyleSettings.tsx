@@ -37,7 +37,7 @@ import { Slider } from "@/components/ui/slider";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
-import { SWATCH_COLOURS, subtitleSwatchColour } from "@/lib/watch/colours";
+import { SWATCH_COLOURS, subtitleSwatchColour, textColour } from "@/lib/watch/colours";
 import { FONT_LABELS, subtitleStyle, wordInk } from "@/lib/watch/subtitle-style";
 import SwatchPicker from "./SwatchPicker";
 
@@ -327,7 +327,7 @@ function Chip({
           background: chip,
           color: wordInk(chip, subtitleSwatchColour(style.word_ink_light).bg, subtitleSwatchColour(style.word_ink_dark).bg),
         }
-      : { color: chip };
+      : { color: textColour(colour.swatch) };
   return (
     <span data-status={status} className="rounded-xs px-1" style={look}>
       {children}

@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
-import { COLOURED_STATUSES, SWATCH_COLOURS } from "@/lib/watch/colours";
+import { COLOURED_STATUSES, SWATCH_COLOURS, textColour } from "@/lib/watch/colours";
 import SwatchPicker from "./SwatchPicker";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +61,7 @@ function Sample({
     ? undefined
     : mode === "background"
       ? { background: bg, color: ink }
-      : { color: bg };
+      : { color: textColour(colour.swatch) };
   return (
     <span
       lang="de"

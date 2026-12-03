@@ -98,7 +98,7 @@ export default function SwatchPicker<T extends string>({
                 {ACCENT.label} (default)
               </RadioGroup.Item>
             )}
-            <div className="grid grid-flow-col grid-rows-3 gap-1.5">
+            <div className="grid grid-flow-col grid-rows-4 gap-1.5">
               {swatches.map((id) => (
                 <RadioGroup.Item
                   key={id}

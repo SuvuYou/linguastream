@@ -33,6 +33,9 @@ describe("subtitle style", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 0);
     expect(wordInk("#ffe08a", "#f4f4f5", "#08080a")).toBe("#08080a");
     expect(wordInk("#1b2540", "#f4f4f5", "#08080a")).toBe("#f4f4f5");
+    expect(
+      wordInkVariables({ ...DEFAULT_PREFERENCES.word_colours, learning: { on: true, swatch: "ochre" } }, ORIGINAL)["--learning-ink"],
+    ).toBe("#f4f4f5");
     expect(wordInkVariables(DEFAULT_PREFERENCES.word_colours, { ...ORIGINAL, word_ink_dark: "navy" })).toEqual({
       "--unknown-ink": "#1b2540",
       "--learning-ink": "#1b2540",

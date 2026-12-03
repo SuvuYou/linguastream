@@ -810,7 +810,7 @@ describe("WatchScreen", () => {
       await user.click(panel.getByRole("button", { name: "Filter lines" }));
       await user.type(panel.getByRole("searchbox", { name: "Filter lines" }), "hafen");
       const marks = await panel.findAllByText("Hafen", { selector: "mark span" });
-      expect(marks[0]).toHaveClass("text-unknown");
+      expect(marks[0]).toHaveClass("text-unknown-text");
       const box = panel.getByRole("searchbox", { name: "Filter lines" });
       await user.clear(box);
       await user.type(box, "harbour");
@@ -826,8 +826,8 @@ describe("WatchScreen", () => {
       const row = (await transcript()).getAllByText(
         (_, element) => element?.tagName === "SPAN" && element.getAttribute("lang") === "de" && element.textContent === line.text,
       )[0]!;
-      expect(within(row).getByText("Hafen")).toHaveClass("text-unknown");
-      expect(within(row).getByText("ruhig")).toHaveClass("text-learning");
+      expect(within(row).getByText("Hafen")).toHaveClass("text-unknown-text");
+      expect(within(row).getByText("ruhig")).toHaveClass("text-learning-text");
     });
 
     it("opens a popup on click, pauses while it's open and sets a status", async () => {
