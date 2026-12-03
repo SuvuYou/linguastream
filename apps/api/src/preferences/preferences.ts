@@ -3,9 +3,13 @@ import {
   LineEnd,
   mergePreferences,
   SpokenWordColour,
+  DarkInk,
+  LightInk,
+  TrackStyle,
   TrackVisibility,
   WordColourMode,
   WordSwatch,
+  type OriginalTrackStyle,
   type StatusColour,
   type UserPreferences,
   type WordColours,
@@ -40,10 +44,21 @@ function wordColours(value: unknown): WordColours {
   };
 }
 
+function originalStyle(value: unknown): OriginalTrackStyle {
+  const raw = objectOf(value);
+  const defaults = DEFAULT_PREFERENCES.subtitle_style.original;
+  return {
+    ...pick(TrackStyle, raw, defaults),
+    word_ink_light: pick(LightInk, raw.word_ink_light, defaults.word_ink_light),
+    word_ink_dark: pick(DarkInk, raw.word_ink_dark, defaults.word_ink_dark),
+  };
+}
+
 export function preferencesOf(stored: unknown): UserPreferences {
   const raw = objectOf(stored);
   const visibility = objectOf(raw.subtitle_visibility);
   const defaults = DEFAULT_PREFERENCES.subtitle_visibility;
+  const style = objectOf(raw.subtitle_style);
   return {
     subtitle_visibility: {
       original: pick(TrackVisibility, visibility.original, defaults.original),
@@ -54,6 +69,10 @@ export function preferencesOf(stored: unknown): UserPreferences {
       typeof raw.mark_spoken_word === "boolean" ? raw.mark_spoken_word : DEFAULT_PREFERENCES.mark_spoken_word,
     spoken_word_colour: pick(SpokenWordColour, raw.spoken_word_colour, DEFAULT_PREFERENCES.spoken_word_colour),
     line_end: pick(LineEnd, raw.line_end, DEFAULT_PREFERENCES.line_end),
+    subtitle_style: {
+      original: originalStyle(style.original),
+      translation: pick(TrackStyle, style.translation, DEFAULT_PREFERENCES.subtitle_style.translation),
+    },
   };
 }
 

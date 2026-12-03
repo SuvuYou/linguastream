@@ -1,4 +1,4 @@
-import type { SpokenWordColour, WordColours, WordStatus, WordSwatch } from "@linguastream/contracts";
+import type { SpokenWordColour, SubtitleSwatch, WordColours, WordStatus, WordSwatch } from "@linguastream/contracts";
 
 export const SWATCH_COLOURS: Record<WordSwatch, { bg: string; ink: string; label: string }> = {
   coral: { bg: "#ffb4a3", ink: "#2e201d", label: "Coral" },
@@ -32,6 +32,27 @@ export const SWATCH_COLOURS: Record<WordSwatch, { bg: string; ink: string; label
   silver: { bg: "#a9a9b2", ink: "#1a1a1e", label: "Silver" },
   slate: { bg: "#8d8d9a", ink: "#1a1a1e", label: "Slate" },
 };
+
+export const SUBTITLE_EXTRA_COLOURS: Record<Exclude<SubtitleSwatch, WordSwatch>, { bg: string; label: string }> = {
+  white: { bg: "#f4f4f5", label: "White" },
+  ivory: { bg: "#f5ebd8", label: "Ivory" },
+  mist: { bg: "#b4b4bb", label: "Mist" },
+  graphite: { bg: "#5a5a63", label: "Graphite" },
+  charcoal: { bg: "#2a2a2f", label: "Charcoal" },
+  black: { bg: "#08080a", label: "Black" },
+  navy: { bg: "#1b2540", label: "Navy" },
+  forest: { bg: "#183024", label: "Forest" },
+  wine: { bg: "#3a1620", label: "Wine" },
+  plum: { bg: "#2a1c3a", label: "Plum" },
+  cocoa: { bg: "#33241a", label: "Cocoa" },
+  deepsea: { bg: "#10302e", label: "Deep sea" },
+};
+
+export function subtitleSwatchColour(id: SubtitleSwatch): { bg: string; label: string } {
+  return id in SUBTITLE_EXTRA_COLOURS
+    ? SUBTITLE_EXTRA_COLOURS[id as keyof typeof SUBTITLE_EXTRA_COLOURS]
+    : SWATCH_COLOURS[id as WordSwatch];
+}
 
 export const COLOURED_STATUSES = ["unknown", "learning", "known", "ignored"] as const satisfies readonly WordStatus[];
 

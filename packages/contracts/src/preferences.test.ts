@@ -17,7 +17,46 @@ describe("preferences contracts", () => {
       mark_spoken_word: true,
       spoken_word_colour: "accent",
       line_end: "continue",
+      subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
     });
+  });
+
+  it("defaults the subtitle style to today's look", () => {
+    expect(DEFAULT_PREFERENCES.subtitle_style.original).toMatchObject({ size: 28, bold: true, background_opacity: 78 });
+    expect(DEFAULT_PREFERENCES.subtitle_style.translation).toMatchObject({ size: 19, bold: false, background_opacity: 60 });
+  });
+
+  it("accepts a partial style change for one track and merges it", () => {
+    expect(body.safeParse({ subtitle_style: { original: { size: 32 } } }).success).toBe(true);
+    expect(body.safeParse({ subtitle_style: { translation: { colour: "ivory", outline: "shadow" } } }).success).toBe(true);
+    expect(body.safeParse({ subtitle_style: { original: { outline_colour: "navy", outline_opacity: 40 } } }).success).toBe(true);
+    expect(body.safeParse({ subtitle_style: { original: { background: "coral" } } }).success).toBe(true);
+    const next = mergePreferences(DEFAULT_PREFERENCES, { subtitle_style: { original: { size: 32 } } });
+    expect(next.subtitle_style.original).toEqual({ ...DEFAULT_PREFERENCES.subtitle_style.original, size: 32 });
+    expect(next.subtitle_style.translation).toEqual(DEFAULT_PREFERENCES.subtitle_style.translation);
+  });
+
+  it("takes a light and a dark word-chip text colour on the original track only", () => {
+    expect(body.safeParse({ subtitle_style: { original: { word_ink_light: "ivory", word_ink_dark: "navy" } } }).success).toBe(true);
+    expect(body.safeParse({ subtitle_style: { original: { word_ink_light: "black" } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { word_ink_dark: "white" } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { translation: { word_ink_dark: "black" } } }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { subtitle_style: { original: { word_ink_dark: "navy" } } }).subtitle_style.original)
+      .toEqual({ ...DEFAULT_PREFERENCES.subtitle_style.original, word_ink_dark: "navy" });
+  });
+
+  it("rejects invalid subtitle styles", () => {
+    expect(body.safeParse({ subtitle_style: {} }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: {} } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { size: 11 } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { size: 65 } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { size: 20.5 } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { colour: "#f4f4f5" } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { colour: "accent" } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { outline_opacity: -1 } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { font: "comic" } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { background_opacity: 101 } } }).success).toBe(false);
+    expect(body.safeParse({ subtitle_style: { original: { weight: 700 } } }).success).toBe(false);
   });
 
   it("accepts a line-end mode", () => {
@@ -76,6 +115,7 @@ describe("preferences contracts", () => {
       mark_spoken_word: true,
       spoken_word_colour: "accent",
       line_end: "continue",
+      subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

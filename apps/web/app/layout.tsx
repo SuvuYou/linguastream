@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Onest } from "next/font/google";
+import { Inter, JetBrains_Mono, Lexend, Onest } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/layout/Providers";
 import { cn } from "@/lib/utils";
@@ -7,6 +7,18 @@ import { cn } from "@/lib/utils";
 const onest = Onest({
   variable: "--font-onest",
   subsets: ["latin", "cyrillic"],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin", "cyrillic"],
+  preload: false,
+});
+
+const lexend = Lexend({
+  variable: "--font-lexend",
+  subsets: ["latin"],
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -32,6 +44,8 @@ export default function RootLayout({
         "h-full",
         "antialiased",
         onest.variable,
+        inter.variable,
+        lexend.variable,
         jetbrainsMono.variable,
       )}
     >

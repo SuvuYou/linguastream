@@ -240,6 +240,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
             words={words}
             wordTimed={markSpoken}
             colours={colours}
+            subtitleStyle={preferences.subtitle_style}
           />
           {popup}
           <ControlBar

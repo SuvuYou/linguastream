@@ -46,6 +46,7 @@ const VIDEO = {
 
 const SHOWN = { original: "show", translation: "show" } as const;
 const COLOURS = DEFAULT_PREFERENCES.word_colours;
+const STYLES = DEFAULT_PREFERENCES.subtitle_style;
 
 const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onCycle: vi.fn() };
 
@@ -59,7 +60,7 @@ describe("current spoken word", () => {
   it("follows the clock in the video subtitles", () => {
     const clock = createPlaybackClock(1100);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} styles={STYLES} />,
     );
     expect(spokenIn(container)).toEqual(["Wir"]);
     act(() => clock.set(1750));
@@ -73,7 +74,7 @@ describe("current spoken word", () => {
   it("estimates words that share a start in the subtitles", () => {
     const clock = createPlaybackClock(3000);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} styles={STYLES} />,
     );
     expect(spokenIn(container)).toEqual(["Alles"]);
     act(() => clock.set(3700));
@@ -109,7 +110,7 @@ describe("current spoken word", () => {
   it("marks nothing on a video with hand-made captions", () => {
     const clock = createPlaybackClock(1400);
     const { container } = render(
-      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed={false} colours={COLOURS} />,
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed={false} colours={COLOURS} styles={STYLES} />,
     );
     expect(spokenIn(container)).toEqual([]);
     render(
@@ -143,6 +144,7 @@ describe("current spoken word", () => {
         words={words}
         wordTimed
         colours={COLOURS}
+        styles={STYLES}
       />,
     );
     expect(container.querySelector("[data-blurred] [data-spoken]")).toHaveTextContent("Wir");
@@ -169,6 +171,7 @@ describe("word colours on the video and in the transcript", () => {
         words={{ ...words, statuses }}
         wordTimed={false}
         colours={COLOURS}
+        styles={STYLES}
       />,
     );
     expect(screen.getByRole("button", { name: "Wir" })).not.toHaveClass("bg-known");
@@ -184,11 +187,30 @@ describe("word colours on the video and in the transcript", () => {
         words={{ ...words, statuses }}
         wordTimed={false}
         colours={{ ...known, mode: "text" }}
+        styles={STYLES}
       />,
     );
     expect(screen.getByRole("button", { name: "Wir" })).toHaveClass("text-known");
     expect(screen.getByRole("button", { name: "fangen" })).toHaveClass("text-unknown");
     expect(screen.getByRole("button", { name: "fangen" })).not.toHaveClass("bg-unknown");
+  });
+
+  it("draws each line with its stored style", () => {
+    const clock = createPlaybackClock(1100);
+    const styles = {
+      original: { ...STYLES.original, size: 40, font: "lexend" as const, colour: "butter" as const, outline: "outline" as const },
+      translation: { ...STYLES.translation, background_opacity: 0 },
+    };
+    const { container } = render(
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed colours={COLOURS} styles={styles} />,
+    );
+    const original = container.querySelector('p[lang="de"]') as HTMLElement;
+    const translation = container.querySelector('p[lang="en"]') as HTMLElement;
+    expect(original.style.fontFamily).toContain("--font-lexend");
+    expect(original.style.color).toBe("rgb(255, 224, 138)");
+    expect(original.style.fontWeight).toBe("600");
+    expect(translation.style.backgroundColor).toBe("rgba(8, 8, 10, 0)");
+    expect(translation.style.fontWeight).toBe("400");
   });
 
   it("uses text colour in the transcript for the statuses that are on", () => {

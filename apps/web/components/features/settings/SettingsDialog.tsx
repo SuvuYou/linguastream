@@ -10,9 +10,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import SubtitleStyleSettings from "./SubtitleStyleSettings";
 import WordColoursSettings from "./WordColoursSettings";
 
-const SECTIONS = [{ id: "word-colours", label: "Word colours" }] as const;
+const SECTIONS = [
+  { id: "word-colours", label: "Word colours" },
+  { id: "subtitles", label: "Subtitles" },
+] as const;
 
 export default function SettingsDialog() {
   const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("word-colours");
@@ -46,6 +50,7 @@ export default function SettingsDialog() {
         </nav>
         <div className="min-w-0 flex-1 overflow-y-auto p-6 pr-14 max-[600px]:p-4">
           {section === "word-colours" && <WordColoursSettings />}
+          {section === "subtitles" && <SubtitleStyleSettings />}
         </div>
       </DialogContent>
     </Dialog>

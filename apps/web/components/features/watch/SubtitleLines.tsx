@@ -2,6 +2,7 @@
 
 import type {
   Line,
+  SubtitleStyle,
   SubtitleVisibility,
   TrackVisibility,
   WordColours,
@@ -11,6 +12,7 @@ import { Fragment, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { subtitleColour } from "@/lib/watch/colours";
 import { activeIndex } from "@/lib/watch/lines";
+import { subtitleStyle, wordInkVariables } from "@/lib/watch/subtitle-style";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
 import {
@@ -148,6 +150,7 @@ export default function SubtitleLines({
   words,
   wordTimed,
   colours,
+  styles,
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -157,6 +160,7 @@ export default function SubtitleLines({
   words: SubtitleWordActions;
   wordTimed: boolean;
   colours: WordColours;
+  styles: SubtitleStyle;
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
@@ -183,8 +187,9 @@ export default function SubtitleLines({
         <p
           lang={language}
           {...blurProps(visibility.original)}
+          style={{ ...subtitleStyle(styles.original), ...wordInkVariables(colours, styles.original) }}
           className={cn(
-            "rounded-md bg-subtitle-backing/78 px-4 py-1 text-[clamp(17px,5.4cqi,28px)] leading-normal font-semibold text-foreground",
+            "rounded-md px-4 py-1 leading-normal",
             blurClass(visibility.original),
           )}
         >
@@ -197,8 +202,9 @@ export default function SubtitleLines({
         <p
           lang={translationLanguage ?? undefined}
           {...blurProps(visibility.translation)}
+          style={subtitleStyle(styles.translation)}
           className={cn(
-            "rounded-md bg-subtitle-backing/60 px-3 py-1 text-[clamp(13px,3.8cqi,19px)] text-text-2",
+            "rounded-md px-3 py-1",
             blurClass(visibility.translation),
           )}
         >

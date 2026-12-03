@@ -13,6 +13,7 @@ describe("preferences", () => {
       mark_spoken_word: true,
       spoken_word_colour: "accent",
       line_end: "continue",
+      subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
     });
   });
 
@@ -36,6 +37,30 @@ describe("preferences", () => {
     expect(preferencesOf({ line_end: "loop" }).line_end).toBe("continue");
   });
 
+  it("reads the subtitle style per track, falling back to that track's defaults", () => {
+    const original = { ...DEFAULT_PREFERENCES.subtitle_style.original, size: 36, font: "lexend" };
+    expect(preferencesOf({ subtitle_style: { original, translation: { size: 500 } } }).subtitle_style).toEqual({
+      original,
+      translation: DEFAULT_PREFERENCES.subtitle_style.translation,
+    });
+    expect(preferencesOf({ subtitle_style: "big" }).subtitle_style).toEqual(DEFAULT_PREFERENCES.subtitle_style);
+    const hex = { ...DEFAULT_PREFERENCES.subtitle_style.original, colour: "#f4f4f5" };
+    const { word_ink_light: _light, word_ink_dark: _dark, ...withoutInk } = DEFAULT_PREFERENCES.subtitle_style.original;
+    expect(preferencesOf({ subtitle_style: { original: { ...withoutInk, size: 40 } } }).subtitle_style.original).toEqual({
+      ...DEFAULT_PREFERENCES.subtitle_style.original,
+      size: 40,
+    });
+    expect(preferencesOf({ subtitle_style: { original: hex } }).subtitle_style.original).toEqual(
+      DEFAULT_PREFERENCES.subtitle_style.original,
+    );
+  });
+
+  it("merges a style change into one track", () => {
+    const next = applyChange(DEFAULT_PREFERENCES, { subtitle_style: { translation: { outline: "outline" } } });
+    expect(next.subtitle_style.translation.outline).toBe("outline");
+    expect(next.subtitle_style.original).toEqual(DEFAULT_PREFERENCES.subtitle_style.original);
+  });
+
   it("merges a partial change into the full preferences", () => {
     const current = preferencesOf({ subtitle_visibility: { translation: "blur" } });
     expect(applyChange(current, { subtitle_visibility: { original: "hide" } })).toEqual({
@@ -44,6 +69,7 @@ describe("preferences", () => {
       mark_spoken_word: true,
       spoken_word_colour: "accent",
       line_end: "continue",
+      subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
     });
   });
 

@@ -51,6 +51,16 @@ describe("preferences API", () => {
       .expect(400);
   });
 
+  it("passes a subtitle style change through and rejects a bad one", async () => {
+    await auth(request(app.getHttpServer()).patch("/api/preferences"))
+      .send({ subtitle_style: { original: { size: 32 } } })
+      .expect(200);
+    expect(repo.update).toHaveBeenCalledWith("user-1", { subtitle_style: { original: { size: 32 } } });
+    await auth(request(app.getHttpServer()).patch("/api/preferences"))
+      .send({ subtitle_style: { original: { size: 200 } } })
+      .expect(400);
+  });
+
   it("rejects an empty change, unknown values and other origins", async () => {
     await auth(request(app.getHttpServer()).patch("/api/preferences")).send({ subtitle_visibility: {} }).expect(400);
     await auth(request(app.getHttpServer()).patch("/api/preferences"))

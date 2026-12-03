@@ -58,12 +58,81 @@ export const LineEnd = z.enum(["continue", "pause", "repeat"]);
 
 export type LineEnd = z.infer<typeof LineEnd>;
 
+export const SUBTITLE_FONTS = ["onest", "inter", "lexend"] as const;
+
+export const SubtitleFont = z.enum(SUBTITLE_FONTS);
+
+export type SubtitleFont = z.infer<typeof SubtitleFont>;
+
+export const SubtitleOutline = z.enum(["none", "shadow", "outline"]);
+
+export type SubtitleOutline = z.infer<typeof SubtitleOutline>;
+
+export const SUBTITLE_SIZE = { min: 12, max: 64 } as const;
+
+export const SUBTITLE_SWATCHES = [
+  "white", "ivory", "mist",
+  "graphite", "charcoal", "black",
+  ...WORD_SWATCHES,
+  "navy", "forest", "wine",
+  "plum", "cocoa", "deepsea",
+] as const;
+
+export const SubtitleSwatch = z.enum(SUBTITLE_SWATCHES);
+
+export type SubtitleSwatch = z.infer<typeof SubtitleSwatch>;
+
+export const LIGHT_INK_SWATCHES = ["white", "ivory", "mist", ...WORD_SWATCHES] as const;
+
+export const DARK_INK_SWATCHES = [
+  "graphite", "charcoal", "black",
+  "navy", "forest", "wine",
+  "plum", "cocoa", "deepsea",
+] as const;
+
+export const LightInk = z.enum(LIGHT_INK_SWATCHES);
+
+export const DarkInk = z.enum(DARK_INK_SWATCHES);
+
+const SubtitleSize = z.number().int().min(SUBTITLE_SIZE.min).max(SUBTITLE_SIZE.max);
+
+const Opacity = z.number().int().min(0).max(100);
+
+export const TrackStyle = z.object({
+  size: SubtitleSize,
+  font: SubtitleFont,
+  bold: z.boolean(),
+  colour: SubtitleSwatch,
+  background: SubtitleSwatch,
+  background_opacity: Opacity,
+  outline: SubtitleOutline,
+  outline_colour: SubtitleSwatch,
+  outline_opacity: Opacity,
+});
+
+export type TrackStyle = z.infer<typeof TrackStyle>;
+
+export const OriginalTrackStyle = TrackStyle.extend({
+  word_ink_light: LightInk,
+  word_ink_dark: DarkInk,
+});
+
+export type OriginalTrackStyle = z.infer<typeof OriginalTrackStyle>;
+
+export const SubtitleStyle = z.object({
+  original: OriginalTrackStyle,
+  translation: TrackStyle,
+});
+
+export type SubtitleStyle = z.infer<typeof SubtitleStyle>;
+
 export const UserPreferences = z.object({
   subtitle_visibility: SubtitleVisibility,
   word_colours: WordColours,
   mark_spoken_word: z.boolean(),
   spoken_word_colour: SpokenWordColour,
   line_end: LineEnd,
+  subtitle_style: SubtitleStyle,
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -80,6 +149,32 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   mark_spoken_word: true,
   spoken_word_colour: "accent",
   line_end: "continue",
+  subtitle_style: {
+    original: {
+      size: 28,
+      font: "onest",
+      bold: true,
+      colour: "white",
+      background: "black",
+      background_opacity: 78,
+      outline: "none",
+      outline_colour: "black",
+      outline_opacity: 85,
+      word_ink_light: "white",
+      word_ink_dark: "black",
+    },
+    translation: {
+      size: 19,
+      font: "onest",
+      bold: false,
+      colour: "mist",
+      background: "black",
+      background_opacity: 60,
+      outline: "none",
+      outline_colour: "black",
+      outline_opacity: 85,
+    },
+  },
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -89,6 +184,30 @@ export const getPreferencesRoute = defineRoute({
 });
 
 const nonEmpty = (value: object) => Object.keys(value).length > 0;
+
+const trackStyleChange = {
+  size: SubtitleSize.optional(),
+  font: SubtitleFont.optional(),
+  bold: z.boolean().optional(),
+  colour: SubtitleSwatch.optional(),
+  background: SubtitleSwatch.optional(),
+  background_opacity: Opacity.optional(),
+  outline: SubtitleOutline.optional(),
+  outline_colour: SubtitleSwatch.optional(),
+  outline_opacity: Opacity.optional(),
+};
+
+const TrackStyleChange = z
+  .strictObject(trackStyleChange)
+  .refine(nonEmpty, { message: "Change at least one style field" });
+
+export type TrackStyleChange = z.infer<typeof TrackStyleChange>;
+
+const OriginalTrackStyleChange = z
+  .strictObject({ ...trackStyleChange, word_ink_light: LightInk.optional(), word_ink_dark: DarkInk.optional() })
+  .refine(nonEmpty, { message: "Change at least one style field" });
+
+export type OriginalTrackStyleChange = z.infer<typeof OriginalTrackStyleChange>;
 
 const StatusColourChange = z
   .strictObject({ on: z.boolean().optional(), swatch: WordSwatch.optional() })
@@ -116,6 +235,13 @@ export const PreferencesChange = z
     mark_spoken_word: z.boolean().optional(),
     spoken_word_colour: SpokenWordColour.optional(),
     line_end: LineEnd.optional(),
+    subtitle_style: z
+      .strictObject({
+        original: OriginalTrackStyleChange.optional(),
+        translation: TrackStyleChange.optional(),
+      })
+      .refine(nonEmpty, { message: "Set at least one track" })
+      .optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -143,5 +269,9 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     mark_spoken_word: change.mark_spoken_word ?? current.mark_spoken_word,
     spoken_word_colour: change.spoken_word_colour ?? current.spoken_word_colour,
     line_end: change.line_end ?? current.line_end,
+    subtitle_style: {
+      original: { ...current.subtitle_style.original, ...change.subtitle_style?.original },
+      translation: { ...current.subtitle_style.translation, ...change.subtitle_style?.translation },
+    },
   };
 }

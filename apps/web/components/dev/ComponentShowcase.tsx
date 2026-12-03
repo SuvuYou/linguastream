@@ -80,6 +80,7 @@ import {
 } from "@/components/ui/item";
 import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
+import { NumberInput } from "@/components/ui/number-input";
 import {
   Pagination,
   PaginationContent,
@@ -242,6 +243,7 @@ function PagerDemo() {
 
 export default function ComponentShowcase() {
   const [volume, setVolume] = React.useState([80]);
+  const [size, setSize] = React.useState(28);
   const [range, setRange] = React.useState<{ from: string | null; to: string | null }>({ from: null, to: null });
 
   return (
@@ -365,6 +367,10 @@ export default function ComponentShowcase() {
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] text-text-2">Calendar</span>
               <Calendar mode="single" className="rounded-lg bg-inset" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] text-text-2">Number input (12–64)</span>
+              <NumberInput aria-label="Size in pixels" value={size} min={12} max={64} onValueChange={setSize} className="self-start" />
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="sc-email">Email</Label>
