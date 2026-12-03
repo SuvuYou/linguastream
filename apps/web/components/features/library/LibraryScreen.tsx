@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import PaginationControls from "@/components/primitives/PaginationControls";
 import { Button } from "@/components/ui/button";
+import AddVideoDialog from "./add-video/AddVideoDialog";
 import { useLibrary } from "@/hooks/useLibrary";
 import { useDeleteVideo, useTranslateVideo } from "@/hooks/useVideoActions";
 import { cardState } from "@/lib/library/card-state";
@@ -95,6 +96,7 @@ export default function LibraryScreen() {
     <section className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 p-6 max-[560px]:p-4">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-[26px] leading-tight font-bold">Library</h1>
+        <AddVideoDialog />
         <LibrarySearch
           value={search}
           onChange={(q) => {

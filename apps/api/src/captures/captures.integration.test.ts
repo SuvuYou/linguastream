@@ -25,6 +25,7 @@ function fakeRepository() {
     rows,
     blocked,
     isBlocked: vi.fn(async (id: string) => blocked.has(id)),
+    learningLanguage: vi.fn(async (userId: string) => (userId === "user-2" ? "es" : "de")),
     findTrack: vi.fn(async (key: TrackKey): Promise<StoredTrack | null> => {
       const row = rows.find((r) => same(r, key));
       return row ? { videoId: row.videoId, trackId: row.trackId, status: row.status } : null;
@@ -261,6 +262,51 @@ describe("captures API", () => {
     it("answers 426 to an old extension and 400 to a bad hash", async () => {
       await lookup(lookupQuery, "token-1", "0.0.1").expect(426);
       await lookup({ ...lookupQuery, hash: "abc" }).expect(400);
+    });
+  });
+
+  describe("POST /api/videos/transcript", () => {
+    const TEXT = "0:00\nHallo zusammen!\n0:04\nHeute sind wir in Hamburg.";
+    const paste = (body: unknown, token = "token-1") =>
+      request(app.getHttpServer())
+        .post("/api/videos/transcript")
+        .set("Authorization", `Bearer ${token}`)
+        .send(body as object);
+    const transcript = (fields: { video?: object; text?: string } = {}) => ({
+      video: { youtube_video_id: "4Ja5iJtYOPw", title: "Ein Tag in Hamburg", duration_ms: 60_000, ...fields.video },
+      text: fields.text ?? TEXT,
+    });
+
+    it("stores the pasted lines as a json3 track in the learning language and queues it", async () => {
+      const res = await paste(transcript()).expect(201);
+      expect(CaptureCreated.parse(res.body)).toEqual({ video_id: "video-user-1-4Ja5iJtYOPw", track_id: "track-1", status: "pending" });
+      const [row] = repo.rows;
+      expect(row).toMatchObject({ youtubeTrackId: "paste.de", language: "de", isAutoCaptions: false, durationMs: 60_000 });
+      expect(JSON.parse(gunzipSync(row!.rawJson3).toString())).toEqual({
+        events: [
+          { tStartMs: 0, dDurationMs: 4000, segs: [{ utf8: "Hallo zusammen!" }] },
+          { tStartMs: 4000, dDurationMs: 5000, segs: [{ utf8: "Heute sind wir in Hamburg." }] },
+        ],
+      });
+      expect(queue.enqueue.mock.calls).toEqual([["track-1"]]);
+      expect(logs).not.toContain("Hamburg.");
+    });
+
+    it("needs no extension, reuses the same paste and uses each user's language", async () => {
+      await paste(transcript()).expect(201);
+      await paste(transcript()).expect(200);
+      await paste(transcript(), "token-2").expect(201);
+      expect(repo.rows.map((r) => r.youtubeTrackId)).toEqual(["paste.de", "paste.es"]);
+    });
+
+    it("refuses text without times, a blocked video, a bad body and no sign-in", async () => {
+      const res = await paste(transcript({ text: "Hallo zusammen!" })).expect(400);
+      expect(ApiError.parse(res.body).error).toBe("This text has no times");
+      await paste(transcript({ video: { youtube_video_id: "short" } })).expect(400);
+      repo.blocked.add("4Ja5iJtYOPw");
+      await paste(transcript()).expect(451);
+      await request(app.getHttpServer()).post("/api/videos/transcript").send(transcript()).expect(401);
+      expect(repo.create).not.toHaveBeenCalled();
     });
   });
 });

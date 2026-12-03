@@ -26,6 +26,11 @@ export interface StoredTrack {
 
 @Injectable()
 export class CapturesRepository {
+  async learningLanguage(userId: string): Promise<string | null> {
+    const user = await db.user.findUnique({ where: { id: userId }, select: { learningLanguage: true } });
+    return user?.learningLanguage ?? null;
+  }
+
   async isBlocked(youtubeVideoId: string): Promise<boolean> {
     const row = await db.blockedVideo.findUnique({ where: { youtubeVideoId }, select: { youtubeVideoId: true } });
     return row !== null;

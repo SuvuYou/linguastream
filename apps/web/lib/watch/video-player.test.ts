@@ -19,6 +19,9 @@ function installFakeYT() {
     mute: vi.fn(),
     unMute: vi.fn(),
     destroy: vi.fn(),
+    getVideoData: vi.fn(() => ({ title: "Berlin", author: "Kanal", video_id: "abc" })),
+    loadModule: vi.fn(),
+    getOption: vi.fn((): unknown => [{ languageCode: "de" }, { languageCode: "en" }]),
   };
   let options: Options | undefined;
   const Player = vi.fn(function (_host: HTMLElement, o: Options) {
@@ -120,5 +123,27 @@ describe("youtubePlayerFactory", () => {
     window.onYouTubeIframeAPIReady();
     await created;
     expect(yt.Player).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the title, channel and caption languages for the add-video preview", async () => {
+    const yt = installFakeYT();
+    const events = { onReady: vi.fn(), onPlayingChange: vi.fn(), onError: vi.fn() };
+    const player = await youtubePlayerFactory(document.createElement("div"), { youtubeVideoId: "abc", startSeconds: 0 }, events);
+    expect(player.videoInfo!()).toEqual({ title: "Berlin", author: "Kanal" });
+    await expect(player.captionLanguages!()).resolves.toEqual(["de", "en"]);
+    expect(yt.instance.loadModule).toHaveBeenCalledWith("captions");
+    expect(yt.instance.getOption).toHaveBeenCalledWith("captions", "tracklist");
+  });
+
+  it("can't tell the caption languages when the track list stays empty", async () => {
+    vi.useFakeTimers();
+    const yt = installFakeYT();
+    yt.instance.getOption.mockReturnValue([]);
+    const events = { onReady: vi.fn(), onPlayingChange: vi.fn(), onError: vi.fn() };
+    const player = await youtubePlayerFactory(document.createElement("div"), { youtubeVideoId: "abc", startSeconds: 0 }, events);
+    const languages = player.captionLanguages!();
+    await vi.advanceTimersByTimeAsync(3500);
+    await expect(languages).resolves.toBeNull();
+    vi.useRealTimers();
   });
 });

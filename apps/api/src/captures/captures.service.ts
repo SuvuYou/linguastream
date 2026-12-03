@@ -6,7 +6,10 @@ import {
   UnprocessableEntityException,
 } from "@nestjs/common";
 import {
+  parseYoutubeTranscript,
+  transcriptToJson3,
   youtubeTrackId,
+  type addTranscriptRoute,
   type ApiError,
   type CaptureLookup,
   type RequestBody,
@@ -18,9 +21,10 @@ import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { ProcessingService } from "../processing/processing.service";
 import { UsageService } from "../usage/usage.service";
-import { CapturesRepository, type StoredTrack } from "./captures.repository";
+import { CapturesRepository, type NewCapture, type StoredTrack } from "./captures.repository";
 
 export const PROCESSING_VERSION = 1;
+export const PASTED_TRACK_PREFIX = "paste";
 
 const UNAVAILABLE_FOR_LEGAL_REASONS = 451;
 
@@ -70,12 +74,7 @@ export class CapturesService {
     userId: string,
     { video, track }: RequestBody<typeof createCaptureRoute>,
   ): Promise<{ track: StoredTrack; created: boolean }> {
-    if (await this.captures.isBlocked(video.youtube_video_id)) {
-      throw new HttpException(
-        { error: "This video can't be added to LinguaStream" } satisfies ApiError,
-        UNAVAILABLE_FOR_LEGAL_REASONS,
-      );
-    }
+    if (await this.captures.isBlocked(video.youtube_video_id)) throw this.blocked();
     if (video.playable_in_embed === false) {
       throw new UnprocessableEntityException({ error: "This video doesn't allow embedding" } satisfies ApiError);
     }
@@ -83,28 +82,66 @@ export class CapturesService {
       throw new BadRequestException({ error: "Invalid request: track.raw_json3 is not a json3 caption file" } satisfies ApiError);
     }
 
+    return this.store(userId, {
+      youtubeVideoId: video.youtube_video_id,
+      title: video.title,
+      channelName: video.channel_name,
+      durationMs: video.duration_ms,
+      language: track.language,
+      youtubeTrackId: youtubeTrackId(track.language, track.kind),
+      isAutoCaptions: track.kind === "asr",
+      raw: track.raw_json3,
+    });
+  }
+
+  /** A transcript pasted from YouTube's "Show transcript" panel, stored and processed like a capture (D-154). */
+  async createFromTranscript(
+    userId: string,
+    { video, text }: RequestBody<typeof addTranscriptRoute>,
+  ): Promise<{ track: StoredTrack; created: boolean }> {
+    if (await this.captures.isBlocked(video.youtube_video_id)) throw this.blocked();
+    const parsed = parseYoutubeTranscript(text);
+    if (!parsed.ok) {
+      throw new BadRequestException({
+        error: parsed.error === "no-times" ? "This text has no times" : "This text has no lines",
+      } satisfies ApiError);
+    }
+    const language = (await this.captures.learningLanguage(userId)) ?? "de";
+    return this.store(userId, {
+      youtubeVideoId: video.youtube_video_id,
+      title: video.title,
+      channelName: video.channel_name,
+      durationMs: video.duration_ms,
+      language,
+      youtubeTrackId: `${PASTED_TRACK_PREFIX}.${language}`,
+      isAutoCaptions: false,
+      raw: transcriptToJson3(parsed.lines, video.duration_ms),
+    });
+  }
+
+  private blocked() {
+    return new HttpException({ error: "This video can't be added to LinguaStream" } satisfies ApiError, UNAVAILABLE_FOR_LEGAL_REASONS);
+  }
+
+  private async store(
+    userId: string,
+    capture: Omit<NewCapture, "userId" | "contentHash" | "processingVersion" | "rawJson3"> & { raw: string },
+  ): Promise<{ track: StoredTrack; created: boolean }> {
+    const { raw, ...fields } = capture;
     const key = {
       userId,
-      youtubeVideoId: video.youtube_video_id,
-      youtubeTrackId: youtubeTrackId(track.language, track.kind),
-      contentHash: sha256(track.raw_json3),
+      youtubeVideoId: fields.youtubeVideoId,
+      youtubeTrackId: fields.youtubeTrackId,
+      contentHash: sha256(raw),
       processingVersion: PROCESSING_VERSION,
     };
     const existing = await this.captures.findTrack(key);
     if (existing) return { track: existing, created: false };
 
-    const refund = await this.usage.reserveTransfer(userId, transcriptCharacters(track.raw_json3));
+    const refund = await this.usage.reserveTransfer(userId, transcriptCharacters(raw));
     let result: { track: StoredTrack; created: boolean };
     try {
-      result = await this.captures.create({
-        ...key,
-        title: video.title,
-        channelName: video.channel_name,
-        durationMs: video.duration_ms,
-        language: track.language,
-        isAutoCaptions: track.kind === "asr",
-        rawJson3: gzipSync(track.raw_json3),
-      });
+      result = await this.captures.create({ ...fields, ...key, rawJson3: gzipSync(raw) });
     } catch (err) {
       await refund();
       throw err;

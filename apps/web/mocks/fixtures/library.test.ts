@@ -1,6 +1,6 @@
-import { LibraryPage } from "@linguastream/contracts";
+import { CaptureCreated, LibraryPage } from "@linguastream/contracts";
 import { describe, expect, it } from "vitest";
-import { libraryPage, mockLibrary } from "./library";
+import { addMockTranscript, libraryPage, mockLibrary } from "./library";
 
 describe("mock library", () => {
   it("holds valid videos with unique ids, newest first", () => {
@@ -17,5 +17,10 @@ describe("mock library", () => {
     expect(libraryPage(0, "brezeln").items.every((v) => v.title.includes("Brezeln"))).toBe(true);
     expect(libraryPage(0, "LENA").total).toBeGreaterThan(0);
     expect(libraryPage(0, "zzz").total).toBe(0);
+  });
+
+  it("accepts a timed transcript and refuses one without times", () => {
+    expect(CaptureCreated.safeParse(addMockTranscript("0:00\nHallo")).success).toBe(true);
+    expect(addMockTranscript("Hallo")).toBeUndefined();
   });
 });

@@ -16,6 +16,10 @@ export interface VideoPlayer {
   mute(): void;
   unMute(): void;
   destroy(): void;
+  /** Title and channel from the player (add-video preview). */
+  videoInfo?(): { title: string; author: string };
+  /** Caption languages the player offers, or null when it can't tell (add-video preview, F-05). */
+  captionLanguages?(): Promise<string[] | null>;
 }
 
 export interface VideoPlayerEvents {
@@ -29,6 +33,25 @@ export type VideoPlayerFactory = (
   options: { youtubeVideoId: string; startSeconds: number },
   events: VideoPlayerEvents,
 ) => Promise<VideoPlayer>;
+
+interface CaptionsApi {
+  loadModule?(module: string): void;
+  getOption?(module: string, option: string): unknown;
+}
+
+export const CAPTION_TRACKS_WAIT_MS = 3000;
+
+async function captionLanguages(player: CaptionsApi): Promise<string[] | null> {
+  player.loadModule?.("captions");
+  const end = Date.now() + CAPTION_TRACKS_WAIT_MS;
+  while (Date.now() < end) {
+    const list = player.getOption?.("captions", "tracklist");
+    if (Array.isArray(list) && list.length > 0)
+      return list.map((track: { languageCode?: unknown }) => String(track.languageCode ?? "")).filter(Boolean);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  return null;
+}
 
 let apiReady: Promise<void> | null = null;
 
@@ -88,5 +111,10 @@ export const youtubePlayerFactory: VideoPlayerFactory = async (
     mute: () => player.mute(),
     unMute: () => player.unMute(),
     destroy: () => player.destroy(),
+    videoInfo: () => {
+      const data = (player as unknown as { getVideoData(): { title?: string; author?: string } }).getVideoData();
+      return { title: data.title ?? "", author: data.author ?? "" };
+    },
+    captionLanguages: () => captionLanguages(player as unknown as CaptionsApi),
   };
 };

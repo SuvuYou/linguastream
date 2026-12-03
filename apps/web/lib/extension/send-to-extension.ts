@@ -1,3 +1,5 @@
+import { ExtensionPong, SendEmbedResult } from "@linguastream/contracts";
+
 export class ExtensionUnavailableError extends Error {
   constructor() {
     super("The extension isn't installed in this browser");
@@ -24,4 +26,20 @@ export function sendToExtension(message: unknown): Promise<unknown> {
       else resolve(response);
     });
   });
+}
+
+/** Whether the extension is installed here and signed in (D-154): null when it isn't installed, "outdated" when it answers but doesn't know `ping`. */
+export async function pingExtension(): Promise<ExtensionPong | "outdated" | null> {
+  try {
+    const parsed = ExtensionPong.safeParse(await sendToExtension({ type: "ping" }));
+    return parsed.success ? parsed.data : "outdated";
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the extension to send the track it captured from the embed on this page. */
+export async function sendEmbedToExtension(youtubeVideoId: string): Promise<SendEmbedResult> {
+  const parsed = SendEmbedResult.safeParse(await sendToExtension({ type: "send-embed", youtube_video_id: youtubeVideoId }));
+  return parsed.success ? parsed.data : { state: "failed" };
 }

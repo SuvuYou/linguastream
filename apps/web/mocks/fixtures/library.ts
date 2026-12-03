@@ -1,5 +1,6 @@
 import {
   LIBRARY_PAGE_SIZE,
+  parseYoutubeTranscript,
   type LibraryPage,
   type LibraryVideo,
 } from "@linguastream/contracts";
@@ -122,4 +123,10 @@ export function libraryPage(page: number, search?: string): LibraryPage {
     page_size: LIBRARY_PAGE_SIZE,
     total: matching.length,
   };
+}
+
+/** POST /api/videos/transcript: invented ids; a paste without times is refused like the API does. */
+export function addMockTranscript(text: string): { video_id: string; track_id: string; status: "pending" } | undefined {
+  if (!parseYoutubeTranscript(text).ok) return undefined;
+  return { video_id: "0190f3c2-7d1a-7c00-8c00-000000000001", track_id: "0190f3c2-7d1a-7c00-8c00-000000000002", status: "pending" };
 }

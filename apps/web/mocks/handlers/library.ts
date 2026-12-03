@@ -1,5 +1,5 @@
-import { deleteVideoRoute, listVideosRoute, translateVideoRoute } from "@linguastream/contracts";
-import { deleteMockVideo, libraryPage, translateMockVideo } from "../fixtures/library";
+import { addTranscriptRoute, deleteVideoRoute, listVideosRoute, translateVideoRoute } from "@linguastream/contracts";
+import { addMockTranscript, deleteMockVideo, libraryPage, translateMockVideo } from "../fixtures/library";
 import { mockRoute } from "../mockRoute";
 
 export const libraryHandlers = [
@@ -12,4 +12,5 @@ export const libraryHandlers = [
   }),
   mockRoute(translateVideoRoute, ({ params }) => translateMockVideo(params.videoId!)),
   mockRoute(deleteVideoRoute, ({ params }) => deleteMockVideo(params.videoId!)),
+  mockRoute(addTranscriptRoute, ({ body }) => addMockTranscript((body as { text: string }).text)),
 ];

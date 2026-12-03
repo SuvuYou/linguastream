@@ -5,10 +5,11 @@ import { CapturesController } from "./captures.controller";
 import { CapturesRepository } from "./captures.repository";
 import { CapturesService } from "./captures.service";
 import { minExtensionVersionProvider } from "./extension-version";
+import { TranscriptsController } from "./transcripts.controller";
 
 @Module({
   imports: [ProcessingModule, UsageModule],
-  controllers: [CapturesController],
+  controllers: [CapturesController, TranscriptsController],
   providers: [CapturesService, CapturesRepository, minExtensionVersionProvider],
 })
 export class CapturesModule {}

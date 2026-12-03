@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ExtensionCode, createExtensionCodeRoute, exchangeExtensionCodeRoute } from "./extension.js";
+import {
+  ExtensionCode,
+  ExtensionPong,
+  SendEmbedRequest,
+  SendEmbedResult,
+  createExtensionCodeRoute,
+  exchangeExtensionCodeRoute,
+} from "./extension.js";
 
 describe("extension sign-in routes", () => {
   it("are POST /api/extension/code and /api/extension/token", () => {
@@ -17,5 +24,15 @@ describe("extension sign-in routes", () => {
     expect(body.safeParse({ code: "a".repeat(100) }).success).toBe(true);
     expect(body.safeParse({ code: "a".repeat(101) }).success).toBe(false);
     expect(body.safeParse({ code: "" }).success).toBe(false);
+  });
+});
+
+describe("messages from our page to the extension", () => {
+  it("asks to send the embed's video and reads the result", () => {
+    expect(SendEmbedRequest.safeParse({ type: "send-embed", youtube_video_id: "4Ja5iJtYOPw" }).success).toBe(true);
+    expect(SendEmbedRequest.safeParse({ type: "send-embed", youtube_video_id: "<script>" }).success).toBe(false);
+    expect(SendEmbedResult.parse({ state: "sent", video_id: "v1" })).toEqual({ state: "sent", video_id: "v1" });
+    expect(SendEmbedResult.safeParse({ state: "idle" }).success).toBe(false);
+    expect(ExtensionPong.parse({ installed: true, signed_in: false, version: "0.2.0" }).signed_in).toBe(false);
   });
 });

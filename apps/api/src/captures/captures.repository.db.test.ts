@@ -69,6 +69,12 @@ describe("CapturesRepository (Postgres)", () => {
     expect(await repo.findTrack({ ...key, userId: a.id, processingVersion: 2 })).toBeNull();
   });
 
+  it("reads the user's learning language", async () => {
+    const u = await user();
+    expect(await repo.learningLanguage(u.id)).toBe("de");
+    expect(await repo.learningLanguage("0190f3c2-7d1a-7c00-8a00-00000000ffff")).toBeNull();
+  });
+
   it("checks the blocklist by video ID", async () => {
     await db.blockedVideo.create({ data: { youtubeVideoId: "blocked-1", reason: "notice" } });
     expect(await repo.isBlocked("blocked-1")).toBe(true);
