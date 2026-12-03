@@ -148,6 +148,8 @@ export const UserPreferences = z.object({
   line_end: LineEnd,
   subtitle_style: SubtitleStyle,
   transcript_size: TranscriptSize,
+  pause_while_reading: z.boolean(),
+  resume_on_leave: z.boolean(),
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -191,6 +193,8 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
     },
   },
   transcript_size: "m",
+  pause_while_reading: true,
+  resume_on_leave: true,
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -259,6 +263,8 @@ export const PreferencesChange = z
       .refine(nonEmpty, { message: "Set at least one track" })
       .optional(),
     transcript_size: TranscriptSize.optional(),
+    pause_while_reading: z.boolean().optional(),
+    resume_on_leave: z.boolean().optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -291,5 +297,7 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
       translation: { ...current.subtitle_style.translation, ...change.subtitle_style?.translation },
     },
     transcript_size: change.transcript_size ?? current.transcript_size,
+    pause_while_reading: change.pause_while_reading ?? current.pause_while_reading,
+    resume_on_leave: change.resume_on_leave ?? current.resume_on_leave,
   };
 }

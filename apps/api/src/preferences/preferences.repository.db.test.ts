@@ -35,6 +35,8 @@ describe("PreferencesRepository (Postgres)", () => {
       line_end: "repeat",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",
+      pause_while_reading: true,
+      resume_on_leave: true,
     });
     expect(await repo.read(b.id)).toEqual(DEFAULT_PREFERENCES);
   });

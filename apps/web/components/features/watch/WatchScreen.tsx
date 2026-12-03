@@ -9,6 +9,7 @@ import ProcessingToasts from "@/components/features/processing/ProcessingToasts"
 import { Sonner } from "@/components/ui/sonner";
 import { useLineEnd } from "@/hooks/useLineEnd";
 import { useLineWindows } from "@/hooks/useLineWindows";
+import { useReadingPause } from "@/hooks/useReadingPause";
 import { useLineActions } from "@/hooks/useSavedLines";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 import { useWordColourVariables } from "@/hooks/useWordColourVariables";
@@ -188,6 +189,11 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
   );
 
   const lineActions = useLineActions(video.id, state === "ready", jump);
+  const reading = useReadingPause(player, {
+    enabled: preferences.pause_while_reading && player.status === "ready",
+    resume: preferences.resume_on_leave,
+    holding: words.selected !== null,
+  });
 
   const jumpToLine = useCallback(
     (target: keyof LineTargets) => {
@@ -245,6 +251,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
             colours={colours}
             subtitleStyle={preferences.subtitle_style}
             lineActions={navigable ? lineActions : undefined}
+            reading={reading}
           />
           {popup}
           <ControlBar

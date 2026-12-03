@@ -19,6 +19,8 @@ describe("preferences contracts", () => {
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",
+      pause_while_reading: true,
+      resume_on_leave: true,
     });
   });
 
@@ -66,6 +68,16 @@ describe("preferences contracts", () => {
     expect(body.safeParse({ transcript_size: "xl" }).success).toBe(false);
     expect(mergePreferences(DEFAULT_PREFERENCES, { transcript_size: "s" }).transcript_size).toBe("s");
     expect(mergePreferences(DEFAULT_PREFERENCES, { line_end: "pause" }).transcript_size).toBe("m");
+  });
+
+  it("accepts the pause-while-reading switches", () => {
+    expect(DEFAULT_PREFERENCES).toMatchObject({ pause_while_reading: true, resume_on_leave: true });
+    expect(body.safeParse({ pause_while_reading: false }).success).toBe(true);
+    expect(body.safeParse({ resume_on_leave: "no" }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { resume_on_leave: false })).toMatchObject({
+      pause_while_reading: true,
+      resume_on_leave: false,
+    });
   });
 
   it("accepts a line-end mode", () => {
@@ -126,6 +138,8 @@ describe("preferences contracts", () => {
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",
+      pause_while_reading: true,
+      resume_on_leave: true,
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

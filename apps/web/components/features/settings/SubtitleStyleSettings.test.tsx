@@ -181,6 +181,21 @@ describe("SubtitleStyleSettings", () => {
     await waitFor(() => expect(api.changes).toEqual([{ transcript_size: "l" }]));
   });
 
+  it("saves the playback switches and the line-end mode", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    expect(await screen.findByRole("switch", { name: "Pause while reading subtitles" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Resume when the pointer leaves" })).toBeEnabled();
+    await user.click(screen.getByRole("switch", { name: "Resume when the pointer leaves" }));
+    await user.click(screen.getByRole("combobox", { name: "When a line ends" }));
+    await user.click(await screen.findByRole("option", { name: "Repeat each line" }));
+    await user.click(screen.getByRole("switch", { name: "Pause while reading subtitles" }));
+    await waitFor(() =>
+      expect(api.changes).toEqual([{ resume_on_leave: false }, { line_end: "repeat" }, { pause_while_reading: false }]),
+    );
+    await waitFor(() => expect(screen.getByRole("switch", { name: "Resume when the pointer leaves" })).toBeDisabled());
+  });
+
   it("is a section of the Settings dialog", async () => {
     const user = userEvent.setup();
     render(<SettingsDialog />, { wrapper: createWrapper() });

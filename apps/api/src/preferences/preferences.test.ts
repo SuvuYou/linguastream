@@ -15,6 +15,8 @@ describe("preferences", () => {
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",
+      pause_while_reading: true,
+      resume_on_leave: true,
     });
   });
 
@@ -31,6 +33,17 @@ describe("preferences", () => {
     expect(preferencesOf({ mark_spoken_word: "off" }).mark_spoken_word).toBe(true);
     expect(preferencesOf({ spoken_word_colour: "gold" }).spoken_word_colour).toBe("gold");
     expect(preferencesOf({ spoken_word_colour: "neon" }).spoken_word_colour).toBe("accent");
+  });
+
+  it("reads the pause-while-reading switches, defaulting to on", () => {
+    expect(preferencesOf({ pause_while_reading: false, resume_on_leave: false })).toMatchObject({
+      pause_while_reading: false,
+      resume_on_leave: false,
+    });
+    expect(preferencesOf({ pause_while_reading: "off", resume_on_leave: 0 })).toMatchObject({
+      pause_while_reading: true,
+      resume_on_leave: true,
+    });
   });
 
   it("reads the transcript size, defaulting to m", () => {
@@ -77,6 +90,8 @@ describe("preferences", () => {
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",
+      pause_while_reading: true,
+      resume_on_leave: true,
     });
   });
 

@@ -66,6 +66,7 @@ describe("PlayerSettingsMenu", () => {
     expect(within(panel).getByRole("spinbutton", { name: "Translation size in pixels" })).toHaveValue("19");
     expect(within(panel).getByRole("radio", { name: "Medium text" })).toHaveAttribute("aria-checked", "true");
     expect(within(panel).getByRole("switch", { name: "Read-along highlight" })).toBeChecked();
+    expect(within(panel).getByRole("switch", { name: "Pause while reading subtitles" })).toBeChecked();
     expect(within(panel).queryByRole("slider", { name: "Volume" })).toBeNull();
     expect(within(panel).queryByText("Languages")).toBeNull();
   });
@@ -87,6 +88,18 @@ describe("PlayerSettingsMenu", () => {
       { transcript_size: "l" },
       { mark_spoken_word: false },
     ]);
+  });
+
+  it("switches pausing while reading, in sync with Settings", async () => {
+    const user = userEvent.setup();
+    renderMenu();
+    const panel = await openPanel(user);
+    await user.click(within(panel).getByRole("switch", { name: "Pause while reading subtitles" }));
+    await waitFor(() => expect(api.changes).toEqual([{ pause_while_reading: false }]));
+    await user.click(within(panel).getByRole("button", { name: "All settings" }));
+    const settings = await screen.findByRole("dialog", { name: "Settings" });
+    expect(within(settings).getByRole("switch", { name: "Pause while reading subtitles" })).not.toBeChecked();
+    expect(within(settings).getByRole("switch", { name: "Resume when the pointer leaves" })).toBeDisabled();
   });
 
   it("opens the Settings dialog on Subtitles, in sync with the panel", async () => {

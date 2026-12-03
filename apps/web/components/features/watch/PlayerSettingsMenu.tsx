@@ -130,6 +130,13 @@ export default function PlayerSettingsMenu({
               onChange={(transcript_size) => save({ transcript_size })}
             />
           </Row>
+          <Row label="Pause while reading subtitles">
+            <Switch
+              aria-label="Pause while reading subtitles"
+              checked={preferences.pause_while_reading}
+              onCheckedChange={(pause_while_reading) => save({ pause_while_reading })}
+            />
+          </Row>
           <Row label="Read-along highlight">
             <Switch
               aria-label="Read-along highlight"

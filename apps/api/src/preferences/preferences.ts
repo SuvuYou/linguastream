@@ -75,6 +75,10 @@ export function preferencesOf(stored: unknown): UserPreferences {
       translation: pick(TrackStyle, style.translation, DEFAULT_PREFERENCES.subtitle_style.translation),
     },
     transcript_size: pick(TranscriptSize, raw.transcript_size, DEFAULT_PREFERENCES.transcript_size),
+    pause_while_reading:
+      typeof raw.pause_while_reading === "boolean" ? raw.pause_while_reading : DEFAULT_PREFERENCES.pause_while_reading,
+    resume_on_leave:
+      typeof raw.resume_on_leave === "boolean" ? raw.resume_on_leave : DEFAULT_PREFERENCES.resume_on_leave,
   };
 }
 

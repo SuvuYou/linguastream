@@ -3,6 +3,7 @@ import { act, render, renderHook, screen, waitFor } from "@testing-library/react
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/helpers/tests/providers";
+import type { ReadingPause } from "@/hooks/useReadingPause";
 import { useLineActions, type LineActions } from "@/hooks/useSavedLines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
 import SubtitleLines from "./SubtitleLines";
@@ -26,7 +27,7 @@ const LINE: Line = {
 
 const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onCycle: vi.fn() };
 
-function renderLine(actions?: LineActions) {
+function renderLine(actions?: LineActions, reading?: ReadingPause) {
   return render(
     <SubtitleLines
       lines={[LINE]}
@@ -39,6 +40,7 @@ function renderLine(actions?: LineActions) {
       colours={DEFAULT_PREFERENCES.word_colours}
       styles={DEFAULT_PREFERENCES.subtitle_style}
       actions={actions}
+      reading={reading}
     />,
   );
 }
@@ -74,6 +76,38 @@ describe("line toolbar", () => {
     unmount();
     renderLine();
     expect(screen.queryByRole("toolbar")).toBeNull();
+  });
+});
+
+describe("reading pause area", () => {
+  it("covers both lines and shows the chip while paused for reading", async () => {
+    const user = userEvent.setup();
+    const reading = { paused: false, onPointerEnter: vi.fn(), onPointerLeave: vi.fn() };
+    const { container, rerender } = renderLine(undefined, reading);
+    const area = container.querySelector("[data-subtitle-lines]") as HTMLElement;
+    expect(area).toHaveClass("pointer-events-auto");
+    expect(area.querySelector('p[lang="de"]')).toBeInTheDocument();
+    expect(area.querySelector('p[lang="en"]')).toBeInTheDocument();
+    await user.hover(area);
+    expect(reading.onPointerEnter).toHaveBeenCalled();
+    await user.unhover(area);
+    expect(reading.onPointerLeave).toHaveBeenCalled();
+    expect(screen.queryByText("Paused while you read")).toBeNull();
+    rerender(
+      <SubtitleLines
+        lines={[LINE]}
+        clock={createPlaybackClock(1500)}
+        language="de"
+        translationLanguage="en"
+        visibility={{ original: "show", translation: "show" }}
+        words={words}
+        wordTimed={false}
+        colours={DEFAULT_PREFERENCES.word_colours}
+        styles={DEFAULT_PREFERENCES.subtitle_style}
+        reading={{ ...reading, paused: true }}
+      />,
+    );
+    expect(screen.getByText("Paused while you read")).toBeInTheDocument();
   });
 });
 

@@ -9,6 +9,7 @@ import type {
 } from "@linguastream/contracts";
 import { Pause } from "lucide-react";
 import { Fragment, useMemo } from "react";
+import type { ReadingPause } from "@/hooks/useReadingPause";
 import type { LineActions } from "@/hooks/useSavedLines";
 import { cn } from "@/lib/utils";
 import { subtitleColour } from "@/lib/watch/colours";
@@ -154,6 +155,7 @@ export default function SubtitleLines({
   colours,
   styles,
   actions,
+  reading,
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -165,6 +167,7 @@ export default function SubtitleLines({
   colours: WordColours;
   styles: SubtitleStyle;
   actions?: LineActions;
+  reading?: ReadingPause;
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
@@ -181,45 +184,52 @@ export default function SubtitleLines({
       aria-live="off"
       className="pointer-events-none absolute inset-x-0 bottom-[6%] flex flex-col items-center gap-1.5 px-6 text-center @max-[600px]:px-3"
     >
-      {words.pausedForWord && (
+      {(words.pausedForWord || reading?.paused) && (
         <span className="flex items-center gap-1.5 rounded-full bg-glass px-2.5 py-1 text-xs text-text-2 backdrop-blur-[16px]">
           <Pause className="size-3.5" aria-hidden="true" />
           Paused while you read
         </span>
       )}
-      {showOriginal && (
-        <div className="group/line pointer-events-auto relative max-w-full">
+      <div
+        data-subtitle-lines=""
+        onPointerEnter={reading?.onPointerEnter}
+        onPointerLeave={reading?.onPointerLeave}
+        className="pointer-events-auto flex max-w-full flex-col items-center gap-1.5"
+      >
+        {showOriginal && (
+          <div className="group/line pointer-events-auto relative max-w-full">
+            <p
+              lang={language}
+              {...blurProps(visibility.original)}
+              style={{ ...subtitleStyle(styles.original), ...wordInkVariables(colours, styles.original) }}
+              className={cn(
+                "rounded-md px-4 py-1 leading-normal",
+                blurClass(visibility.original),
+              )}
+            >
+              <SubtitleText visibility={visibility.original}>
+                <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} />
+              </SubtitleText>
+            </p>
+            {actions && <LineToolbar line={line} actions={actions} />}
+          </div>
+        )}
+        {showTranslation && (
           <p
-            lang={language}
-            {...blurProps(visibility.original)}
-            style={{ ...subtitleStyle(styles.original), ...wordInkVariables(colours, styles.original) }}
+            lang={translationLanguage ?? undefined}
+            {...blurProps(visibility.translation)}
+            style={subtitleStyle(styles.translation)}
             className={cn(
-              "rounded-md px-4 py-1 leading-normal",
-              blurClass(visibility.original),
+              "rounded-md px-3 py-1",
+              blurClass(visibility.translation),
             )}
           >
-            <SubtitleText visibility={visibility.original}>
-              <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} />
+            <SubtitleText visibility={visibility.translation}>
+              {line.translation}
             </SubtitleText>
           </p>
-          {actions && <LineToolbar line={line} actions={actions} />}
-        </div>
-      )}
-      {showTranslation && (
-        <p
-          lang={translationLanguage ?? undefined}
-          {...blurProps(visibility.translation)}
-          style={subtitleStyle(styles.translation)}
-          className={cn(
-            "rounded-md px-3 py-1",
-            blurClass(visibility.translation),
-          )}
-        >
-          <SubtitleText visibility={visibility.translation}>
-            {line.translation}
-          </SubtitleText>
-        </p>
-      )}
+        )}
+      </div>
     </div>
   );
 }

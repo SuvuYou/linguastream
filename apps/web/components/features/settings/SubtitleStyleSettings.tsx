@@ -14,6 +14,7 @@ import {
   type OriginalTrackStyleChange,
   type TrackStyle,
   type TrackStyleChange,
+  type LineEnd,
   type WordColours,
   type WordStatus,
 } from "@linguastream/contracts";
@@ -34,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
@@ -48,6 +50,12 @@ const TRACKS: Record<Track, { name: string; title: string }> = {
   original: { name: "Original", title: "Original subtitle style" },
   translation: { name: "Translation", title: "Translation subtitle style" },
 };
+
+const LINE_END_OPTIONS: { value: LineEnd; label: string }[] = [
+  { value: "continue", label: "Keep playing" },
+  { value: "pause", label: "Pause after each line" },
+  { value: "repeat", label: "Repeat each line" },
+];
 
 const OUTLINES: { value: SubtitleOutline; label: string }[] = [
   { value: "none", label: "None" },
@@ -234,7 +242,8 @@ function TrackStyleFields({
 }
 
 export default function SubtitleStyleSettings() {
-  const { subtitle_style: styles, word_colours: colours, transcript_size: transcriptSize } = usePreferences();
+  const preferences = usePreferences();
+  const { subtitle_style: styles, word_colours: colours, transcript_size: transcriptSize } = preferences;
   const { mutate: save } = useUpdatePreferences();
 
   return (
@@ -292,6 +301,43 @@ export default function SubtitleStyleSettings() {
         <div className="rounded-xl bg-raised">
           <Row label="Text size" description="Lines in the transcript sidebar. Also in the player settings panel.">
             <TranscriptSizeControl value={transcriptSize} onChange={(size) => save({ transcript_size: size })} />
+          </Row>
+        </div>
+      </section>
+
+      <section aria-labelledby="playback-title" className="flex flex-col gap-2">
+        <h3 id="playback-title" className="text-[11px] font-semibold tracking-[0.06em] text-text-3 uppercase">
+          Playback
+        </h3>
+        <div className="rounded-xl bg-raised">
+          <Row label="Pause while reading subtitles" description="Pauses while the pointer is over the subtitles.">
+            <Switch
+              aria-label="Pause while reading subtitles"
+              checked={preferences.pause_while_reading}
+              onCheckedChange={(pause_while_reading) => save({ pause_while_reading })}
+            />
+          </Row>
+          <Row label="Resume when the pointer leaves" description="Plays on as soon as you move away.">
+            <Switch
+              aria-label="Resume when the pointer leaves"
+              checked={preferences.resume_on_leave}
+              disabled={!preferences.pause_while_reading}
+              onCheckedChange={(resume_on_leave) => save({ resume_on_leave })}
+            />
+          </Row>
+          <Row label="When a line ends" description="Keep playing, pause, or repeat the line.">
+            <Select value={preferences.line_end} onValueChange={(line_end) => save({ line_end: line_end as LineEnd })}>
+              <SelectTrigger aria-label="When a line ends" className="w-48">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LINE_END_OPTIONS.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Row>
         </div>
       </section>

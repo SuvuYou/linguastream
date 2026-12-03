@@ -2,6 +2,7 @@
 
 import type { Line, SubtitleStyle, SubtitleVisibility, WordColours } from "@linguastream/contracts";
 import type { RefObject } from "react";
+import type { ReadingPause } from "@/hooks/useReadingPause";
 import type { LineActions } from "@/hooks/useSavedLines";
 import type { PlayerStatus } from "@/hooks/useVideoPlayer";
 import type { PlaybackClock } from "@/lib/watch/playback-clock";
@@ -20,6 +21,7 @@ export default function VideoStage({
   colours,
   subtitleStyle,
   lineActions,
+  reading,
   onToggle,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -34,6 +36,7 @@ export default function VideoStage({
   colours: WordColours;
   subtitleStyle: SubtitleStyle;
   lineActions?: LineActions;
+  reading?: ReadingPause;
   onToggle(): void;
 }) {
   return (
@@ -68,6 +71,7 @@ export default function VideoStage({
         colours={colours}
         styles={subtitleStyle}
         actions={lineActions}
+        reading={reading}
       />
     </div>
   );
