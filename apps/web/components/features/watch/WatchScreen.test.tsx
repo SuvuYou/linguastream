@@ -265,6 +265,37 @@ describe("WatchScreen", () => {
     );
   });
 
+  it("sets an A–B loop from the hover button on any line and clears it", async () => {
+    renderWatch(MOCK_VIDEO_IDS.normal);
+    const lines = mockVideos[MOCK_VIDEO_IDS.normal]!.lines;
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play (Space)" })).toBeEnabled());
+    const user = userEvent.setup();
+    const panel = await transcript();
+    const row = async (index: number) => within((await firstLine(lines[index]!.text)).closest(".group\\/row") as HTMLElement);
+
+    expect(panel.queryByRole("toolbar", { name: "Line actions" })).toBeNull();
+    expect(panel.queryByRole("button", { name: "Play this line" })).toBeNull();
+    await user.click((await row(3)).getByRole("button", { name: "Loop from here" }));
+    expect(screen.getByText(/Loop from .* · pick the end line/)).toBeInTheDocument();
+    expect((await row(3)).getByText("Loop start")).toBeInTheDocument();
+
+    await user.click((await row(5)).getByRole("button", { name: "Loop to here" }));
+    expect(screen.getByText(/^Loop A–B /)).toBeInTheDocument();
+    expect((await row(5)).getByText("Loop end")).toBeInTheDocument();
+    expect(document.querySelectorAll("[data-in-loop]")).toHaveLength(3);
+    const [first, middle, last] = [...document.querySelectorAll("[data-in-loop]")];
+    expect(first).toHaveClass("rounded-b-none");
+    expect(middle).toHaveClass("rounded-none");
+    expect(last).toHaveClass("rounded-t-none");
+    expect(document.querySelector("[data-loop-band]")).toBeInTheDocument();
+    expect((await row(7)).getByRole("button", { name: "Start a new loop here" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear loop" }));
+    expect(screen.queryByText(/^Loop A–B /)).toBeNull();
+    expect(document.querySelector("[data-loop-band]")).toBeNull();
+    expect(panel.queryByText("Loop start")).toBeNull();
+  });
+
   it("follows playback and offers to come back after the user scrolls", async () => {
     const fake = renderWatch(MOCK_VIDEO_IDS.normal);
     const lines = mockVideos[MOCK_VIDEO_IDS.normal]!.lines;

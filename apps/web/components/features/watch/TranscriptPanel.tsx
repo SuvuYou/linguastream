@@ -23,6 +23,7 @@ import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
 import { useHoverTip } from "@/hooks/useHoverTip";
 import type { WordStatuses } from "@/lib/watch/words";
+import { inLoop, loopMark, type AbLoop } from "@/lib/watch/ab-loop";
 import TranscriptLine from "./TranscriptLine";
 
 export const TEXT_SIZES: Record<TranscriptSize, React.CSSProperties> = {
@@ -75,6 +76,8 @@ export default function TranscriptPanel({
   colours,
   markSpoken,
   textSize = "m",
+  loop = null,
+  onLoop,
   onSeek,
   tabs,
 }: {
@@ -89,6 +92,8 @@ export default function TranscriptPanel({
   colours: WordColours;
   markSpoken: boolean;
   textSize?: TranscriptSize;
+  loop?: AbLoop | null;
+  onLoop?(line: Line): void;
   onSeek(ms: number): void;
   tabs?: React.ReactNode;
 }) {
@@ -350,6 +355,10 @@ export default function TranscriptPanel({
                     colours={colours}
                     query={query}
                     spoken={line.index === currentIndex ? spoken : -1}
+                    loopMark={loopMark(loop, line.index)}
+                    inLoop={inLoop(loop, line.index)}
+                    loopLabel={!loop ? "Loop from here" : loop.b ? "Start a new loop here" : "Loop to here"}
+                    onLoop={onLoop}
                     onSeek={seekTo}
                     setRef={setRef}
                   />

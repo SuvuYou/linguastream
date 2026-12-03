@@ -9,6 +9,7 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
@@ -19,6 +20,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { VideoPlayerControls } from "@/hooks/useVideoPlayer";
+import { loopRange, type AbLoop } from "@/lib/watch/ab-loop";
 import { formatTime, lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import PlayerSettingsMenu from "./PlayerSettingsMenu";
@@ -87,6 +89,8 @@ export default function ControlBar({
   onJumpToLine,
   lineEnd,
   onLineEnd,
+  loop = null,
+  onClearLoop,
   subtitles,
 }: {
   player: VideoPlayerControls;
@@ -96,6 +100,8 @@ export default function ControlBar({
   onJumpToLine(target: keyof LineTargets): void;
   lineEnd: LineEnd;
   onLineEnd(mode: LineEnd): void;
+  loop?: AbLoop | null;
+  onClearLoop?(): void;
   subtitles: {
     visibility: SubtitleVisibility;
     language: string;
@@ -117,6 +123,7 @@ export default function ControlBar({
         clock={clock}
         durationMs={durationMs}
         disabled={!ready}
+        loop={loopRange(loop ?? null)}
         onSeek={player.seek}
       />
       <Button
@@ -137,6 +144,22 @@ export default function ControlBar({
         <CurrentTime clock={clock} />
         <span className="@max-[600px]:hidden"> / {formatTime(durationMs)}</span>
       </span>
+      {loop && (
+        <span className="flex h-8 items-center gap-1.5 rounded-[10px] bg-primary/14 pr-1.5 pl-2.5 text-xs text-accent-text">
+          {loop.b
+            ? `Loop A–B ${formatTime(loop.a.start_ms)}–${formatTime(loop.b.end_ms)}`
+            : `Loop from ${formatTime(loop.a.start_ms)} · pick the end line`}
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Clear loop"
+            onClick={onClearLoop}
+            className="size-[22px] text-accent-text hover:bg-primary/20 hover:text-accent-text"
+          >
+            <X className="size-3.5" />
+          </Button>
+        </span>
+      )}
       <span className="flex-1" />
       <Button
         variant="ghost"

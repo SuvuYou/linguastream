@@ -4,6 +4,7 @@ import { Minus, Plus } from "lucide-react";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 function clamp(value: number, min: number, max: number) {
@@ -58,7 +59,7 @@ function NumberInput({
       >
         <Minus />
       </Button>
-      <input
+      <Input
         {...props}
         type="text"
         inputMode="numeric"
@@ -80,7 +81,7 @@ function NumberInput({
             commit(base + (event.key === "ArrowUp" ? step : -step));
           }
         }}
-        className="h-[30px] w-[42px] rounded-lg bg-raised-2 text-center font-mono text-[13px] tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+        className="h-[30px] w-[42px] rounded-lg border-0 bg-raised-2 px-0 text-center font-mono text-[13px] tabular-nums md:text-[13px]"
       />
       <Button
         type="button"

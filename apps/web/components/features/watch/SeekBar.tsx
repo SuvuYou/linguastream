@@ -10,11 +10,13 @@ export default function SeekBar({
   clock,
   durationMs,
   disabled,
+  loop = null,
   onSeek,
 }: {
   clock: PlaybackClock;
   durationMs: number;
   disabled: boolean;
+  loop?: { startMs: number; endMs: number } | null;
   onSeek(ms: number): void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -70,6 +72,16 @@ export default function SeekBar({
       className="group relative mx-2 mt-0.5 flex h-5 basis-full cursor-pointer touch-none items-center rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-ring aria-disabled:cursor-default"
     >
       <span className="absolute inset-x-0 h-1 rounded-full bg-foreground/12" />
+      {loop && durationMs > 0 && (
+        <span
+          data-loop-band=""
+          className="absolute h-2.5 rounded-[3px] bg-primary/45"
+          style={{
+            left: `${Math.min(1, loop.startMs / durationMs) * 100}%`,
+            width: `${Math.max(0, Math.min(1, loop.endMs / durationMs) - loop.startMs / durationMs) * 100}%`,
+          }}
+        />
+      )}
       <span
         className="absolute left-0 h-1 rounded-full bg-primary"
         style={{ width: `${share * 100}%` }}

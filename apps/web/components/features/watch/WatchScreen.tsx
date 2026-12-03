@@ -19,9 +19,11 @@ import { useRefreshOnProcessing } from "@/hooks/useVideoActions";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
 import { useFetchWordUses, useWordPack, useWordTranslations } from "@/hooks/useWords";
 import { ApiRequestError } from "@/lib/api/client";
+import { nextLoop, type AbLoop } from "@/lib/watch/ab-loop";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
 import type {
+  Line,
   LineEnd,
   SubtitleVisibility,
   VideoDetail,
@@ -138,7 +140,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
   const navigable = state === "ready" && player.status === "ready";
   const lineList = lines.lines;
   const lineEnd = preferences.line_end;
-  useLineEnd(clock, lineList, lineEnd, player);
+  const [loop, setLoop] = useState<AbLoop | null>(null);
+  useLineEnd(clock, lineList, lineEnd, player, loop);
   const setLineEnd = useCallback(
     (mode: LineEnd) => updatePreferences({ line_end: mode }),
     [updatePreferences],
@@ -189,6 +192,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
   );
 
   const lineActions = useLineActions(video.id, state === "ready", jump);
+  const loopFrom = useCallback((line: Line) => setLoop((current) => nextLoop(current, line)), []);
   const reading = useReadingPause(player, {
     enabled: preferences.pause_while_reading && player.status === "ready",
     resume: preferences.resume_on_leave,
@@ -262,6 +266,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
             onJumpToLine={jumpToLine}
             lineEnd={lineEnd}
             onLineEnd={setLineEnd}
+            loop={loop}
+            onClearLoop={() => setLoop(null)}
             subtitles={{
               visibility,
               language: video.language,
@@ -294,6 +300,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           colours={colours}
           markSpoken={markSpoken}
           textSize={preferences.transcript_size}
+          loop={loop}
+          onLoop={navigable ? loopFrom : undefined}
           onSeek={player.seek}
           tabs={<SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />}
         />
