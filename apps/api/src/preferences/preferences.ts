@@ -7,6 +7,7 @@ import {
   LightInk,
   TrackStyle,
   TrackVisibility,
+  TranscriptSize,
   WordColourMode,
   WordSwatch,
   type OriginalTrackStyle,
@@ -73,6 +74,7 @@ export function preferencesOf(stored: unknown): UserPreferences {
       original: originalStyle(style.original),
       translation: pick(TrackStyle, style.translation, DEFAULT_PREFERENCES.subtitle_style.translation),
     },
+    transcript_size: pick(TranscriptSize, raw.transcript_size, DEFAULT_PREFERENCES.transcript_size),
   };
 }
 

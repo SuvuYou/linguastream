@@ -3,6 +3,7 @@
 import type {
   Line,
   SubtitleVisibility,
+  TranscriptSize,
   VideoDetail,
   WordColours,
 } from "@linguastream/contracts";
@@ -23,6 +24,12 @@ import { currentWord, wordStarts } from "@/lib/watch/word-timing";
 import { useHoverTip } from "@/hooks/useHoverTip";
 import type { WordStatuses } from "@/lib/watch/words";
 import TranscriptLine from "./TranscriptLine";
+
+export const TEXT_SIZES: Record<TranscriptSize, React.CSSProperties> = {
+  s: { "--transcript-text": "12px", "--transcript-translation": "11px" } as React.CSSProperties,
+  m: { "--transcript-text": "13px", "--transcript-translation": "11.5px" } as React.CSSProperties,
+  l: { "--transcript-text": "15px", "--transcript-translation": "13px" } as React.CSSProperties,
+};
 
 export const FOLLOW_PAUSE_MS = 5000;
 
@@ -67,6 +74,7 @@ export default function TranscriptPanel({
   translations,
   colours,
   markSpoken,
+  textSize = "m",
   onSeek,
   tabs,
 }: {
@@ -80,6 +88,7 @@ export default function TranscriptPanel({
   translations?: ReadonlyMap<string, string>;
   colours: WordColours;
   markSpoken: boolean;
+  textSize?: TranscriptSize;
   onSeek(ms: number): void;
   tabs?: React.ReactNode;
 }) {
@@ -246,6 +255,8 @@ export default function TranscriptPanel({
 
       <div
         ref={listRef}
+        data-text-size={textSize}
+        style={TEXT_SIZES[textSize]}
         onPointerMove={hover.onPointerMove}
         onPointerLeave={hover.onPointerLeave}
         onPointerDown={hover.onPointerDown}

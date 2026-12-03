@@ -10,13 +10,6 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { Slider } from "@/components/ui/slider";
@@ -31,8 +24,6 @@ import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import PlayerSettingsMenu from "./PlayerSettingsMenu";
 import SeekBar from "./SeekBar";
 import SubtitleVisibilityMenu from "./SubtitleVisibilityMenu";
-
-export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5] as const;
 
 const iconButton =
   "flex size-10 items-center justify-center rounded-md text-foreground transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-45 disabled:hover:bg-transparent";
@@ -147,34 +138,6 @@ export default function ControlBar({
         <span className="@max-[600px]:hidden"> / {formatTime(durationMs)}</span>
       </span>
       <span className="flex-1" />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            disabled={!ready}
-            aria-label={`Playback speed: ${player.rate}×`}
-            className={`${iconButton} w-auto px-2.5 font-mono text-[13px]`}
-          >
-            {player.rate}×
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup
-            value={String(player.rate)}
-            onValueChange={(v) => player.setRate(Number(v))}
-          >
-            {SPEEDS.map((speed) => (
-              <DropdownMenuRadioItem
-                key={speed}
-                value={String(speed)}
-                className="font-mono"
-              >
-                {speed}×
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
       <Button
         variant="ghost"
         size="icon"
@@ -198,7 +161,14 @@ export default function ControlBar({
         aria-label="Volume"
         className="mx-1 w-20 data-disabled:opacity-45 @max-[600px]:hidden"
       />
-      <PlayerSettingsMenu lineEnd={lineEnd} disabled={!ready} triggerClassName={iconButton} onLineEnd={onLineEnd} />
+      <PlayerSettingsMenu
+        lineEnd={lineEnd}
+        rate={player.rate}
+        disabled={!ready}
+        triggerClassName={iconButton}
+        onLineEnd={onLineEnd}
+        onRate={player.setRate}
+      />
       <SubtitleVisibilityMenu
         {...subtitles}
         disabled={!ready}

@@ -87,6 +87,18 @@ describe("useVideoPlayer", () => {
     );
   });
 
+  it("starts at the remembered speed and remembers a new one", async () => {
+    window.localStorage.setItem("playback-speed", "1.25");
+    const { player, result } = setup();
+    expect(result.current!.rate).toBe(1.25);
+    await waitFor(() => expect(result.current!.status).toBe("ready"));
+    expect(player.setPlaybackRate).toHaveBeenCalledWith(1.25);
+    act(() => result.current!.setRate(0.75));
+    expect(player.setPlaybackRate).toHaveBeenLastCalledWith(0.75);
+    expect(window.localStorage.getItem("playback-speed")).toBe("0.75");
+    window.localStorage.clear();
+  });
+
   it("holds the clock at a seek target until the player reports it", async () => {
     const { state, clock, result } = setup();
     await waitFor(() => expect(result.current!.status).toBe("ready"));

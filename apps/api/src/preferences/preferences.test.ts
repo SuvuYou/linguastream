@@ -14,6 +14,7 @@ describe("preferences", () => {
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
+      transcript_size: "m",
     });
   });
 
@@ -30,6 +31,11 @@ describe("preferences", () => {
     expect(preferencesOf({ mark_spoken_word: "off" }).mark_spoken_word).toBe(true);
     expect(preferencesOf({ spoken_word_colour: "gold" }).spoken_word_colour).toBe("gold");
     expect(preferencesOf({ spoken_word_colour: "neon" }).spoken_word_colour).toBe("accent");
+  });
+
+  it("reads the transcript size, defaulting to m", () => {
+    expect(preferencesOf({ transcript_size: "l" }).transcript_size).toBe("l");
+    expect(preferencesOf({ transcript_size: "huge" }).transcript_size).toBe("m");
   });
 
   it("reads the line-end mode, defaulting to continue", () => {
@@ -70,6 +76,7 @@ describe("preferences", () => {
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
+      transcript_size: "m",
     });
   });
 

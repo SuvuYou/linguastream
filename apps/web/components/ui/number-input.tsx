@@ -45,12 +45,13 @@ function NumberInput({
   return (
     <span
       data-slot="number-input"
-      className={cn("inline-flex items-center gap-0.5 rounded-md bg-inset p-1", className)}
+      className={cn("inline-flex items-center gap-0.5 rounded-[10px] bg-inset p-1", className)}
     >
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
+        className="size-[30px] rounded-lg"
         aria-label={`Decrease ${ariaLabel ?? "value"}`}
         disabled={disabled || value <= min}
         onClick={() => commit(value - step)}
@@ -79,12 +80,13 @@ function NumberInput({
             commit(base + (event.key === "ArrowUp" ? step : -step));
           }
         }}
-        className="h-8 w-12 rounded-sm bg-transparent text-center font-mono text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+        className="h-[30px] w-[42px] rounded-lg bg-raised-2 text-center font-mono text-[13px] tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
       />
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
+        className="size-[30px] rounded-lg"
         aria-label={`Increase ${ariaLabel ?? "value"}`}
         disabled={disabled || value >= max}
         onClick={() => commit(value + step)}

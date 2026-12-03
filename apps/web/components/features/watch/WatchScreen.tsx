@@ -286,6 +286,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           translations={translations}
           colours={colours}
           markSpoken={markSpoken}
+          textSize={preferences.transcript_size}
           onSeek={player.seek}
           tabs={<SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />}
         />

@@ -18,6 +18,7 @@ describe("preferences contracts", () => {
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
+      transcript_size: "m",
     });
   });
 
@@ -57,6 +58,14 @@ describe("preferences contracts", () => {
     expect(body.safeParse({ subtitle_style: { original: { font: "comic" } } }).success).toBe(false);
     expect(body.safeParse({ subtitle_style: { original: { background_opacity: 101 } } }).success).toBe(false);
     expect(body.safeParse({ subtitle_style: { original: { weight: 700 } } }).success).toBe(false);
+  });
+
+  it("accepts a transcript size", () => {
+    expect(DEFAULT_PREFERENCES.transcript_size).toBe("m");
+    expect(body.safeParse({ transcript_size: "l" }).success).toBe(true);
+    expect(body.safeParse({ transcript_size: "xl" }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { transcript_size: "s" }).transcript_size).toBe("s");
+    expect(mergePreferences(DEFAULT_PREFERENCES, { line_end: "pause" }).transcript_size).toBe("m");
   });
 
   it("accepts a line-end mode", () => {
@@ -116,6 +125,7 @@ describe("preferences contracts", () => {
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
+      transcript_size: "m",
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

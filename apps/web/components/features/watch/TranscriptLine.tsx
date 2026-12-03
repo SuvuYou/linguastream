@@ -146,7 +146,7 @@ function TranscriptLine({
           lang={language}
           data-line={line.index}
           className={cn(
-            "text-[13px] leading-[1.45] font-medium",
+            "text-[length:var(--transcript-text,13px)] leading-[1.45] font-medium",
             state === "past" && "text-text-3",
             state === "current" && "font-semibold",
             originalVisibility === "blur" && BLURRED,
@@ -159,7 +159,7 @@ function TranscriptLine({
         <span
           lang={translationLanguage ?? undefined}
           className={cn(
-            "text-[11.5px] leading-[1.4] text-text-3",
+            "text-[length:var(--transcript-translation,11.5px)] leading-[1.4] text-text-3",
             translationVisibility === "blur" && BLURRED,
           )}
         >
@@ -167,7 +167,7 @@ function TranscriptLine({
         </span>
       )}
       {!showOriginal && !showTranslation && (
-        <span className="text-[13px] text-text-3 italic">Hidden</span>
+        <span className="text-[length:var(--transcript-text,13px)] text-text-3 italic">Hidden</span>
       )}
     </button>
   );

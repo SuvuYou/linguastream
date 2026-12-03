@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/helpers/tests/providers";
+import { useSettingsDialog } from "@/hooks/useSettingsDialog";
 import WordColoursSettings from "./WordColoursSettings";
 import SettingsDialog from "./SettingsDialog";
 
@@ -28,7 +29,10 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useSettingsDialog.setState({ open: false, section: "word-colours" });
+});
 
 const row = (label: string) => screen.getByText(label).closest("li")!;
 

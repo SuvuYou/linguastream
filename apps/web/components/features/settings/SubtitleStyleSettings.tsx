@@ -40,6 +40,7 @@ import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 import { SWATCH_COLOURS, subtitleSwatchColour, textColour } from "@/lib/watch/colours";
 import { FONT_LABELS, subtitleStyle, wordInk } from "@/lib/watch/subtitle-style";
 import SwatchPicker from "./SwatchPicker";
+import TranscriptSizeControl from "./TranscriptSizeControl";
 
 type Track = "original" | "translation";
 
@@ -233,7 +234,7 @@ function TrackStyleFields({
 }
 
 export default function SubtitleStyleSettings() {
-  const { subtitle_style: styles, word_colours: colours } = usePreferences();
+  const { subtitle_style: styles, word_colours: colours, transcript_size: transcriptSize } = usePreferences();
   const { mutate: save } = useUpdatePreferences();
 
   return (
@@ -283,6 +284,17 @@ export default function SubtitleStyleSettings() {
           </AccordionItem>
         ))}
       </Accordion>
+
+      <section aria-labelledby="transcript-title" className="flex flex-col gap-2">
+        <h3 id="transcript-title" className="text-[11px] font-semibold tracking-[0.06em] text-text-3 uppercase">
+          Transcript
+        </h3>
+        <div className="rounded-xl bg-raised">
+          <Row label="Text size" description="Lines in the transcript sidebar. Also in the player settings panel.">
+            <TranscriptSizeControl value={transcriptSize} onChange={(size) => save({ transcript_size: size })} />
+          </Row>
+        </div>
+      </section>
 
       <div
         data-testid="subtitle-preview"

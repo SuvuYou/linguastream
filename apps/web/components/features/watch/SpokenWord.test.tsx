@@ -213,6 +213,36 @@ describe("word colours on the video and in the transcript", () => {
     expect(translation.style.fontWeight).toBe("400");
   });
 
+  it("sizes the transcript text by the transcript size", () => {
+    const panel = (textSize?: "s" | "m" | "l") => (
+      <TooltipProvider>
+        <TranscriptPanel
+          video={VIDEO}
+          lines={LINES}
+          state="ready"
+          clock={createPlaybackClock(0)}
+          followKey={0}
+          visibility={SHOWN}
+          statuses={undefined}
+          colours={COLOURS}
+          markSpoken={false}
+          textSize={textSize}
+          onSeek={vi.fn()}
+        />
+      </TooltipProvider>
+    );
+    const { container, rerender } = render(panel());
+    const list = () => container.querySelector("[data-text-size]") as HTMLElement;
+    expect(list().dataset.textSize).toBe("m");
+    expect(list().style.getPropertyValue("--transcript-text")).toBe("13px");
+    rerender(panel("l"));
+    expect(list().style.getPropertyValue("--transcript-text")).toBe("15px");
+    expect(list().style.getPropertyValue("--transcript-translation")).toBe("13px");
+    rerender(panel("s"));
+    expect(list().style.getPropertyValue("--transcript-text")).toBe("12px");
+    expect(screen.getByText("We begin.").closest("span[lang]")).toHaveClass("text-[length:var(--transcript-translation,11.5px)]");
+  });
+
   it("uses text colour in the transcript for the statuses that are on", () => {
     const clock = createPlaybackClock(0);
     render(

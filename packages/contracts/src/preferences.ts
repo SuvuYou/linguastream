@@ -68,6 +68,10 @@ export const LineEnd = z.enum(["continue", "pause", "repeat"]);
 
 export type LineEnd = z.infer<typeof LineEnd>;
 
+export const TranscriptSize = z.enum(["s", "m", "l"]);
+
+export type TranscriptSize = z.infer<typeof TranscriptSize>;
+
 export const SUBTITLE_FONTS = ["onest", "inter", "lexend"] as const;
 
 export const SubtitleFont = z.enum(SUBTITLE_FONTS);
@@ -143,6 +147,7 @@ export const UserPreferences = z.object({
   spoken_word_colour: SpokenWordColour,
   line_end: LineEnd,
   subtitle_style: SubtitleStyle,
+  transcript_size: TranscriptSize,
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -185,6 +190,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
       outline_opacity: 85,
     },
   },
+  transcript_size: "m",
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -252,6 +258,7 @@ export const PreferencesChange = z
       })
       .refine(nonEmpty, { message: "Set at least one track" })
       .optional(),
+    transcript_size: TranscriptSize.optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -283,5 +290,6 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
       original: { ...current.subtitle_style.original, ...change.subtitle_style?.original },
       translation: { ...current.subtitle_style.translation, ...change.subtitle_style?.translation },
     },
+    transcript_size: change.transcript_size ?? current.transcript_size,
   };
 }

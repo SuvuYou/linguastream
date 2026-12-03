@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/helpers/tests/providers";
+import { useSettingsDialog } from "@/hooks/useSettingsDialog";
 import SubtitleStyleSettings, { styleSummary } from "./SubtitleStyleSettings";
 import SettingsDialog from "./SettingsDialog";
 
@@ -28,7 +29,10 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  useSettingsDialog.setState({ open: false, section: "word-colours" });
+});
 
 function renderSettings(preferences?: UserPreferences) {
   if (preferences) api.preferences = preferences;
@@ -167,6 +171,14 @@ describe("SubtitleStyleSettings", () => {
     await user.click(screen.getByRole("button", { name: "Reset translation style" }));
     await waitFor(() => expect(api.changes).toEqual([{ subtitle_style: { translation: DEFAULTS.translation } }]));
     expect(api.preferences.subtitle_style.original.size).toBe(40);
+  });
+
+  it("saves the transcript text size", async () => {
+    const user = userEvent.setup();
+    renderSettings({ ...DEFAULT_PREFERENCES, transcript_size: "s" });
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Small text" })).toHaveAttribute("aria-checked", "true"));
+    await user.click(screen.getByRole("radio", { name: "Large text" }));
+    await waitFor(() => expect(api.changes).toEqual([{ transcript_size: "l" }]));
   });
 
   it("is a section of the Settings dialog", async () => {

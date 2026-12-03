@@ -1,7 +1,6 @@
 "use client";
 
 import { SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,19 +9,15 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { SETTINGS_SECTIONS, useSettingsDialog } from "@/hooks/useSettingsDialog";
 import SubtitleStyleSettings from "./SubtitleStyleSettings";
 import WordColoursSettings from "./WordColoursSettings";
 
-const SECTIONS = [
-  { id: "word-colours", label: "Word colours" },
-  { id: "subtitles", label: "Subtitles" },
-] as const;
-
 export default function SettingsDialog() {
-  const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("word-colours");
+  const { open, section, setOpen, setSection } = useSettingsDialog();
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         aria-label="Settings"
         className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-raised text-foreground transition-colors hover:bg-raised-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -36,7 +31,7 @@ export default function SettingsDialog() {
         >
           <DialogTitle className="px-2.5 pb-3 text-xl font-bold max-[600px]:pb-0">Settings</DialogTitle>
           <DialogDescription className="sr-only">Change how LinguaStream looks and behaves.</DialogDescription>
-          {SECTIONS.map(({ id, label }) => (
+          {SETTINGS_SECTIONS.map(({ id, label }) => (
             <Button
               key={id}
               variant="ghost"

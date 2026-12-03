@@ -15,6 +15,7 @@ import {
   type VideoPlayer,
   type VideoPlayerFactory,
 } from "@/lib/watch/video-player";
+import { readSpeed, writeSpeed } from "@/lib/watch/speed";
 
 export const VideoPlayerFactoryContext =
   createContext<VideoPlayerFactory>(youtubePlayerFactory);
@@ -56,7 +57,7 @@ export function useVideoPlayer(
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [playing, setPlaying] = useState(false);
   const [durationMs, setDurationMs] = useState<number | null>(null);
-  const [rate, setRateState] = useState(1);
+  const [rate, setRateState] = useState(readSpeed);
   const [volume, setVolumeState] = useState(100);
   const [muted, setMuted] = useState(false);
 
@@ -74,6 +75,8 @@ export function useVideoPlayer(
         onReady: () => {
           if (disposed) return;
           host.querySelector("iframe")?.setAttribute("tabindex", "-1");
+          const speed = readSpeed();
+          if (speed !== 1) playerRef.current?.setPlaybackRate(speed);
           const seconds = playerRef.current?.getDuration() ?? 0;
           setDurationMs(seconds > 0 ? Math.round(seconds * 1000) : null);
           setStatus("ready");
@@ -159,6 +162,7 @@ export function useVideoPlayer(
 
   const setRate = useCallback((next: number) => {
     playerRef.current?.setPlaybackRate(next);
+    writeSpeed(next);
     setRateState(next);
   }, []);
 
