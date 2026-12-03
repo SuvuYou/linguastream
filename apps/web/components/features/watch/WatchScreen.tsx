@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, PanelRightClose, PanelRightOpen } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProcessingToasts from "@/components/features/processing/ProcessingToasts";
 import { Sonner } from "@/components/ui/sonner";
@@ -22,6 +23,9 @@ import { ApiRequestError } from "@/lib/api/client";
 import { nextLoop, type AbLoop } from "@/lib/watch/ab-loop";
 import { lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
+import { readTheater, writeTheater } from "@/lib/watch/theater";
+import { withViewTransition } from "@/lib/view-transition";
+import { cn } from "@/lib/utils";
 import type {
   Line,
   LineEnd,
@@ -31,6 +35,7 @@ import type {
 import ControlBar from "./ControlBar";
 import { LINE_END_MODES } from "./PlayerSettingsMenu";
 import SidebarTabs, { type SidebarTab } from "./SidebarTabs";
+import SubtitleLines from "./SubtitleLines";
 import TranscriptPanel, { trackState } from "./TranscriptPanel";
 import TranslateButton from "./TranslateButton";
 import { useWordPopup } from "./useWordPopup";
@@ -45,17 +50,32 @@ const LINE_KEYS: Record<string, keyof LineTargets> = {
   KeyD: "next",
 };
 
+const NORMAL_WIDTH = "calc((100dvh - 11rem) * 16 / 9)";
+
+const THEATER_GLOW = {
+  backgroundImage: "radial-gradient(60% 55% at 50% 38%, var(--a14) 0%, transparent 70%)",
+};
+
 function Layout({
   header,
   stage,
+  controls,
   side,
+  theater = false,
+  sideHidden = false,
+  theaterWidth,
 }: {
   header: React.ReactNode;
   stage: React.ReactNode;
+  controls?: React.ReactNode;
   side: React.ReactNode;
+  theater?: boolean;
+  sideHidden?: boolean;
+  theaterWidth?: string;
 }) {
+  const width = { maxWidth: theater && theaterWidth ? theaterWidth : NORMAL_WIDTH };
   return (
-    <div className="@container h-dvh bg-background text-foreground">
+    <div className="@container h-dvh bg-background text-foreground" style={theater ? THEATER_GLOW : undefined}>
       <div className="flex h-full flex-col">
         {header}
         <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-4 @min-[960px]:flex-row @max-[600px]:gap-0 @max-[600px]:px-0 @max-[600px]:pb-0">
@@ -63,9 +83,36 @@ function Layout({
             aria-label="Video"
             className="flex min-w-0 shrink-0 flex-col gap-3 @min-[960px]:flex-1 @max-[600px]:gap-0"
           >
-            {stage}
+            <div
+              className={cn(
+                "mx-auto flex w-full flex-col gap-3 @max-[600px]:max-w-none! @max-[600px]:gap-0",
+                theater && "@min-[960px]:min-h-0 @min-[960px]:flex-1 @min-[960px]:justify-center",
+              )}
+              style={width}
+            >
+              {stage}
+            </div>
+            {controls && (
+              <div
+                data-controls=""
+                className={cn(
+                  "mx-auto w-full [view-transition-name:watch-controls] @max-[600px]:max-w-none!",
+                  theater && "@min-[960px]:mt-auto",
+                )}
+                style={width}
+              >
+                {controls}
+              </div>
+            )}
           </section>
-          <div className="flex min-h-0 flex-1 flex-col @min-[960px]:w-[clamp(360px,30cqi,460px)] @min-[960px]:flex-none">
+          <div
+            data-sidebar=""
+            inert={sideHidden}
+            className={cn(
+              "flex min-h-0 flex-1 flex-col overflow-hidden [view-transition-name:watch-sidebar] @min-[960px]:w-[clamp(360px,30cqi,460px)] @min-[960px]:flex-none",
+              sideHidden && "hidden",
+            )}
+          >
             {side}
           </div>
         </div>
@@ -141,6 +188,20 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
   const lineList = lines.lines;
   const lineEnd = preferences.line_end;
   const [loop, setLoop] = useState<AbLoop | null>(null);
+  const [theater, setTheater] = useState(readTheater);
+  const toggleTheater = useCallback(() => {
+    writeTheater(!theater);
+    withViewTransition(() => setTheater(!theater));
+  }, [theater]);
+  const openTranscriptRef = useRef<HTMLButtonElement>(null);
+  const collapseRef = useRef<HTMLButtonElement>(null);
+  const focusAfterToggle = useRef<"open" | "collapse" | null>(null);
+  useEffect(() => {
+    const target = focusAfterToggle.current;
+    focusAfterToggle.current = null;
+    if (target === "open") openTranscriptRef.current?.focus();
+    if (target === "collapse") collapseRef.current?.focus();
+  }, [theater]);
   useLineEnd(clock, lineList, lineEnd, player, loop);
   const setLineEnd = useCallback(
     (mode: LineEnd) => updatePreferences({ line_end: mode }),
@@ -216,12 +277,50 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       run: toggle,
     },
     { code: "KeyR", enabled: player.status === "ready", run: cycleLineEnd },
+    { code: "KeyT", run: toggleTheater },
     ...Object.entries(LINE_KEYS).map(([code, target]) => ({
       code,
       enabled: navigable,
       run: () => jumpToLine(target),
     })),
   ]);
+
+  const styles = preferences.subtitle_style;
+  const slotHeight = Math.ceil(styles.original.size * 1.5 * 2 + styles.translation.size * 1.5 + 44);
+  const theaterWidth = `min(1600px, calc((100dvh - 13rem - ${slotHeight}px) * 16 / 9))`;
+  const subtitles = (placement: "overlay" | "below") => (
+    <SubtitleLines
+      lines={lines.lines}
+      clock={clock}
+      language={video.language}
+      translationLanguage={video.translation_language}
+      visibility={visibility}
+      words={words}
+      wordTimed={markSpoken}
+      colours={colours}
+      styles={preferences.subtitle_style}
+      actions={navigable ? lineActions : undefined}
+      reading={reading}
+      placement={placement}
+    />
+  );
+  const sidebarHeader = (
+    <>
+      <Button
+        ref={collapseRef}
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Collapse sidebar"
+        onClick={() => {
+          focusAfterToggle.current = "open";
+          toggleTheater();
+        }}
+      >
+        <PanelRightClose />
+      </Button>
+      <SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />
+    </>
+  );
 
   return (
     <Layout
@@ -232,56 +331,67 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           durationMs={video.duration_ms}
           language={video.language}
           action={
-            <TranslateButton
-              videoId={video.id}
-              translation={video.translation}
-            />
+            <>
+              <TranslateButton
+                videoId={video.id}
+                translation={video.translation}
+              />
+              {theater && (
+                <Button
+                  ref={openTranscriptRef}
+                  variant="secondary"
+                  onClick={() => {
+                    focusAfterToggle.current = "collapse";
+                    toggleTheater();
+                  }}
+                >
+                  <PanelRightOpen aria-hidden="true" />
+                  Open transcript
+                </Button>
+              )}
+            </>
           }
         />
       }
       stage={
         <>
-          <VideoStage
-            hostRef={hostRef}
-            status={player.status}
-            onToggle={toggle}
-            visibility={visibility}
-            lines={lines.lines}
-            clock={clock}
-            language={video.language}
-            translationLanguage={video.translation_language}
-            words={words}
-            wordTimed={markSpoken}
-            colours={colours}
-            subtitleStyle={preferences.subtitle_style}
-            lineActions={navigable ? lineActions : undefined}
-            reading={reading}
-          />
+          <VideoStage hostRef={hostRef} status={player.status} theater={theater} onToggle={toggle}>
+            {!theater && subtitles("overlay")}
+          </VideoStage>
+          {theater && (
+            <div data-subtitle-slot="" className="shrink-0 [view-transition-name:watch-subtitles]" style={{ height: slotHeight }}>
+              {subtitles("below")}
+            </div>
+          )}
           {popup}
-          <ControlBar
-            player={player}
-            clock={clock}
-            fallbackDurationMs={video.duration_ms}
-            lines={navigable ? lineList : null}
-            onJumpToLine={jumpToLine}
-            lineEnd={lineEnd}
-            onLineEnd={setLineEnd}
-            loop={loop}
-            onClearLoop={() => setLoop(null)}
-            subtitles={{
-              visibility,
-              language: video.language,
-              translationLanguage: video.translation_language,
-              onChange: setVisibility,
-            }}
-          />
         </>
+      }
+      controls={
+        <ControlBar
+          player={player}
+          clock={clock}
+          fallbackDurationMs={video.duration_ms}
+          lines={navigable ? lineList : null}
+          onJumpToLine={jumpToLine}
+          lineEnd={lineEnd}
+          onLineEnd={setLineEnd}
+          loop={loop}
+          onClearLoop={() => setLoop(null)}
+          theater={theater}
+          onTheater={toggleTheater}
+          subtitles={{
+            visibility,
+            language: video.language,
+            translationLanguage: video.translation_language,
+            onChange: setVisibility,
+          }}
+        />
       }
       side={
         details ??
         (shownTab === "words" ? (
           <WordsPanel
-            tabs={<SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />}
+            tabs={sidebarHeader}
             words={packWords}
             language={video.language}
             colours={colours}
@@ -303,10 +413,13 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           loop={loop}
           onLoop={navigable ? loopFrom : undefined}
           onSeek={player.seek}
-          tabs={<SidebarTabs tabs={tabs} value={shownTab} onChange={setTab} />}
+          tabs={sidebarHeader}
         />
         ))
       }
+      theater={theater}
+      sideHidden={theater && !details}
+      theaterWidth={theaterWidth}
     />
   );
 }

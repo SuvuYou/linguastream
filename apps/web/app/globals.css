@@ -63,3 +63,11 @@
   color: var(--highlight-color);
   transform: translateY(-0.5rem);
 }
+
+::view-transition-group(watch-video),
+::view-transition-group(watch-subtitles),
+::view-transition-group(watch-controls),
+::view-transition-group(watch-sidebar) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}

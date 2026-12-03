@@ -1,46 +1,29 @@
 "use client";
 
-import type { Line, SubtitleStyle, SubtitleVisibility, WordColours } from "@linguastream/contracts";
 import type { RefObject } from "react";
-import type { ReadingPause } from "@/hooks/useReadingPause";
-import type { LineActions } from "@/hooks/useSavedLines";
 import type { PlayerStatus } from "@/hooks/useVideoPlayer";
-import type { PlaybackClock } from "@/lib/watch/playback-clock";
-import SubtitleLines, { type SubtitleWordActions } from "./SubtitleLines";
+import { cn } from "@/lib/utils";
 
 export default function VideoStage({
   hostRef,
   status,
-  lines,
-  clock,
-  language,
-  translationLanguage,
-  visibility,
-  words,
-  wordTimed,
-  colours,
-  subtitleStyle,
-  lineActions,
-  reading,
+  theater = false,
   onToggle,
+  children,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
   status: PlayerStatus;
-  lines: readonly Line[];
-  clock: PlaybackClock;
-  language: string;
-  translationLanguage: string | null;
-  visibility: SubtitleVisibility;
-  words: SubtitleWordActions;
-  wordTimed: boolean;
-  colours: WordColours;
-  subtitleStyle: SubtitleStyle;
-  lineActions?: LineActions;
-  reading?: ReadingPause;
+  theater?: boolean;
   onToggle(): void;
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="@container relative mx-auto aspect-video w-full max-w-[calc((100dvh-11rem)*16/9)] overflow-hidden rounded-3xl bg-inset @max-[600px]:max-w-none @max-[600px]:rounded-none">
+    <div
+      className={cn(
+        "@container relative mx-auto aspect-video w-full overflow-hidden rounded-3xl bg-inset [view-transition-name:watch-video] @max-[600px]:max-w-none @max-[600px]:rounded-none",
+        theater && "shadow-[0_30px_80px_rgba(0,0,0,0.5)]",
+      )}
+    >
       <div
         ref={hostRef}
         onClick={onToggle}
@@ -60,19 +43,7 @@ export default function VideoStage({
           This video can&apos;t play here. The transcript still works.
         </div>
       )}
-      <SubtitleLines
-        lines={lines}
-        clock={clock}
-        language={language}
-        translationLanguage={translationLanguage}
-        visibility={visibility}
-        words={words}
-        wordTimed={wordTimed}
-        colours={colours}
-        styles={subtitleStyle}
-        actions={lineActions}
-        reading={reading}
-      />
+      {children}
     </div>
   );
 }

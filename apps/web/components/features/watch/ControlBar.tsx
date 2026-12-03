@@ -8,6 +8,7 @@ import {
   SkipBack,
   SkipForward,
   Volume2,
+  RectangleHorizontal,
   VolumeX,
   X,
 } from "lucide-react";
@@ -91,6 +92,8 @@ export default function ControlBar({
   onLineEnd,
   loop = null,
   onClearLoop,
+  theater = false,
+  onTheater,
   subtitles,
 }: {
   player: VideoPlayerControls;
@@ -102,6 +105,8 @@ export default function ControlBar({
   onLineEnd(mode: LineEnd): void;
   loop?: AbLoop | null;
   onClearLoop?(): void;
+  theater?: boolean;
+  onTheater?(): void;
   subtitles: {
     visibility: SubtitleVisibility;
     language: string;
@@ -184,6 +189,19 @@ export default function ControlBar({
         aria-label="Volume"
         className="mx-1 w-20 data-disabled:opacity-45 @max-[600px]:hidden"
       />
+      {onTheater && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onTheater}
+          aria-label="Theater mode (T)"
+          aria-keyshortcuts="T"
+          aria-pressed={theater}
+          className={`${iconButton} aria-pressed:bg-tab-on aria-pressed:text-accent-text`}
+        >
+          <RectangleHorizontal className="size-5" />
+        </Button>
+      )}
       <PlayerSettingsMenu
         lineEnd={lineEnd}
         rate={player.rate}

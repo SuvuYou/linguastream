@@ -156,6 +156,7 @@ export default function SubtitleLines({
   styles,
   actions,
   reading,
+  placement = "overlay",
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -168,6 +169,7 @@ export default function SubtitleLines({
   styles: SubtitleStyle;
   actions?: LineActions;
   reading?: ReadingPause;
+  placement?: "overlay" | "below";
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
@@ -182,7 +184,11 @@ export default function SubtitleLines({
   return (
     <div
       aria-live="off"
-      className="pointer-events-none absolute inset-x-0 bottom-[6%] flex flex-col items-center gap-1.5 px-6 text-center @max-[600px]:px-3"
+      data-placement={placement}
+      className={cn(
+        "pointer-events-none flex flex-col items-center gap-1.5 px-6 text-center @max-[600px]:px-3",
+        placement === "overlay" ? "absolute inset-x-0 bottom-[6%]" : "relative justify-start py-2",
+      )}
     >
       {(words.pausedForWord || reading?.paused) && (
         <span className="flex items-center gap-1.5 rounded-full bg-glass px-2.5 py-1 text-xs text-text-2 backdrop-blur-[16px]">

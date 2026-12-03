@@ -296,6 +296,55 @@ describe("WatchScreen", () => {
     expect(panel.queryByText("Loop start")).toBeNull();
   });
 
+  it("collapses the sidebar into theater mode with the subtitles below the video", async () => {
+    renderWatch(MOCK_VIDEO_IDS.normal);
+    const lines = mockVideos[MOCK_VIDEO_IDS.normal]!.lines;
+    await waitFor(() => expect(screen.getByRole("button", { name: "Play (Space)" })).toBeEnabled());
+    const user = userEvent.setup();
+    await user.click((await firstLine(lines[0]!.text)).closest("button")!);
+    expect(document.querySelector('[data-placement="overlay"]')).toBeInTheDocument();
+    const normalControls = document.querySelector("[data-controls]") as HTMLElement;
+    expect(normalControls).not.toHaveClass("@min-[960px]:mt-auto");
+    expect(normalControls).toHaveClass("mx-auto");
+    expect(normalControls.style.maxWidth).toContain("11rem");
+
+    await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(document.querySelector("[data-sidebar]")).toHaveAttribute("inert");
+    expect(document.querySelector("[data-sidebar]")).not.toHaveAttribute("aria-hidden");
+    expect(screen.getByRole("button", { name: "Open transcript" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Theater mode (T)" })).toHaveAttribute("aria-pressed", "true");
+    const below = document.querySelector('[data-placement="below"]') as HTMLElement;
+    expect(below).toBeInTheDocument();
+    expect(document.querySelector('[data-placement="overlay"]')).toBeNull();
+    expect(below.querySelector('p[lang="de"]')).toHaveTextContent(lines[0]!.text);
+    expect(within(below).getByRole("toolbar", { name: "Line actions" })).toBeInTheDocument();
+    const slot = document.querySelector("[data-subtitle-slot]") as HTMLElement;
+    expect(slot.style.height).toBe("157px");
+    const controls = document.querySelector("[data-controls]") as HTMLElement;
+    expect(controls).toHaveClass("@min-[960px]:mt-auto", "mx-auto");
+    expect(controls.style.maxWidth).toContain("1600px");
+    expect(window.localStorage.getItem("theater-mode")).toBe("on");
+    window.localStorage.clear();
+  });
+
+  it("opens in remembered theater mode and leaves it with Open transcript, T or the button", async () => {
+    window.localStorage.setItem("theater-mode", "on");
+    renderWatch(MOCK_VIDEO_IDS.normal);
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Open transcript" })).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Open transcript" }));
+    expect(await screen.findByRole("complementary", { name: "Transcript" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Open transcript" })).toBeNull();
+
+    await user.keyboard("t");
+    expect(screen.getByRole("button", { name: "Theater mode (T)" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Theater mode (T)" }));
+    expect(screen.getByRole("button", { name: "Theater mode (T)" })).toHaveAttribute("aria-pressed", "false");
+    expect(window.localStorage.getItem("theater-mode")).toBe("off");
+    window.localStorage.clear();
+  });
+
   it("follows playback and offers to come back after the user scrolls", async () => {
     const fake = renderWatch(MOCK_VIDEO_IDS.normal);
     const lines = mockVideos[MOCK_VIDEO_IDS.normal]!.lines;
