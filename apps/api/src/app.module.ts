@@ -11,6 +11,7 @@ import { PreferencesModule } from "./preferences/preferences.module";
 import { SearchModule } from "./search/search.module";
 import { ProcessingModule } from "./processing/processing.module";
 import { ReviewModule } from "./review/review.module";
+import { SavedLinesModule } from "./saved-lines/saved-lines.module";
 import { UsageModule } from "./usage/usage.module";
 import { UsersModule } from "./users/users.module";
 import { VideosModule } from "./videos/videos.module";
@@ -33,6 +34,7 @@ import { VocabularyModule } from "./vocabulary/vocabulary.module";
     PlacementModule,
     SearchModule,
     NotebookModule,
+    SavedLinesModule,
   ],
   controllers: [HealthController],
 })

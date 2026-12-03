@@ -16,3 +16,4 @@ export * from "./coverage.js";
 export * from "./search.js";
 export * from "./review.js";
 export * from "./vocabulary.js";
+export * from "./saved-lines.js";

@@ -9,12 +9,14 @@ import type {
 } from "@linguastream/contracts";
 import { Pause } from "lucide-react";
 import { Fragment, useMemo } from "react";
+import type { LineActions } from "@/hooks/useSavedLines";
 import { cn } from "@/lib/utils";
 import { subtitleColour } from "@/lib/watch/colours";
 import { activeIndex } from "@/lib/watch/lines";
 import { subtitleStyle, wordInkVariables } from "@/lib/watch/subtitle-style";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
+import LineToolbar from "./LineToolbar";
 import {
   splitToken,
   statusOf,
@@ -151,6 +153,7 @@ export default function SubtitleLines({
   wordTimed,
   colours,
   styles,
+  actions,
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -161,6 +164,7 @@ export default function SubtitleLines({
   wordTimed: boolean;
   colours: WordColours;
   styles: SubtitleStyle;
+  actions?: LineActions;
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
   const line = index >= 0 ? lines[index] : undefined;
@@ -184,19 +188,22 @@ export default function SubtitleLines({
         </span>
       )}
       {showOriginal && (
-        <p
-          lang={language}
-          {...blurProps(visibility.original)}
-          style={{ ...subtitleStyle(styles.original), ...wordInkVariables(colours, styles.original) }}
-          className={cn(
-            "rounded-md px-4 py-1 leading-normal",
-            blurClass(visibility.original),
-          )}
-        >
-          <SubtitleText visibility={visibility.original}>
-            <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} />
-          </SubtitleText>
-        </p>
+        <div className="group/line pointer-events-auto relative max-w-full">
+          <p
+            lang={language}
+            {...blurProps(visibility.original)}
+            style={{ ...subtitleStyle(styles.original), ...wordInkVariables(colours, styles.original) }}
+            className={cn(
+              "rounded-md px-4 py-1 leading-normal",
+              blurClass(visibility.original),
+            )}
+          >
+            <SubtitleText visibility={visibility.original}>
+              <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} />
+            </SubtitleText>
+          </p>
+          {actions && <LineToolbar line={line} actions={actions} />}
+        </div>
       )}
       {showTranslation && (
         <p

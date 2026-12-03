@@ -30,6 +30,7 @@ model User {
   vocabularyWords VocabularyWord[]
   sensePicks      SensePick[]
   decks           Deck[]
+  savedLines      SavedLine[]
 
   @@map("users")
 }
@@ -48,6 +49,7 @@ model Video {
   tracks      Track[]
   lemmaCounts VideoLemmaCount[]
   connections Connection[]
+  savedLines  SavedLine[]
 
   @@unique([userId, youtubeVideoId])
   @@map("videos")
@@ -103,6 +105,7 @@ model Line {
   track        Track             @relation(fields: [trackId], references: [id], onDelete: Cascade)
   translations LineTranslation[]
   connections  Connection[]
+  savedLines   SavedLine[]
 
   @@unique([trackId, index])
   @@index([lemmas], type: Gin)
@@ -232,6 +235,27 @@ model Connection {
   @@index([videoId])
   @@index([lineId])
   @@map("connections")
+}
+
+model SavedLine {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  videoId     String   @map("video_id") @db.Uuid
+  lineId      String?  @map("line_id") @db.Uuid
+  startMs     Int      @map("start_ms")
+  endMs       Int      @map("end_ms")
+  text        String
+  translation String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  line  Line? @relation(fields: [lineId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, lineId])
+  @@index([videoId])
+  @@index([lineId])
+  @@map("saved_lines")
 }
 
 model Deck {
