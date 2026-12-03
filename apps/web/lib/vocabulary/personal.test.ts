@@ -4,10 +4,10 @@ import { editableSense, personalTranslation, senseRefFor } from "./personal";
 
 const sense = (gloss: string) => ({ gloss, glosses: [gloss], tags: [], example: null, example_en: null });
 const aber: DictionaryEntry[] = [
-  { word: "aber", pos: "conj", gender: null, plural: null, flags: [], senses: [sense("but")] },
-  { word: "aber", pos: "adv", gender: null, plural: null, flags: [], senses: [sense("however"), sense("again")] },
+  { word: "aber", pos: "conj", gender: null, plural: null, flags: [], senses: [sense("but")], ipa: [], syllables: [] },
+  { word: "aber", pos: "adv", gender: null, plural: null, flags: [], senses: [sense("however"), sense("again")], ipa: [], syllables: [] },
 ];
-const hund: DictionaryEntry[] = [{ word: "Hund", pos: "noun", gender: "m", plural: null, flags: [], senses: [sense("dog")] }];
+const hund: DictionaryEntry[] = [{ word: "Hund", pos: "noun", gender: "m", plural: null, flags: [], senses: [sense("dog")], ipa: [], syllables: [] }];
 
 const personal = (fields: Partial<PersonalMeaning> = {}): PersonalMeaning => ({
   word_id: "w1",

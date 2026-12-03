@@ -28,6 +28,11 @@ export const kaikki = {
     word: "anfangen",
     pos: "verb",
     categories: [{ name: "German verbs using haben as auxiliary" }],
+    sounds: [{ ipa: "/ˈanˌfaŋən/" }, { ipa: "[ˈanˌfaŋən]" }],
+    hyphenations: [{ parts: ["an", "fan", "gen"] }],
+    etymology_text: "From Middle High German anevāhen. Equivalent to an- + fangen.",
+    related: [{ word: "Anfang", tags: ["masculine"] }, { word: "von vorn anfangen" }],
+    synonyms: [{ word: "beginnen", english: "less frequent in common speech" }],
     forms: [
       { form: "fängt an", tags: ["present", "singular", "third-person"] },
       { form: "angefangen", tags: ["participle", "past"] },

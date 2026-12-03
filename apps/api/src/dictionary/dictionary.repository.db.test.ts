@@ -3,13 +3,48 @@ import { DictionaryRepository } from "./dictionary.repository";
 
 const repo = new DictionaryRepository();
 
-async function entry(word: string, pos: string, senses: object[], extra: { gender?: string; flags?: string[] } = {}) {
+async function entry(
+  word: string,
+  pos: string,
+  senses: object[],
+  extra: { gender?: string; flags?: string[]; ipa?: string[]; syllables?: string[]; etymology?: string; relations?: object } = {},
+) {
   await db.dictionaryEntry.create({
     data: { language: "de", word, wordLower: word.toLowerCase(), pos, senses, senseCount: senses.length, ...extra },
   });
 }
 
 describe("DictionaryRepository (Postgres)", () => {
+  it("serves IPA and syllables with the entries, and relations and etymology per lemma", async () => {
+    const relations = {
+      phrases: [{ word: "auf den Hund kommen", tags: [], note: null }],
+      related: [{ word: "Hundeblick", tags: [], note: null }],
+      synonyms: [{ word: "Köter", tags: ["derogatory"], note: null }],
+      antonyms: [],
+    };
+    await entry("Hund", "noun", [{ gloss: "dog" }, { gloss: "scoundrel" }], {
+      ipa: ["/hʊnt/"],
+      syllables: ["Hund"],
+      etymology: "From Middle High German hunt.",
+      relations,
+    });
+    await entry("hund", "verb", [{ gloss: "to hound" }]);
+
+    expect((await repo.fullEntries("de", "Hund")).map((e) => [e.word, e.ipa, e.syllables])).toEqual([
+      ["Hund", ["/hʊnt/"], ["Hund"]],
+      ["hund", [], []],
+    ]);
+    expect(await repo.relations("de", "hund")).toEqual([
+      { word: "Hund", pos: "noun", ...relations },
+      { word: "hund", pos: "verb", phrases: [], related: [], synonyms: [], antonyms: [] },
+    ]);
+    expect(await repo.etymology("de", "HUND")).toEqual([
+      { word: "Hund", pos: "noun", etymology: "From Middle High German hunt." },
+      { word: "hund", pos: "verb", etymology: null },
+    ]);
+    expect(await repo.relations("de", "Katze")).toEqual([]);
+  });
+
   it("knows whether a language is imported", async () => {
     expect(await new DictionaryRepository().isImported("de")).toBe(false);
     await entry("Hund", "noun", [{ gloss: "dog" }]);

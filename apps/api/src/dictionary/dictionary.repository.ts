@@ -2,6 +2,9 @@ import { Injectable } from "@nestjs/common";
 import type {
   DictionaryEntry,
   DictionarySense,
+  EntryEtymology,
+  EntryRelations,
+  RelatedTerm,
   WordForm,
 } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
@@ -13,6 +16,8 @@ export const DICTIONARY_LANGUAGE = "de";
 const VERB_POS = ["verb"];
 
 const FORMS_LIMIT = 300;
+
+type RelationKind = "phrases" | "related" | "synonyms" | "antonyms";
 
 interface Sense {
   gloss?: string;
@@ -111,12 +116,41 @@ export class DictionaryRepository {
         plural: true,
         flags: true,
         senses: true,
+        ipa: true,
+        syllables: true,
       },
     });
     return rows.map((row) => ({
       ...row,
       senses: ((row.senses as Sense[] | null) ?? []).map(fullSense),
     }));
+  }
+
+  async relations(language: string, lemma: string): Promise<EntryRelations[]> {
+    const rows = await db.dictionaryEntry.findMany({
+      where: { language, wordLower: lemma.toLowerCase() },
+      orderBy: [{ senseCount: "desc" }, { id: "asc" }],
+      select: { word: true, pos: true, relations: true },
+    });
+    return rows.map((row) => {
+      const stored = (row.relations ?? {}) as Partial<Record<RelationKind, RelatedTerm[]>>;
+      return {
+        word: row.word,
+        pos: row.pos,
+        phrases: stored.phrases ?? [],
+        related: stored.related ?? [],
+        synonyms: stored.synonyms ?? [],
+        antonyms: stored.antonyms ?? [],
+      };
+    });
+  }
+
+  async etymology(language: string, lemma: string): Promise<EntryEtymology[]> {
+    return db.dictionaryEntry.findMany({
+      where: { language, wordLower: lemma.toLowerCase() },
+      orderBy: [{ senseCount: "desc" }, { id: "asc" }],
+      select: { word: true, pos: true, etymology: true },
+    });
   }
 
   async forms(language: string, lemma: string): Promise<WordForm[]> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFrequencyLine, parseLine } from "../src/dictionary/wiktextract.js";
+import { RELATIONS_LIMIT, parseFrequencyLine, parseLine } from "../src/dictionary/wiktextract.js";
 import { kaikki } from "./helpers/kaikki.js";
 
 const parse = (entry: object) => parseLine(JSON.stringify(entry));
@@ -23,6 +23,10 @@ describe("parseLine", () => {
         },
         { gloss: "scoundrel", glosses: ["scoundrel"], tags: ["derogatory"], example: null, example_en: null },
       ],
+      ipa: [],
+      syllables: [],
+      etymology: null,
+      relations: { phrases: [], related: [], synonyms: [], antonyms: [] },
     });
     expect(forms.map((f) => f.form)).toEqual(["Hund", "Hunde", "Hundes"]);
     expect(forms.every((f) => f.lemma === "Hund" && f.pos === "noun")).toBe(true);
@@ -65,5 +69,67 @@ describe("parseFrequencyLine", () => {
     expect(parseFrequencyLine("broken")).toBeNull();
     expect(parseFrequencyLine("a b c")).toBeNull();
     expect(parseFrequencyLine("x -3")).toBeNull();
+  });
+});
+
+describe("parseLine extras", () => {
+  const hund = {
+    ...kaikki.hund,
+    sounds: [
+      { ipa: "/hʊnt/" },
+      { rhymes: "-ʊnt" },
+      { audio: "De-Hund.ogg", ogg_url: "https://upload.wikimedia.org/x.ogg" },
+      { ipa: "[hʊnt]" },
+      { ipa: "/hʊnt/" },
+    ],
+    hyphenations: [{ parts: [] }, { parts: ["Hund"] }],
+    etymology_text:
+      "Etymology tree\nProto-Indo-European *ḱwṓder.\nProto-Germanic *hundaz\nGerman Hund\nInherited from Middle High German hunt, from Old High German hunt.\nCognates\nCognates include Dutch hond, English hound.",
+    related: [
+      { word: "auf den Hund kommen", _dis1: "0 0" },
+      { word: "Hundeblick" },
+      { tags: ["masculine"], word: "Hundefreund" },
+      { word: "Hund" },
+      { word: "Hundeblick" },
+    ],
+    derived: [{ word: "Schäferhund" }, { word: "da liegt der Hund begraben" }],
+    synonyms: [{ tags: ["childish"], word: "Wauwau" }, { word: "Köter" }],
+    senses: [
+      ...kaikki.hund.senses,
+      { glosses: ["coward"], synonyms: [{ word: "Köter" }, { word: "Feigling", english: "coward" }], antonyms: [{ word: "Held" }] },
+    ],
+  };
+
+  it("reads IPA without duplicates, the first syllable split and the etymology without its tree", () => {
+    const { entry } = parse(hund);
+    expect(entry!.ipa).toEqual(["/hʊnt/", "[hʊnt]"]);
+    expect(entry!.syllables).toEqual(["Hund"]);
+    expect(entry!.etymology).toBe(
+      "Inherited from Middle High German hunt, from Old High German hunt.\nCognates\nCognates include Dutch hond, English hound.",
+    );
+    const plain = parse({ ...kaikki.anfangen, etymology_text: "From Middle High German anevāhen. Equivalent to an- + fangen." });
+    expect(plain.entry!.etymology).toBe("From Middle High German anevāhen. Equivalent to an- + fangen.");
+    expect(parse({ ...kaikki.anfangen, hyphenations: [{ parts: ["an", "fan", "gen"] }] }).entry!.syllables).toEqual(["an", "fan", "gen"]);
+  });
+
+  it("splits phrases from related words and gathers synonyms and antonyms from the entry and its senses", () => {
+    const { relations } = parse(hund).entry!;
+    expect(relations.phrases.map((t) => t.word)).toEqual(["da liegt der Hund begraben", "auf den Hund kommen"]);
+    expect(relations.related).toEqual([
+      { word: "Schäferhund", tags: [], note: null },
+      { word: "Hundeblick", tags: [], note: null },
+      { word: "Hundefreund", tags: ["masculine"], note: null },
+    ]);
+    expect(relations.synonyms).toEqual([
+      { word: "Wauwau", tags: ["childish"], note: null },
+      { word: "Köter", tags: [], note: null },
+      { word: "Feigling", tags: [], note: "coward" },
+    ]);
+    expect(relations.antonyms).toEqual([{ word: "Held", tags: [], note: null }]);
+  });
+
+  it("caps each list", () => {
+    const many = Array.from({ length: RELATIONS_LIMIT + 50 }, (_, i) => ({ word: `Hund${i}` }));
+    expect(parse({ ...kaikki.hund, related: many }).entry!.relations.related).toHaveLength(RELATIONS_LIMIT);
   });
 });

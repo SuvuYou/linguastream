@@ -60,9 +60,38 @@ export const DictionaryEntry = z.object({
   plural: z.string().nullable(),
   flags: z.array(z.string()),
   senses: z.array(DictionarySense),
+  ipa: z.array(z.string()).default([]),
+  syllables: z.array(z.string()).default([]),
 });
 
 export type DictionaryEntry = z.infer<typeof DictionaryEntry>;
+
+export const RelatedTerm = z.object({
+  word: z.string(),
+  tags: z.array(z.string()),
+  note: z.string().nullable(),
+});
+
+export type RelatedTerm = z.infer<typeof RelatedTerm>;
+
+export const EntryRelations = z.object({
+  word: z.string(),
+  pos: z.string(),
+  phrases: z.array(RelatedTerm),
+  related: z.array(RelatedTerm),
+  synonyms: z.array(RelatedTerm),
+  antonyms: z.array(RelatedTerm),
+});
+
+export type EntryRelations = z.infer<typeof EntryRelations>;
+
+export const EntryEtymology = z.object({
+  word: z.string(),
+  pos: z.string(),
+  etymology: z.string().nullable(),
+});
+
+export type EntryEtymology = z.infer<typeof EntryEtymology>;
 
 export const AiWordEntry = z.object({
   pos: z.string().nullable(),
@@ -246,4 +275,31 @@ export const setWordSenseRoute = defineRoute({
   params: lookupWordRoute.params,
   body: SetWordSense,
   response: WordSense,
+});
+
+const dictionaryParams = z.object({
+  language: z.string().min(2).max(16),
+  lemma: z.string().trim().min(1).max(WORD_LEMMA_MAX),
+});
+
+export const WordRelations = z.object({ entries: z.array(EntryRelations) });
+
+export type WordRelations = z.infer<typeof WordRelations>;
+
+export const getWordRelationsRoute = defineRoute({
+  method: "GET",
+  path: "/api/dictionary/:language/:lemma/related",
+  params: dictionaryParams,
+  response: WordRelations,
+});
+
+export const WordEtymology = z.object({ entries: z.array(EntryEtymology) });
+
+export type WordEtymology = z.infer<typeof WordEtymology>;
+
+export const getWordEtymologyRoute = defineRoute({
+  method: "GET",
+  path: "/api/dictionary/:language/:lemma/etymology",
+  params: dictionaryParams,
+  response: WordEtymology,
 });

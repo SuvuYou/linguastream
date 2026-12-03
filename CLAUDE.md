@@ -103,7 +103,7 @@ Language-learning web app plus a Chrome extension: YouTube videos with dual subt
 - Jellyfin, Meilisearch, WhisperX, LibreTranslate, DeepL, server yt-dlp and the `ml/` ingest script were removed (Foundation card [3]). Don't bring them back. Adding videos returns with the extension (B1); library search is back on Postgres (`GET /api/library/search`, changes 049/050). `/api/watch/[id]/stream` returns 404 on purpose.
 - Uploads are postponed (D-066): don't extend or remove Plyr or video upload yet. The Plyr players stay even though nothing feeds them a stream URL right now.
 - Package manager: pnpm (never npm or yarn). Run a command in one workspace with `pnpm --filter @linguastream/<name> <script>`.
-- Migrations: `pnpm db:migrate` (runs `prisma migrate dev` in `packages/db`). `DATABASE_URL` lives in the repo-root `.env`. Never `db push`. Never edit an applied migration.
+- Migrations: `pnpm db:migrate` (runs `prisma migrate dev`, then `prisma generate`, in `packages/db`; restart `pnpm dev` afterwards). `DATABASE_URL` lives in the repo-root `.env`. Never `db push`. Never edit an applied migration.
 - Queries Prisma can't express well (lemma arrays, full-text search, bulk imports) use raw SQL, kept in one place per module (D-085).
 - Every API route: authenticate (→ 401), validate input with Zod, keep DB queries in the data layer (`apps/web/lib/db-helpers/` today).
 - Await route `params` (Next 16).

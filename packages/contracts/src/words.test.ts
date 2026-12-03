@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  DictionaryEntry,
+  WordEtymology,
+  WordRelations,
+  getWordEtymologyRoute,
+  getWordRelationsRoute,
   SavedWord,
   SetWordStatus,
   WordLookup,
@@ -70,6 +75,8 @@ describe("word lookup contract", () => {
         plural: "Hunde",
         flags: [],
         senses: [{ gloss: "dog", glosses: ["dog"], tags: [], example: "Der Hund bellt.", example_en: "The dog barks." }],
+        ipa: ["/hʊnt/"],
+        syllables: ["Hund"],
       },
     ],
     forms: [
@@ -131,3 +138,32 @@ describe("sense contracts", () => {
   });
 });
 
+describe("dictionary extras contracts", () => {
+  it("defines the related and etymology routes per language and lemma", () => {
+    expect(getWordRelationsRoute.path).toBe("/api/dictionary/:language/:lemma/related");
+    expect(getWordEtymologyRoute.path).toBe("/api/dictionary/:language/:lemma/etymology");
+    expect(getWordRelationsRoute.params!.safeParse({ language: "de", lemma: "Hund" }).success).toBe(true);
+    expect(getWordRelationsRoute.params!.safeParse({ language: "de", lemma: " " }).success).toBe(false);
+    expect(getWordEtymologyRoute.params!.safeParse({ language: "d", lemma: "Hund" }).success).toBe(false);
+  });
+
+  it("defaults IPA and syllables to empty and parses relations", () => {
+    const entry = DictionaryEntry.parse({ word: "Hund", pos: "noun", gender: "m", plural: "Hunde", flags: [], senses: [] });
+    expect(entry).toMatchObject({ ipa: [], syllables: [] });
+    expect(
+      WordRelations.parse({
+        entries: [
+          {
+            word: "Hund",
+            pos: "noun",
+            phrases: [{ word: "auf den Hund kommen", tags: [], note: null }],
+            related: [],
+            synonyms: [{ word: "Köter", tags: ["derogatory"], note: null }],
+            antonyms: [],
+          },
+        ],
+      }).entries[0]!.phrases,
+    ).toHaveLength(1);
+    expect(WordEtymology.parse({ entries: [{ word: "Hund", pos: "noun", etymology: null }] }).entries).toHaveLength(1);
+  });
+});

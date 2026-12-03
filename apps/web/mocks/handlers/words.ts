@@ -8,13 +8,17 @@ import {
   type SetWordSense,
   setWordStatusRoute,
   type SetWordStatus,
+  getWordEtymologyRoute,
+  getWordRelationsRoute,
 } from "@linguastream/contracts";
 import { mockVideos } from "../fixtures/watch";
 import {
   mockSaveWord,
   mockSetWordSense,
   mockWordLookup,
+  mockWordEtymology,
   mockWordPack,
+  mockWordRelations,
   mockWordSense,
   mockWordUses,
   setMockWordStatus,
@@ -46,6 +50,8 @@ export const wordsHandlers = [
     const line = mockVideos[params.videoId!]?.lines.find((l) => l.index === Number(params.index));
     return line && mockSetWordSense(line, Number(params.i), body as SetWordSense);
   }),
+  mockRoute(getWordRelationsRoute, ({ params }) => mockWordRelations(decodeURIComponent(params.lemma!))),
+  mockRoute(getWordEtymologyRoute, ({ params }) => mockWordEtymology(decodeURIComponent(params.lemma!))),
   mockRoute(setWordStatusRoute, ({ body }) => {
     const change = body as SetWordStatus;
     setMockWordStatus(change.lemma, change.status);

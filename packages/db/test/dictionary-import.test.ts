@@ -38,6 +38,18 @@ describe("importDictionary (Postgres)", () => {
       ["Hund", "hund", "noun", 2],
     ]);
     expect(entries.find((e) => e.word === "anfangen")!.flags).toEqual(["reflexive", "separable"]);
+    expect(entries.find((e) => e.word === "anfangen")).toMatchObject({
+      ipa: ["/ˈanˌfaŋən/", "[ˈanˌfaŋən]"],
+      syllables: ["an", "fan", "gen"],
+      etymology: "From Middle High German anevāhen. Equivalent to an- + fangen.",
+      relations: {
+        phrases: [{ word: "von vorn anfangen", tags: [], note: null }],
+        related: [{ word: "Anfang", tags: ["masculine"], note: null }],
+        synonyms: [{ word: "beginnen", tags: [], note: "less frequent in common speech" }],
+        antonyms: [],
+      },
+    });
+    expect(entries.find((e) => e.word === "Hund")).toMatchObject({ ipa: [], syllables: [], etymology: null });
 
     const hunde = (await db.dictionaryForm.findMany({ where: { formLower: "hunde" } })).sort(
       (a, b) => a.lemma.localeCompare(b.lemma) || a.tags.length - b.tags.length,

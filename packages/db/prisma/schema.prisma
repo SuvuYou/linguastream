@@ -348,6 +348,10 @@ model DictionaryEntry {
   flags      String[] @default([])
   senses     Json
   senseCount Int      @map("sense_count")
+  ipa        String[] @default([])
+  syllables  String[] @default([])
+  etymology  String?
+  relations  Json     @default("{}")
 
   @@index([language, word])
   @@index([language, wordLower])

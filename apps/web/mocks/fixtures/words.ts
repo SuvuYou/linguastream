@@ -1,7 +1,11 @@
 import type {
   AiWordEntry,
   DictionaryEntry,
+  EntryRelations,
+  RelatedTerm,
+  WordEtymology,
   WordForm,
+  WordRelations,
   Line,
   PackWord,
   PersonalMeaning,
@@ -72,8 +76,8 @@ const entry = (
   word: string,
   pos: string,
   senses: ReturnType<typeof sense>[],
-  extra: Partial<Pick<DictionaryEntry, "gender" | "plural" | "flags">> = {},
-): DictionaryEntry => ({ word, pos, gender: null, plural: null, flags: [], senses, ...extra });
+  extra: Partial<Pick<DictionaryEntry, "gender" | "plural" | "flags" | "ipa" | "syllables">> = {},
+): DictionaryEntry => ({ word, pos, gender: null, plural: null, flags: [], senses, ipa: [], syllables: [], ...extra });
 
 const DICTIONARY: Record<string, MockWord> = {
   unbedingt: {
@@ -89,12 +93,12 @@ const DICTIONARY: Record<string, MockWord> = {
   Hafen: {
     rank: 2810,
     gloss: "harbour, port",
-    entries: [entry("Hafen", "noun", [sense("harbour, port", "Das Schiff liegt im Hafen.", "The ship is in the harbour."), sense("haven, refuge")], { gender: "m", plural: "Häfen" })],
+    entries: [entry("Hafen", "noun", [sense("harbour, port", "Das Schiff liegt im Hafen.", "The ship is in the harbour."), sense("haven, refuge")], { gender: "m", plural: "Häfen", ipa: ["/ˈhaːfn̩/"], syllables: ["Ha", "fen"] })],
   },
   anfangen: {
     rank: 610,
     gloss: "to begin, to start",
-    entries: [entry("anfangen", "verb", [sense("to begin, to start", "Der Film fängt um acht an.", "The film starts at eight."), sense("to do (with)")], { flags: ["separable"] })],
+    entries: [entry("anfangen", "verb", [sense("to begin, to start", "Der Film fängt um acht an.", "The film starts at eight."), sense("to do (with)")], { flags: ["separable"], ipa: ["/ˈanˌfaŋən/", "[ˈanˌfaŋən]"], syllables: ["an", "fan", "gen"] })],
   },
   frühstücken: {
     rank: 9800,
@@ -396,5 +400,45 @@ export function mockWordUses(lines: readonly Line[], lemma: string): WordUses {
         ? []
         : [{ line_index: line.index, i: words[0]!.i, start_ms: line.start_ms, text: line.text, marks: words.map((w) => w.text) }];
     }),
+  };
+}
+
+const term = (word: string, note: string | null = null, tags: string[] = []): RelatedTerm => ({ word, tags, note });
+
+const RELATIONS: Record<string, Omit<EntryRelations, "word" | "pos">> = {
+  anfangen: {
+    phrases: [term("von vorn anfangen", "to start over"), term("nichts anfangen können mit", "to not know what to do with")],
+    related: [term("Anfang", null, ["masculine"]), term("Anfänger", null, ["masculine"]), term("anfänglich")],
+    synonyms: [term("beginnen"), term("starten", "less formal")],
+    antonyms: [term("aufhören"), term("beenden")],
+  },
+  Hafen: {
+    phrases: [term("in den Hafen der Ehe einlaufen", "to get married")],
+    related: [term("Hafenstadt"), term("Hafenrundfahrt"), term("Fischereihafen")],
+    synonyms: [],
+    antonyms: [],
+  },
+};
+
+const ETYMOLOGY: Record<string, string> = {
+  anfangen: "An invented note for development: formed from an- and fangen.",
+  Hafen: "An invented note for development: an old word for a place where ships stay.",
+};
+
+export function mockWordRelations(lemma: string): WordRelations {
+  const word = DICTIONARY[lemma];
+  return {
+    entries: (word?.entries ?? []).map((entry) => ({
+      word: entry.word,
+      pos: entry.pos,
+      ...(RELATIONS[lemma] ?? { phrases: [], related: [], synonyms: [], antonyms: [] }),
+    })),
+  };
+}
+
+export function mockWordEtymology(lemma: string): WordEtymology {
+  const word = DICTIONARY[lemma];
+  return {
+    entries: (word?.entries ?? []).map((entry) => ({ word: entry.word, pos: entry.pos, etymology: ETYMOLOGY[lemma] ?? null })),
   };
 }

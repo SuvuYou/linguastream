@@ -66,6 +66,8 @@ const hund: DictionaryEntry = {
   plural: "Hunde",
   flags: [],
   senses: [{ gloss: "dog (animal)", glosses: ["dog"], tags: [], example: null, example_en: null }],
+  ipa: [],
+  syllables: [],
 };
 
 function setup(due: DueCard[] = [card("Hund")], streak = 0) {

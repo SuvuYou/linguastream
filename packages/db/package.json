@@ -18,7 +18,7 @@
     "perf": "node perf/run.mjs",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "prisma migrate dev && prisma generate",
     "db:studio": "prisma studio",
     "db:import-dictionary": "tsc -p tsconfig.build.json && node scripts/import-dictionary.mjs"
   },

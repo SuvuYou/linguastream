@@ -6,6 +6,19 @@ export interface Sense {
   example_en: string | null;
 }
 
+export interface Term {
+  word: string;
+  tags: string[];
+  note: string | null;
+}
+
+export interface Relations {
+  phrases: Term[];
+  related: Term[];
+  synonyms: Term[];
+  antonyms: Term[];
+}
+
 export interface EntryRow {
   word: string;
   pos: string;
@@ -13,7 +26,13 @@ export interface EntryRow {
   plural: string | null;
   flags: string[];
   senses: Sense[];
+  ipa: string[];
+  syllables: string[];
+  etymology: string | null;
+  relations: Relations;
 }
+
+export const RELATIONS_LIMIT = 200;
 
 export interface FormRow {
   form: string;
@@ -38,7 +57,16 @@ interface RawExample {
   translation?: string;
 }
 
+interface RawTerm {
+  word?: string;
+  tags?: string[];
+  english?: string;
+  translation?: string;
+}
+
 interface RawSense {
+  synonyms?: RawTerm[];
+  antonyms?: RawTerm[];
   glosses?: string[];
   raw_glosses?: string[];
   tags?: string[];
@@ -57,6 +85,13 @@ interface RawEntry {
   head_templates?: { expansion?: string }[];
   forms?: RawForm[];
   senses?: RawSense[];
+  sounds?: { ipa?: string }[];
+  hyphenations?: { parts?: string[] }[];
+  etymology_text?: string;
+  derived?: RawTerm[];
+  related?: RawTerm[];
+  synonyms?: RawTerm[];
+  antonyms?: RawTerm[];
 }
 
 const SKIP_FORM_TAGS = new Set([
@@ -142,6 +177,52 @@ export function sensesOf(entry: RawEntry): Sense[] {
   return out;
 }
 
+export function ipaOf(entry: RawEntry): string[] {
+  const all = (entry.sounds ?? []).map((sound) => sound.ipa?.trim()).filter((ipa): ipa is string => !!ipa);
+  return [...new Set(all)];
+}
+
+export function syllablesOf(entry: RawEntry): string[] {
+  const parts = (entry.hyphenations ?? []).find((h) => h.parts?.length)?.parts ?? [];
+  return parts.filter((part) => part.length > 0);
+}
+
+export function etymologyOf(entry: RawEntry): string | null {
+  let lines = (entry.etymology_text ?? "").split("\n").map((line) => line.trim());
+  if (lines[0] === "Etymology tree") {
+    lines = lines.slice(1);
+    while (lines.length > 0 && lines[0]!.split(/\s+/).length < 6) lines = lines.slice(1);
+  }
+  const text = lines.filter((line) => line.length > 0).join("\n");
+  return text.length > 0 ? text : null;
+}
+
+function terms(raw: RawTerm[], headword: string, keep: (word: string) => boolean): Term[] {
+  const seen = new Set<string>([headword]);
+  const out: Term[] = [];
+  for (const term of raw) {
+    const word = term.word?.trim();
+    if (!word || seen.has(word) || !keep(word)) continue;
+    seen.add(word);
+    out.push({ word, tags: term.tags ?? [], note: term.english ?? term.translation ?? null });
+    if (out.length >= RELATIONS_LIMIT) break;
+  }
+  return out;
+}
+
+export function relationsOf(entry: RawEntry): Relations {
+  const word = entry.word ?? "";
+  const linked = [...(entry.derived ?? []), ...(entry.related ?? [])];
+  const fromSenses = (key: "synonyms" | "antonyms") => (entry.senses ?? []).flatMap((sense) => sense[key] ?? []);
+  const phrase = (text: string) => /\s/.test(text);
+  return {
+    phrases: terms(linked, word, phrase),
+    related: terms(linked, word, (text) => !phrase(text)),
+    synonyms: terms([...(entry.synonyms ?? []), ...fromSenses("synonyms")], word, () => true),
+    antonyms: terms([...(entry.antonyms ?? []), ...fromSenses("antonyms")], word, () => true),
+  };
+}
+
 export function parseLine(line: string, language = "de"): ParsedLine {
   let entry: RawEntry;
   try {
@@ -176,6 +257,10 @@ export function parseLine(line: string, language = "de"): ParsedLine {
       plural: pos === "noun" ? pluralOf(entry) : null,
       flags: flagsOf(entry, pos),
       senses,
+      ipa: ipaOf(entry),
+      syllables: syllablesOf(entry),
+      etymology: etymologyOf(entry),
+      relations: relationsOf(entry),
     },
     forms: [...forms.values()],
   };

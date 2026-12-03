@@ -15,6 +15,8 @@ const entry = (word: string, pos: string, glosses: string[]): DictionaryEntry =>
   plural: null,
   flags: [],
   senses: glosses.map(sense),
+  ipa: [],
+  syllables: [],
 });
 
 const LINE: LookupLine = {
