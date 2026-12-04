@@ -84,6 +84,22 @@ export const getReviewQueueRoute = defineRoute({
   response: ReviewQueue,
 });
 
+export const UPCOMING_MAX_DAYS = 8;
+
+export const ReviewUpcoming = z.object({ due_count: z.number().int().nonnegative() });
+
+export type ReviewUpcoming = z.infer<typeof ReviewUpcoming>;
+
+export const getReviewUpcomingRoute = defineRoute({
+  method: "GET",
+  path: "/api/review/upcoming",
+  query: z.object({
+    until: z.iso.datetime({ offset: true }),
+    list: z.uuid().optional(),
+  }),
+  response: ReviewUpcoming,
+});
+
 export const ReviewGrade = z.object({
   rating: ReviewRating,
   duration_ms: z.number().int().nonnegative().max(3_600_000).optional(),

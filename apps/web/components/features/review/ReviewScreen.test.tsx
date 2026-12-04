@@ -5,13 +5,13 @@ import { memoryStorage } from "@/helpers/tests/memory-storage";
 import { createWrapper } from "@/helpers/tests/providers";
 import { VideoPlayerFactoryContext } from "@/hooks/useVideoPlayer";
 import type { VideoPlayer, VideoPlayerFactory } from "@/lib/watch/video-player";
-import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, resetMockReview } from "@/mocks/fixtures/review";
+import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, mockUpcoming, resetMockReview } from "@/mocks/fixtures/review";
 import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
 import { mockLists, resetMockLists } from "@/mocks/fixtures/lists";
 import ReviewScreen from "./ReviewScreen";
 
 const calls: { grades: unknown[]; undos: string[]; edits: unknown[] } = { grades: [], undos: [], edits: [] };
-const api = { empty: false, queries: [] as string[] };
+const api = { empty: false, queries: [] as string[], upcoming: [] as string[], emptyAfterGrades: Infinity };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -43,6 +43,8 @@ beforeEach(() => {
   calls.edits = [];
   api.empty = false;
   api.queries = [];
+  api.upcoming = [];
+  api.emptyAfterGrades = Infinity;
   resetMockLists();
   vi.stubGlobal("localStorage", memoryStorage());
   vi.stubGlobal(
@@ -50,10 +52,14 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), "http://localhost");
       if (url.pathname === "/api/lists") return json(mockLists());
+      if (url.pathname === "/api/review/upcoming") {
+        api.upcoming.push(url.search);
+        return json(mockUpcoming());
+      }
       if (url.pathname === "/api/review/queue" && url.searchParams.get("list") === MISSING_LIST) return json({ error: "List not found" }, 404);
       if (url.pathname === "/api/review/queue") api.queries.push(url.search);
       if (url.pathname === "/api/review/queue")
-        return json(api.empty ? { cards: [], due_count: 0 } : mockReviewQueue(Number(url.searchParams.get("limit"))));
+        return json(api.empty || calls.grades.length >= api.emptyAfterGrades ? { cards: [], due_count: 0 } : mockReviewQueue(Number(url.searchParams.get("limit"))));
       const grade = /^\/api\/review\/cards\/([^/]+)\/grade$/.exec(url.pathname);
       if (grade) {
         const body = JSON.parse(String(init?.body));
@@ -150,7 +156,7 @@ describe("ReviewScreen", () => {
     await user.keyboard("4");
 
     expect(await screen.findByRole("heading", { name: "Session done" })).toBeInTheDocument();
-    expect(screen.getByText(/You reviewed/)).toHaveTextContent("You reviewed 3 cards.");
+    expect(screen.getByText("cards reviewed").previousSibling).toHaveTextContent("3");
     await user.click(screen.getByRole("button", { name: /Undo last answer/ }));
     expect(await screen.findByRole("article", { name: "Card 3" })).toBeInTheDocument();
     expect(calls.undos).toEqual([MOCK_REVIEW_CARDS[2]!.card_id]);
@@ -232,4 +238,57 @@ describe("ReviewScreen", () => {
     expect(await screen.findByRole("heading", { name: "List not found" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Review all words" })).toBeInTheDocument();
   });
+
+  it("sums the answer times, counts what is due tomorrow, lists missed words and practises them without grading", async () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => now);
+    api.emptyAfterGrades = 3;
+    renderReview();
+    const user = userEvent.setup();
+    for (const [n, key] of [[1, "1"], [2, "3"], [3, "1"]] as const) {
+      await screen.findByRole("article", { name: `Card ${n}` });
+      now += 4 * 60_000;
+      await user.keyboard(" ");
+      await user.keyboard(key);
+    }
+    expect(await screen.findByRole("heading", { name: "Session done" })).toBeInTheDocument();
+    expect(screen.getByText("time spent").previousSibling).toHaveTextContent("12 min");
+    await waitFor(() => expect(screen.getByText("due tomorrow").previousSibling).toHaveTextContent(String(mockUpcoming().due_count)));
+    expect(new Date(new URLSearchParams(api.upcoming[0]).get("until")!).getHours()).toBe(23);
+    expect(within(screen.getByRole("list", { name: "Answers" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Again 2",
+      "Hard 0",
+      "Good 1",
+      "Easy 0",
+    ]);
+    const missed = within(screen.getByRole("list", { name: "Words you missed" })).getAllByRole("listitem");
+    expect(missed.map((li) => li.querySelector("b")!.textContent)).toEqual([
+      MOCK_REVIEW_CARDS[0]!.word.lemma,
+      MOCK_REVIEW_CARDS[2]!.word.lemma,
+    ]);
+
+    const graded = calls.grades.length;
+    await user.click(screen.getByRole("button", { name: "Review the 2 missed again" }));
+    expect(screen.getByText(/Practice ·/)).toHaveTextContent("Practice · 1 of 2");
+    expect(screen.getByRole("article", { name: "Practice card 1" })).toBeInTheDocument();
+    await user.keyboard(" ");
+    await user.keyboard(" ");
+    expect(screen.getByRole("article", { name: "Practice card 2" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Show answer/ }));
+    await user.click(screen.getByRole("button", { name: /Finish/ }));
+    expect(screen.getByRole("heading", { name: "Practice done" })).toBeInTheDocument();
+    expect(calls.grades).toHaveLength(graded);
+    await user.click(screen.getByRole("button", { name: "Back to the summary" }));
+    expect(screen.getByRole("heading", { name: "Session done" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Undo last answer/ }));
+    await screen.findByRole("article", { name: "Card 3" });
+    now += 60_000;
+    await user.keyboard("4");
+    expect(await screen.findByRole("heading", { name: "Session done" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Review the missed word again" })).toBeInTheDocument();
+    expect(screen.getByText("time spent").previousSibling).toHaveTextContent("9 min");
+    clock.mockRestore();
+  });
 });
+

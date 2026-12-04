@@ -1,6 +1,8 @@
-import { Controller, Get, HttpCode, Inject, NotFoundException, Post } from "@nestjs/common";
+import { BadRequestException, Controller, Get, HttpCode, Inject, NotFoundException, Post } from "@nestjs/common";
 import {
   getReviewQueueRoute,
+  getReviewUpcomingRoute,
+  UPCOMING_MAX_DAYS,
   gradeReviewRoute,
   snoozeKnownHintRoute,
   undoReviewRoute,
@@ -11,6 +13,7 @@ import {
   type RequestQuery,
   type ReviewGraded,
   type ReviewQueue,
+  type ReviewUpcoming,
 } from "@linguastream/contracts";
 import type { AuthUser } from "../auth/auth-user";
 import { CurrentUser } from "../auth/current-user.decorator";
@@ -29,6 +32,18 @@ export class ReviewController {
     const queue = await this.reviews.queue(user.id, query.limit, query.list);
     if (!queue) throw new NotFoundException({ error: "List not found" } satisfies ApiError);
     return queue;
+  }
+
+  @Get("upcoming")
+  async upcoming(
+    @CurrentUser() user: AuthUser,
+    @ValidQuery(getReviewUpcomingRoute) query: RequestQuery<typeof getReviewUpcomingRoute>,
+  ): Promise<ReviewUpcoming> {
+    const upcoming = await this.reviews.upcoming(user.id, new Date(query.until), query.list);
+    if (upcoming === "out-of-range")
+      throw new BadRequestException({ error: `until must be in the next ${UPCOMING_MAX_DAYS} days` } satisfies ApiError);
+    if (!upcoming) throw new NotFoundException({ error: "List not found" } satisfies ApiError);
+    return upcoming;
   }
 
   @Post("cards/:cardId/grade")

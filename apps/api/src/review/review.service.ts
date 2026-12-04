@@ -5,6 +5,8 @@ import {
   type ReviewGrade,
   type ReviewGraded,
   type ReviewQueue,
+  type ReviewUpcoming,
+  UPCOMING_MAX_DAYS,
 } from "@linguastream/contracts";
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "../dictionary/word-pack";
@@ -39,6 +41,14 @@ export class ReviewService {
     const streaks = await this.reviews.streaks(userId, due.map((card) => card.id));
     const cards = await Promise.all(due.map((card) => this.toCard(card, now, streaks.get(card.id) ?? 0)));
     return { cards, due_count: dueCount };
+  }
+
+  async upcoming(userId: string, until: Date, listId?: string): Promise<ReviewUpcoming | "out-of-range" | null> {
+    const now = this.clock();
+    const days = (until.getTime() - now.getTime()) / 86_400_000;
+    if (days <= 0 || days > UPCOMING_MAX_DAYS) return "out-of-range";
+    if (listId && !(await this.reviews.ownsList(userId, listId))) return null;
+    return { due_count: await this.reviews.dueCount(userId, until, listId) };
   }
 
   async snoozeKnownHint(userId: string, cardId: string): Promise<KnownHintSnoozed | null> {

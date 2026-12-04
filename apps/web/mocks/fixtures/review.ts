@@ -131,6 +131,8 @@ export function mockSnoozeKnownHint(cardId: string): KnownHintSnoozed | undefine
   return { known_hint_after: after };
 }
 
+export const mockUpcoming = () => ({ due_count: queue.length + 15 });
+
 export function mockReviewQueue(limit: number) {
   return { cards: queue.slice(0, limit), due_count: queue.length };
 }

@@ -62,7 +62,7 @@ function yoursOf(card: ReviewCard) {
   return personalTranslation(personalOfCard(card), cardSenseRef(card), card.entries);
 }
 
-function meaningOf(card: ReviewCard) {
+export function meaningOf(card: ReviewCard) {
   return yoursOf(card)?.text ?? card.gloss ?? card.ai?.gloss ?? null;
 }
 

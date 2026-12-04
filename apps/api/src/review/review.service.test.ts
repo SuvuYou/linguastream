@@ -111,6 +111,17 @@ describe("ReviewService", () => {
     expect(await service.queue("u1", 20, "list-2")).toBeNull();
   });
 
+  it("counts cards due until a time in the next 8 days, for the user's list only", async () => {
+    const { service, reviews } = setup();
+    const until = new Date("2026-12-02T22:59:59Z");
+    expect(await service.upcoming("u1", until)).toEqual({ due_count: 7 });
+    expect(reviews.dueCount).toHaveBeenCalledWith("u1", until, undefined);
+    expect(await service.upcoming("u1", until, "list-1")).toEqual({ due_count: 7 });
+    expect(await service.upcoming("u1", until, "list-2")).toBeNull();
+    expect(await service.upcoming("u1", new Date("2026-12-01T09:00:00Z"))).toBe("out-of-range");
+    expect(await service.upcoming("u1", new Date("2026-12-09T10:00:01Z"))).toBe("out-of-range");
+  });
+
   it("builds due cards with a random connection, the native gloss, meanings and next due dates", async () => {
     const { service, reviews } = setup();
     const queue = (await service.queue("u1", 20))!;

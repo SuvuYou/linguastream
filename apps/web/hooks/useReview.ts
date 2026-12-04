@@ -2,6 +2,7 @@
 
 import {
   getReviewQueueRoute,
+  getReviewUpcomingRoute,
   gradeReviewRoute,
   setWordStatusRoute,
   snoozeKnownHintRoute,
@@ -11,6 +12,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiRequest } from "@/lib/api/client";
+import { endOfTomorrow } from "@/lib/review/summary";
 
 export const reviewQueueKey = ["review-queue"];
 
@@ -20,6 +22,15 @@ export function useReviewQueue(listId?: string) {
     queryFn: () => apiRequest(getReviewQueueRoute, { query: { limit: 20, list: listId } }),
     refetchOnWindowFocus: false,
     staleTime: Infinity,
+  });
+}
+
+export function useDueTomorrow(listId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["review-upcoming", listId ?? null],
+    queryFn: () =>
+      apiRequest(getReviewUpcomingRoute, { query: { until: endOfTomorrow(new Date()).toISOString(), list: listId } }),
+    enabled,
   });
 }
 

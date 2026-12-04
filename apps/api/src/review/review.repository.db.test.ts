@@ -48,6 +48,7 @@ describe("ReviewRepository (Postgres)", () => {
     expect(due[1]!.frontConnection).toBeNull();
     expect(await repo.dueCards(a.id, NOW, 1)).toHaveLength(1);
     expect(await repo.dueCount(a.id, NOW)).toBe(2);
+    expect(await repo.dueCount(a.id, new Date("2026-12-02T23:59:59Z"))).toBe(3);
   });
 
   it("limits due cards and their count to one list", async () => {

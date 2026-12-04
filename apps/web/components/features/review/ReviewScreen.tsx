@@ -10,7 +10,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLists } from "@/hooks/useLists";
-import { reviewQueueKey, useGradeCard, useReviewQueue, useUndoGrade } from "@/hooks/useReview";
+import { reviewQueueKey, useDueTomorrow, useGradeCard, useReviewQueue, useUndoGrade } from "@/hooks/useReview";
 import { ApiRequestError } from "@/lib/api/client";
 import {
   RATINGS,
@@ -20,14 +20,14 @@ import {
   writeDirection,
   type Direction,
 } from "@/lib/review/intervals";
+import { formatDuration, missedCards, timeSpent, type SessionAnswer } from "@/lib/review/summary";
 import { cn } from "@/lib/utils";
 import CardEditor, { withEdits } from "./CardEditor";
-import { CardBack, CardFront } from "./ReviewCardView";
+import { CardBack, CardFront, meaningOf } from "./ReviewCardView";
 
-interface Answer {
-  card: ReviewCard;
-  rating: ReviewRating;
-}
+type Answer = SessionAnswer;
+
+const RATING_BAR = ["bg-unknown", "bg-learning", "bg-known", "bg-primary"] as const;
 
 function isTyping(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -63,18 +63,31 @@ function AllWords() {
   );
 }
 
+function Stat({ value, label }: { value: React.ReactNode; label: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl bg-raised p-4">
+      <b className="font-mono text-[26px] font-semibold">{value}</b>
+      <span className="text-[13px] text-text-3">{label}</span>
+    </div>
+  );
+}
+
 function Summary({
   answers,
   onUndo,
   undoing,
-  inList,
+  listId,
+  onPractice,
 }: {
   answers: Answer[];
   onUndo(): void;
   undoing: boolean;
-  inList: boolean;
+  listId?: string;
+  onPractice(cards: ReviewCard[]): void;
 }) {
   const last = answers.at(-1);
+  const inList = Boolean(listId);
+  const tomorrow = useDueTomorrow(listId, answers.length > 0);
   if (answers.length === 0 && inList)
     return (
       <section className="flex flex-col items-start gap-3 rounded-2xl bg-panel p-6">
@@ -93,6 +106,8 @@ function Summary({
         </Button>
       </section>
     );
+  const counts = RATINGS.map(({ rating }) => answers.filter((a) => a.rating === rating).length);
+  const missed = missedCards(answers);
   return (
     <section className="flex flex-col gap-4 rounded-2xl bg-panel p-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -105,25 +120,109 @@ function Summary({
           </Button>
         )}
       </div>
-      <p className="text-sm text-text-2">
-        You reviewed <b className="font-mono text-foreground">{answers.length}</b>{" "}
-        {answers.length === 1 ? "card" : "cards"}.
-      </p>
-      <dl className="grid grid-cols-4 gap-2">
-        {RATINGS.map(({ rating, label }) => (
-          <div key={rating} className="flex flex-col gap-1 rounded-lg bg-raised px-4 py-3">
-            <dt className="text-xs text-text-3">{label}</dt>
-            <dd className="font-mono text-lg">{answers.filter((a) => a.rating === rating).length}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="grid grid-cols-3 gap-3 max-[560px]:grid-cols-1">
+        <Stat value={answers.length} label={answers.length === 1 ? "card reviewed" : "cards reviewed"} />
+        <Stat value={formatDuration(timeSpent(answers))} label="time spent" />
+        <Stat value={tomorrow.data?.due_count ?? "–"} label="due tomorrow" />
+      </div>
+      <div className="flex flex-col gap-2.5 rounded-2xl bg-raised p-4">
+        <span className="text-[13px] text-text-2">How you answered</span>
+        <div aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-[5px]">
+          {counts.map((n, k) =>
+            n > 0 ? <span key={k} style={{ width: `${(n / answers.length) * 100}%` }} className={RATING_BAR[k]} /> : null,
+          )}
+        </div>
+        <ul aria-label="Answers" className="flex flex-wrap gap-4 text-[13px] text-text-2">
+          {RATINGS.map(({ rating, label }, k) => (
+            <li key={rating}>
+              {label} <span className="font-mono">{counts[k]}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {missed.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl bg-raised p-4">
+          <span className="text-[13px] text-text-2">Words you missed</span>
+          <ul aria-label="Words you missed" className="flex flex-col">
+            {missed.map((card) => (
+              <li key={card.card_id} className="flex gap-2.5 border-t border-border py-1 text-sm">
+                <b lang={card.word.language}>{card.word.lemma}</b>
+                <span className="text-text-3">{meaningOf(card)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
+        {missed.length > 0 && (
+          <Button onClick={() => onPractice(missed)}>
+            Review the {missed.length === 1 ? "missed word" : `${missed.length} missed`} again
+          </Button>
+        )}
         <Button asChild variant="secondary">
           <Link href="/dashboard/personal">Back to your library</Link>
         </Button>
         {inList && <AllWords />}
       </div>
     </section>
+  );
+}
+
+function PracticeRound({ cards, direction, onEnd }: { cards: ReviewCard[]; direction: Direction; onEnd(): void }) {
+  const [position, setPosition] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const card = cards[position];
+  const next = useCallback(() => {
+    setRevealed(false);
+    setPosition((p) => p + 1);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!card || event.key !== " " || event.defaultPrevented || isTyping(event.target) || event.target instanceof HTMLButtonElement) return;
+      event.preventDefault();
+      if (revealed) next();
+      else setRevealed(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [card, revealed, next]);
+
+  if (!card)
+    return (
+      <section className="flex flex-col items-start gap-3 rounded-2xl bg-panel p-6">
+        <h2 className="text-xl font-semibold">Practice done</h2>
+        <p className="text-sm text-text-2">These words still come back when they are due.</p>
+        <Button variant="secondary" onClick={onEnd}>
+          Back to the summary
+        </Button>
+      </section>
+    );
+  return (
+    <>
+      <p className="text-[13px] text-text-3">
+        Practice · <span className="font-mono">{position + 1}</span> of <span className="font-mono">{cards.length}</span> · answers
+        don&apos;t change the schedule
+      </p>
+      <article aria-label={`Practice card ${position + 1}`} className="flex flex-col gap-4 rounded-2xl bg-panel p-5">
+        <CardFront key={`practice-${card.card_id}`} card={card} direction={direction} />
+        {revealed && <CardBack card={card} direction={direction} />}
+      </article>
+      <div className="flex justify-center gap-2">
+        {revealed ? (
+          <Button size="lg" onClick={next}>
+            {position + 1 < cards.length ? "Next" : "Finish"} <Kbd className="ml-1 border-current/30 text-current">Space</Kbd>
+          </Button>
+        ) : (
+          <Button size="lg" onClick={() => setRevealed(true)}>
+            Show answer <Kbd className="ml-1 border-current/30 text-current">Space</Kbd>
+          </Button>
+        )}
+        <Button size="lg" variant="ghost" onClick={onEnd}>
+          Stop practising
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -140,6 +239,7 @@ export default function ReviewScreen({ listId }: { listId?: string }) {
   const [revealed, setRevealed] = useState(false);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [editing, setEditing] = useState(false);
+  const [practice, setPractice] = useState<ReviewCard[] | null>(null);
   const direction = useSyncExternalStore<Direction>(subscribeDirection, readDirection, () => "word");
   const [loadedAt, setLoadedAt] = useState<unknown>(null);
   const shownAt = useRef(0);
@@ -160,15 +260,16 @@ export default function ReviewScreen({ listId }: { listId?: string }) {
     (rating: ReviewRating) => {
       if (!card || !revealed) return;
       const next = position + 1;
+      const durationMs = Math.round(performance.now() - shownAt.current);
       grade.mutate(
-        { cardId: card.card_id, rating, durationMs: Math.round(performance.now() - shownAt.current) },
+        { cardId: card.card_id, rating, durationMs },
         {
           onSettled: () => {
             if (next >= cards.length) void queryClient.invalidateQueries({ queryKey: reviewQueueKey });
           },
         },
       );
-      setAnswers((list) => [...list, { card, rating }]);
+      setAnswers((list) => [...list, { card, rating, durationMs }]);
       setRevealed(false);
       setPosition(next);
     },
@@ -248,8 +349,10 @@ export default function ReviewScreen({ listId }: { listId?: string }) {
           <Skeleton className="aspect-video w-full rounded-xl" />
           <Skeleton className="h-7 w-2/3" />
         </div>
+      ) : !card && practice ? (
+        <PracticeRound cards={practice} direction={direction} onEnd={() => setPractice(null)} />
       ) : !card ? (
-        <Summary answers={answers} onUndo={undoLast} undoing={undo.isPending} inList={Boolean(listId)} />
+        <Summary answers={answers} onUndo={undoLast} undoing={undo.isPending} listId={listId} onPractice={setPractice} />
       ) : (
         <>
           {!editing && (
