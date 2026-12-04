@@ -13,6 +13,17 @@ const RELATED = {
   antonyms: [],
 };
 
+const CONSTRUCTION = {
+  word: "anfangen",
+  pos: "verb",
+  gloss: "to begin",
+  source: "wiktionary",
+  parts: [
+    { word: "an-", kind: "prefix", pos: "prefix", gloss: "on, at" },
+    { word: "fangen", kind: "word", pos: "verb", gloss: "to catch" },
+  ],
+};
+
 describe("dictionary extras API", () => {
   let app: INestApplication;
   let repo: { relations: ReturnType<typeof vi.fn>; etymology: ReturnType<typeof vi.fn> };
@@ -20,7 +31,7 @@ describe("dictionary extras API", () => {
   beforeEach(async () => {
     repo = {
       relations: vi.fn(async () => [RELATED]),
-      etymology: vi.fn(async () => [{ word: "Hund", pos: "noun", etymology: "From Middle High German hunt." }]),
+      etymology: vi.fn(async () => [CONSTRUCTION]),
     };
     app = await createTestApp({ providers: [{ token: DictionaryRepository, value: repo }] });
   });
@@ -39,9 +50,11 @@ describe("dictionary extras API", () => {
     await server().get("/api/dictionary/de/Hund/related").expect(401);
   });
 
-  it("serves a lemma's etymology, empty for unknown words", async () => {
-    const res = await auth(server().get(`/api/dictionary/de/${encodeURIComponent("Hund")}/etymology`)).expect(200);
-    expect(WordEtymology.parse(res.body).entries[0]!.etymology).toBe("From Middle High German hunt.");
+  it("serves a lemma's construction in the user's native language, empty for unknown words", async () => {
+    const res = await auth(server().get(`/api/dictionary/de/${encodeURIComponent("anfangen")}/etymology`)).expect(200);
+    expect(WordEtymology.parse(res.body)).toEqual({ entries: [CONSTRUCTION] });
+    expect(repo.etymology).toHaveBeenCalledWith("de", "anfangen", "uk");
+    await server().get("/api/dictionary/de/anfangen/etymology").expect(401);
     repo.etymology.mockResolvedValueOnce([]);
     const empty = await auth(server().get("/api/dictionary/de/Katze/etymology")).expect(200);
     expect(empty.body).toEqual({ entries: [] });

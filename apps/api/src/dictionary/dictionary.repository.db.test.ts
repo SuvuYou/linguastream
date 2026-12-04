@@ -7,7 +7,7 @@ async function entry(
   word: string,
   pos: string,
   senses: object[],
-  extra: { gender?: string; flags?: string[]; ipa?: string[]; syllables?: string[]; etymology?: string; relations?: object } = {},
+  extra: { gender?: string; flags?: string[]; ipa?: string[]; syllables?: string[]; construction?: object; relations?: object } = {},
 ) {
   await db.dictionaryEntry.create({
     data: { language: "de", word, wordLower: word.toLowerCase(), pos, senses, senseCount: senses.length, ...extra },
@@ -15,7 +15,7 @@ async function entry(
 }
 
 describe("DictionaryRepository (Postgres)", () => {
-  it("serves IPA and syllables with the entries, and relations and etymology per lemma", async () => {
+  it("serves IPA and syllables with the entries, and relations per lemma", async () => {
     const relations = {
       phrases: [{ word: "auf den Hund kommen", tags: [], note: null }],
       related: [{ word: "Hundeblick", tags: [], note: null }],
@@ -25,7 +25,6 @@ describe("DictionaryRepository (Postgres)", () => {
     await entry("Hund", "noun", [{ gloss: "dog" }, { gloss: "scoundrel" }], {
       ipa: ["/hʊnt/"],
       syllables: ["Hund"],
-      etymology: "From Middle High German hunt.",
       relations,
     });
     await entry("hund", "verb", [{ gloss: "to hound" }]);
@@ -38,11 +37,57 @@ describe("DictionaryRepository (Postgres)", () => {
       { word: "Hund", pos: "noun", ...relations },
       { word: "hund", pos: "verb", phrases: [], related: [], synonyms: [], antonyms: [] },
     ]);
-    expect(await repo.etymology("de", "HUND")).toEqual([
-      { word: "Hund", pos: "noun", etymology: "From Middle High German hunt." },
-      { word: "hund", pos: "verb", etymology: null },
-    ]);
     expect(await repo.relations("de", "Katze")).toEqual([]);
+  });
+
+  it("serves word construction with part meanings: cached native first, then the template's, then the dictionary's", async () => {
+    const parts = [
+      { word: "an-", kind: "prefix", gloss: null },
+      { word: "fangen", kind: "word", gloss: "to catch (template)" },
+    ];
+    await entry("anfangen", "verb", [{ gloss: "to begin, to start" }], { construction: { source: "wiktionary", parts } });
+    await entry("anfangen", "noun", [{ gloss: "beginnings" }], { construction: { source: "wiktionary", parts } });
+    await entry("an-", "prefix", [{ gloss: "on, at; (rare) by" }]);
+    await entry("an", "prep", [{ gloss: "at, on" }, { gloss: "to" }]);
+    await entry("fangen", "verb", [{ gloss: "to catch" }]);
+    await entry("Kindergarten", "noun", [{ gloss: "kindergarten" }], {
+      construction: {
+        source: "wiktionary",
+        parts: [
+          { word: "Kind", kind: "word", gloss: null },
+          { word: "-er-", kind: "interfix", gloss: null },
+          { word: "Garten", kind: "word", gloss: "garden" },
+        ],
+      },
+    });
+    await entry("kind", "adj", [{ gloss: "dated" }]);
+    await entry("Kind", "noun", [{ gloss: "child" }, { gloss: "kid" }]);
+    await entry("Haus", "noun", [{ gloss: "house" }]);
+    await repo.saveGlossTranslations("de", "uk", [
+      { word: "anfangen", pos: "verb", gloss: "to begin, to start", text: "починати" },
+      { word: "an-", pos: "prefix", gloss: "on, at", text: "на-" },
+    ]);
+
+    expect(await repo.etymology("de", "anfangen", "uk")).toEqual([
+      {
+        word: "anfangen",
+        pos: "verb",
+        gloss: "починати",
+        source: "wiktionary",
+        parts: [
+          { word: "an-", kind: "prefix", pos: "prefix", gloss: "на-" },
+          { word: "fangen", kind: "word", pos: "verb", gloss: "to catch (template)" },
+        ],
+      },
+    ]);
+    expect((await repo.etymology("de", "anfangen", "en"))[0]!.gloss).toBe("to begin, to start");
+    expect((await repo.etymology("de", "Kindergarten", "en"))[0]!.parts).toEqual([
+      { word: "Kind", kind: "word", pos: "noun", gloss: "child" },
+      { word: "-er-", kind: "interfix", pos: null, gloss: null },
+      { word: "Garten", kind: "word", pos: null, gloss: "garden" },
+    ]);
+    expect(await repo.etymology("de", "Haus", "uk")).toEqual([]);
+    expect(await repo.etymology("de", "Katze", "uk")).toEqual([]);
   });
 
   it("knows whether a language is imported", async () => {
@@ -188,6 +233,8 @@ describe("DictionaryRepository (Postgres)", () => {
           { gloss: "food", glosses: ["food"], tags: [], example: null, example_en: null },
           { gloss: "meal", glosses: ["meal"], tags: [], example: null, example_en: null },
         ],
+        ipa: [],
+        syllables: [],
       },
       {
         word: "essen",
@@ -196,6 +243,8 @@ describe("DictionaryRepository (Postgres)", () => {
         plural: null,
         flags: [],
         senses: [{ gloss: "to eat", glosses: ["to eat"], tags: ["transitive"], example: "Wir essen.", example_en: "We eat." }],
+        ipa: [],
+        syllables: [],
       },
     ]);
     expect(await repo.fullEntries("de", "Katze")).toEqual([]);

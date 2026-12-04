@@ -164,6 +164,6 @@ describe("dictionary extras contracts", () => {
         ],
       }).entries[0]!.phrases,
     ).toHaveLength(1);
-    expect(WordEtymology.parse({ entries: [{ word: "Hund", pos: "noun", etymology: null }] }).entries).toHaveLength(1);
+    expect(WordEtymology.parse({ entries: [{ word: "Hund", pos: "noun", gloss: null, source: "wiktionary", parts: [{ word: "an-", kind: "prefix", pos: null, gloss: null }] }] }).entries).toHaveLength(1);
   });
 });

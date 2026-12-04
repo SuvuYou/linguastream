@@ -25,7 +25,7 @@ describe("parseLine", () => {
       ],
       ipa: [],
       syllables: [],
-      etymology: null,
+      construction: null,
       relations: { phrases: [], related: [], synonyms: [], antonyms: [] },
     });
     expect(forms.map((f) => f.form)).toEqual(["Hund", "Hunde", "Hundes"]);
@@ -83,8 +83,6 @@ describe("parseLine extras", () => {
       { ipa: "/hʊnt/" },
     ],
     hyphenations: [{ parts: [] }, { parts: ["Hund"] }],
-    etymology_text:
-      "Etymology tree\nProto-Indo-European *ḱwṓder.\nProto-Germanic *hundaz\nGerman Hund\nInherited from Middle High German hunt, from Old High German hunt.\nCognates\nCognates include Dutch hond, English hound.",
     related: [
       { word: "auf den Hund kommen", _dis1: "0 0" },
       { word: "Hundeblick" },
@@ -100,15 +98,10 @@ describe("parseLine extras", () => {
     ],
   };
 
-  it("reads IPA without duplicates, the first syllable split and the etymology without its tree", () => {
+  it("reads IPA without duplicates and the first syllable split", () => {
     const { entry } = parse(hund);
     expect(entry!.ipa).toEqual(["/hʊnt/", "[hʊnt]"]);
     expect(entry!.syllables).toEqual(["Hund"]);
-    expect(entry!.etymology).toBe(
-      "Inherited from Middle High German hunt, from Old High German hunt.\nCognates\nCognates include Dutch hond, English hound.",
-    );
-    const plain = parse({ ...kaikki.anfangen, etymology_text: "From Middle High German anevāhen. Equivalent to an- + fangen." });
-    expect(plain.entry!.etymology).toBe("From Middle High German anevāhen. Equivalent to an- + fangen.");
     expect(parse({ ...kaikki.anfangen, hyphenations: [{ parts: ["an", "fan", "gen"] }] }).entry!.syllables).toEqual(["an", "fan", "gen"]);
   });
 
@@ -131,5 +124,71 @@ describe("parseLine extras", () => {
   it("caps each list", () => {
     const many = Array.from({ length: RELATIONS_LIMIT + 50 }, (_, i) => ({ word: `Hund${i}` }));
     expect(parse({ ...kaikki.hund, related: many }).entry!.relations.related).toHaveLength(RELATIONS_LIMIT);
+  });
+});
+
+describe("word construction", () => {
+  const withTemplates = (word: string, templates: { name: string; args: Record<string, string> }[], extra = {}) =>
+    parse({ ...kaikki.hund, word, etymology_templates: templates, ...extra }).entry!.construction;
+
+  it("reads a compound with the template's glosses, skipping other templates", () => {
+    expect(
+      withTemplates("Hundeblick", [
+        { name: "inh", args: { "1": "de", "2": "gmh", "3": "x" } },
+        { name: "compound", args: { "1": "de", "2": "Hund", t1: "dog", "3": "Blick", t2: "look, glance" } },
+      ]),
+    ).toEqual({
+      source: "wiktionary",
+      parts: [
+        { word: "Hund", kind: "word", gloss: "dog" },
+        { word: "Blick", kind: "word", gloss: "look, glance" },
+      ],
+    });
+  });
+
+  it("adds the hyphens prefix and suffix templates leave out, and reads glossN and interfixes", () => {
+    expect(withTemplates("aufstehen", [{ name: "prefix", args: { "1": "de", "2": "auf", "3": "stehen" } }])!.parts).toEqual([
+      { word: "auf-", kind: "prefix", gloss: null },
+      { word: "stehen", kind: "word", gloss: null },
+    ]);
+    expect(
+      withTemplates("Freundschaft", [{ name: "suffix", args: { "1": "de", "2": "Freund", gloss1: "friend", "3": "schaft", gloss2: "-ship" } }])!.parts,
+    ).toEqual([
+      { word: "Freund", kind: "word", gloss: "friend" },
+      { word: "-schaft", kind: "suffix", gloss: "-ship" },
+    ]);
+    expect(
+      withTemplates("Kindergarten", [{ name: "affix", args: { "1": "de", "2": "Kind", "3": "-er-", "4": "Garten", t1: "child", t3: "garden" } }])!
+        .parts.map((p) => [p.word, p.kind, p.gloss]),
+    ).toEqual([
+      ["Kind", "word", "child"],
+      ["-er-", "interfix", null],
+      ["Garten", "word", "garden"],
+    ]);
+  });
+
+  it("reads inline glosses and drops other modifiers", () => {
+    expect(withTemplates("Eurovision", [{ name: "af", args: { "1": "de", "2": "euro-<t:Euro->", "3": "Vision<pos:noun>" } }])!.parts).toEqual([
+      { word: "euro-", kind: "prefix", gloss: "Euro-" },
+      { word: "Vision", kind: "word", gloss: null },
+    ]);
+  });
+
+  it("skips templates in other languages or scripts", () => {
+    expect(withTemplates("pseudonym", [{ name: "af", args: { "1": "de", "2": "ψευδής<t:false>", "3": "-ος" } }])).toBeNull();
+    expect(withTemplates("x", [{ name: "af", args: { "1": "de", "2": "la:pseudo-", "3": "nym" } }])).toBeNull();
+    expect(withTemplates("x", [{ name: "af", args: { "1": "en", "2": "a-", "3": "b" } }])).toBeNull();
+    expect(withTemplates("x", [{ name: "compound", args: { "1": "de", "2": "Hund" } }])).toBeNull();
+  });
+
+  it("falls back to the separable split, or has none", () => {
+    expect(parse({ ...kaikki.anfangen, etymology_templates: [] }).entry!.construction).toEqual({
+      source: "split",
+      parts: [
+        { word: "an-", kind: "prefix", gloss: null },
+        { word: "fangen", kind: "word", gloss: null },
+      ],
+    });
+    expect(parse(kaikki.hund).entry!.construction).toBeNull();
   });
 });

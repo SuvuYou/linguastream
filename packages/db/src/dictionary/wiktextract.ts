@@ -19,6 +19,19 @@ export interface Relations {
   antonyms: Term[];
 }
 
+export type PartKind = "prefix" | "suffix" | "interfix" | "word";
+
+export interface ConstructionPart {
+  word: string;
+  kind: PartKind;
+  gloss: string | null;
+}
+
+export interface Construction {
+  source: "wiktionary" | "split";
+  parts: ConstructionPart[];
+}
+
 export interface EntryRow {
   word: string;
   pos: string;
@@ -28,7 +41,7 @@ export interface EntryRow {
   senses: Sense[];
   ipa: string[];
   syllables: string[];
-  etymology: string | null;
+  construction: Construction | null;
   relations: Relations;
 }
 
@@ -87,7 +100,7 @@ interface RawEntry {
   senses?: RawSense[];
   sounds?: { ipa?: string }[];
   hyphenations?: { parts?: string[] }[];
-  etymology_text?: string;
+  etymology_templates?: { name?: string; args?: Record<string, string> }[];
   derived?: RawTerm[];
   related?: RawTerm[];
   synonyms?: RawTerm[];
@@ -187,14 +200,61 @@ export function syllablesOf(entry: RawEntry): string[] {
   return parts.filter((part) => part.length > 0);
 }
 
-export function etymologyOf(entry: RawEntry): string | null {
-  let lines = (entry.etymology_text ?? "").split("\n").map((line) => line.trim());
-  if (lines[0] === "Etymology tree") {
-    lines = lines.slice(1);
-    while (lines.length > 0 && lines[0]!.split(/\s+/).length < 6) lines = lines.slice(1);
+const CONSTRUCTION_TEMPLATES = new Set(["compound", "af", "affix", "prefix", "suffix", "surf", "confix"]);
+const PLAIN_PART = /^-?[\p{Script=Latin}][\p{Script=Latin}' .]*-?$/u;
+
+function kindOf(word: string): PartKind {
+  if (word.startsWith("-") && word.endsWith("-") && word.length > 2) return "interfix";
+  if (word.startsWith("-")) return "suffix";
+  if (word.endsWith("-")) return "prefix";
+  return "word";
+}
+
+function templateParts(args: Record<string, string>, name: string): ConstructionPart[] | null {
+  const keys = Object.keys(args)
+    .filter((key) => /^\d+$/.test(key) && key !== "1")
+    .sort((a, b) => Number(a) - Number(b));
+  const parts: ConstructionPart[] = [];
+  for (const [i, key] of keys.entries()) {
+    const raw = args[key]!.trim();
+    const inline = /<t:([^>]*)>/.exec(raw)?.[1]?.trim();
+    let word = raw.replace(/<[^>]*>/g, "").trim();
+    if (!word) continue;
+    if (!PLAIN_PART.test(word) || Object.keys(args).some((k) => /^lang\d*$/.test(k))) return null;
+    const last = i === keys.length - 1;
+    if (name === "prefix" && !last && !word.endsWith("-")) word = `${word}-`;
+    if (name === "suffix" && i > 0 && !word.startsWith("-")) word = `-${word}`;
+    if (name === "confix" && i === 0 && !word.endsWith("-")) word = `${word}-`;
+    if (name === "confix" && last && i > 0 && !word.startsWith("-")) word = `-${word}`;
+    const n = i + 1;
+    const gloss = inline || args[`t${n}`]?.trim() || args[`gloss${n}`]?.trim() || null;
+    parts.push({ word, kind: kindOf(word), gloss });
   }
-  const text = lines.filter((line) => line.length > 0).join("\n");
-  return text.length > 0 ? text : null;
+  return parts.length >= 2 ? parts : null;
+}
+
+export function constructionOf(entry: RawEntry, language: string, flags: string[]): Construction | null {
+  for (const template of entry.etymology_templates ?? []) {
+    if (!CONSTRUCTION_TEMPLATES.has(template.name ?? "") || template.args?.["1"] !== language) continue;
+    const parts = templateParts(template.args, template.name!);
+    if (parts) return { source: "wiktionary", parts };
+  }
+  if (!flags.includes("separable")) return null;
+  const word = entry.word ?? "";
+  for (const form of entry.forms ?? []) {
+    if (!usableForm(form)) continue;
+    const prefix = form.form!.split(" ")[1];
+    if (form.form!.split(" ").length === 2 && prefix && word.startsWith(prefix) && word.length > prefix.length) {
+      return {
+        source: "split",
+        parts: [
+          { word: `${prefix}-`, kind: "prefix", gloss: null },
+          { word: word.slice(prefix.length), kind: "word", gloss: null },
+        ],
+      };
+    }
+  }
+  return null;
 }
 
 function terms(raw: RawTerm[], headword: string, keep: (word: string) => boolean): Term[] {
@@ -245,6 +305,7 @@ export function parseLine(line: string, language = "de"): ParsedLine {
 
   const senses = sensesOf(entry);
   if (senses.length === 0) return { entry: null, forms: [...forms.values()] };
+  const flags = flagsOf(entry, pos);
 
   for (const form of entry.forms ?? []) {
     if (usableForm(form)) add({ form: form.form!, lemma: word, pos, tags: form.tags ?? [] });
@@ -255,11 +316,11 @@ export function parseLine(line: string, language = "de"): ParsedLine {
       pos,
       gender: pos === "noun" ? genderOf(entry) : null,
       plural: pos === "noun" ? pluralOf(entry) : null,
-      flags: flagsOf(entry, pos),
+      flags,
       senses,
       ipa: ipaOf(entry),
       syllables: syllablesOf(entry),
-      etymology: etymologyOf(entry),
+      construction: constructionOf(entry, language, flags),
       relations: relationsOf(entry),
     },
     forms: [...forms.values()],

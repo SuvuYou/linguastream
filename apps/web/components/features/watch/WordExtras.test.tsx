@@ -43,13 +43,50 @@ describe("word details extras", () => {
     expect(within(first!).getAllByRole("button", { name: /^Search your library/ })).toHaveLength(GROUP_PREVIEW + 6);
   });
 
-  it("says when the dictionary has nothing, and fetches nothing until active", async () => {
-    respond = () => json({ entries: [{ word: "Hund", pos: "noun", etymology: null }] });
-    const { rerender } = render(<EtymologyTab language="de" lemma="Hund" active={false} />, { wrapper: createWrapper() });
+  it("says when no construction is known, and fetches nothing until active", async () => {
+    respond = () => json({ entries: [] });
+    const { rerender } = render(<EtymologyTab language="de" lemma="Haus" active={false} />, { wrapper: createWrapper() });
     expect(fetch).not.toHaveBeenCalled();
-    rerender(<EtymologyTab language="de" lemma="Hund" active />);
-    expect(await screen.findByText("Nothing in the dictionary for this word.")).toBeInTheDocument();
+    rerender(<EtymologyTab language="de" lemma="Haus" active />);
+    expect(await screen.findByText("No word construction known")).toBeInTheDocument();
+    expect(screen.getByText("Haus")).toHaveAttribute("lang", "de");
+  });
+
+  it("shows the parts with their meanings joined into the word, one block per entry", async () => {
+    const parts = [
+      { word: "Kind", kind: "word", pos: "noun", gloss: "child" },
+      { word: "-er-", kind: "interfix", pos: null, gloss: null },
+      { word: "Garten", kind: "word", pos: null, gloss: "garden" },
+    ];
+    respond = () =>
+      json({
+        entries: [
+          { word: "Kindergarten", pos: "noun", gloss: "kindergarten", source: "wiktionary", parts },
+          { word: "anfangen", pos: "verb", gloss: null, source: "split", parts: [parts[0], parts[2]] },
+        ],
+      });
+    render(<EtymologyTab language="de" lemma="Kindergarten" active />, { wrapper: createWrapper() });
+    const built = await screen.findByRole("group", { name: "Kind + -er- + Garten = Kindergarten" });
+    expect(built).toHaveTextContent("nounKindchild+interfix-er-+wordGartengarden=nounKindergartenkindergarten");
+    expect(screen.getAllByRole("region", { name: "Word construction" })[1]).toHaveTextContent("Word construction · anfangen verb");
+    expect(screen.getByText("By its separable prefix")).toBeInTheDocument();
     expect(screen.getByText("Source: Wiktionary (CC BY-SA)")).toBeInTheDocument();
+  });
+
+  it("shows entries that share word and part of speech side by side", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const part = (word: string) => ({ word, kind: "word", pos: null, gloss: null });
+    respond = () =>
+      json({
+        entries: [
+          { word: "Ton", pos: "noun", gloss: "clay", source: "wiktionary", parts: [part("To"), part("n")] },
+          { word: "Ton", pos: "noun", gloss: "sound", source: "wiktionary", parts: [part("T"), part("on")] },
+        ],
+      });
+    render(<EtymologyTab language="de" lemma="Ton" active />, { wrapper: createWrapper() });
+    expect(await screen.findAllByRole("region", { name: "Word construction" })).toHaveLength(2);
+    expect(errors.mock.calls.flat().join(" ")).not.toContain("same key");
+    errors.mockRestore();
   });
 
   it("offers Retry when loading fails", async () => {
@@ -57,9 +94,8 @@ describe("word details extras", () => {
     const user = userEvent.setup();
     render(<EtymologyTab language="de" lemma="Hund" active />, { wrapper: createWrapper() });
     await user.click(await screen.findByRole("button", { name: "Retry" }));
-    respond = () => json({ entries: [{ word: "Hund", pos: "noun", etymology: "Line one.\nLine two." }] });
+    respond = () => json({ entries: [] });
     await user.click(await screen.findByRole("button", { name: "Retry" }));
-    expect(await screen.findByText("Line two.")).toBeInTheDocument();
-    expect(screen.getByText("Line one.").tagName).toBe("P");
+    expect(await screen.findByText("No word construction known")).toBeInTheDocument();
   });
 });

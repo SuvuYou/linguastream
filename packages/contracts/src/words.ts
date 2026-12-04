@@ -85,10 +85,21 @@ export const EntryRelations = z.object({
 
 export type EntryRelations = z.infer<typeof EntryRelations>;
 
+export const ConstructionPart = z.object({
+  word: z.string(),
+  kind: z.enum(["prefix", "suffix", "interfix", "word"]),
+  pos: z.string().nullable(),
+  gloss: z.string().nullable(),
+});
+
+export type ConstructionPart = z.infer<typeof ConstructionPart>;
+
 export const EntryEtymology = z.object({
   word: z.string(),
   pos: z.string(),
-  etymology: z.string().nullable(),
+  gloss: z.string().nullable(),
+  source: z.enum(["wiktionary", "split"]),
+  parts: z.array(ConstructionPart),
 });
 
 export type EntryEtymology = z.infer<typeof EntryEtymology>;

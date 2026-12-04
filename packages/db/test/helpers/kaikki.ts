@@ -30,7 +30,10 @@ export const kaikki = {
     categories: [{ name: "German verbs using haben as auxiliary" }],
     sounds: [{ ipa: "/ˈanˌfaŋən/" }, { ipa: "[ˈanˌfaŋən]" }],
     hyphenations: [{ parts: ["an", "fan", "gen"] }],
-    etymology_text: "From Middle High German anevāhen. Equivalent to an- + fangen.",
+    etymology_templates: [
+      { name: "inh", args: { "1": "de", "2": "gmh", "3": "anevāhen" } },
+      { name: "af", args: { "1": "de", "2": "an-", "3": "fangen" } },
+    ],
     related: [{ word: "Anfang", tags: ["masculine"] }, { word: "von vorn anfangen" }],
     synonyms: [{ word: "beginnen", english: "less frequent in common speech" }],
     forms: [

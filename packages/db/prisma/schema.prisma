@@ -45,7 +45,7 @@ model Video {
   language       String
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   tracks      Track[]
   lemmaCounts VideoLemmaCount[]
   connections Connection[]
@@ -130,8 +130,8 @@ model TrackTranslation {
 }
 
 model LineTranslation {
-  translationId String @map("translation_id") @db.Uuid
-  lineId        String @map("line_id") @db.Uuid
+  translationId String                   @map("translation_id") @db.Uuid
+  lineId        String                   @map("line_id") @db.Uuid
   text          String
   searchVector  Unsupported("tsvector")? @default(dbgenerated("to_tsvector('simple'::regconfig, text)")) @map("search_vector")
 
@@ -338,20 +338,20 @@ model ReviewLog {
 // are not in the dictionary (Q-40).
 
 model DictionaryEntry {
-  id         Int      @id @default(autoincrement())
-  language   String
-  word       String
-  wordLower  String   @map("word_lower")
-  pos        String
-  gender     String?
-  plural     String?
-  flags      String[] @default([])
-  senses     Json
-  senseCount Int      @map("sense_count")
-  ipa        String[] @default([])
-  syllables  String[] @default([])
-  etymology  String?
-  relations  Json     @default("{}")
+  id           Int      @id @default(autoincrement())
+  language     String
+  word         String
+  wordLower    String   @map("word_lower")
+  pos          String
+  gender       String?
+  plural       String?
+  flags        String[] @default([])
+  senses       Json
+  senseCount   Int      @map("sense_count")
+  ipa          String[] @default([])
+  syllables    String[] @default([])
+  construction Json?
+  relations    Json     @default("{}")
 
   @@index([language, word])
   @@index([language, wordLower])

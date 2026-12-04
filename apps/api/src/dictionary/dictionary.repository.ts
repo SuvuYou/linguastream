@@ -8,7 +8,7 @@ import type {
   WordForm,
 } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
-import type { AiWord, EntrySummary } from "./word-pack";
+import { shortGloss, type AiWord, type EntrySummary } from "./word-pack";
 import type { NounForm } from "../processing/analyse/analyse";
 
 export const DICTIONARY_LANGUAGE = "de";
@@ -145,12 +145,70 @@ export class DictionaryRepository {
     });
   }
 
-  async etymology(language: string, lemma: string): Promise<EntryEtymology[]> {
-    return db.dictionaryEntry.findMany({
+  async etymology(language: string, lemma: string, nativeLanguage: string): Promise<EntryEtymology[]> {
+    const rows = await db.dictionaryEntry.findMany({
       where: { language, wordLower: lemma.toLowerCase() },
       orderBy: [{ senseCount: "desc" }, { id: "asc" }],
-      select: { word: true, pos: true, etymology: true },
+      select: { word: true, pos: true, senses: true, construction: true },
     });
+    const seen = new Set<string>();
+    const built = rows.flatMap((row) => {
+      const construction = row.construction as StoredConstruction | null;
+      if (!construction?.parts?.length) return [];
+      const key = construction.parts.map((part) => part.word).join("|");
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ row, construction }];
+    });
+    if (built.length === 0) return [];
+
+    const words = [...new Set(built.flatMap(({ construction }) => construction.parts.flatMap((p) => [p.word, bare(p.word)])))];
+    const candidates = await db.dictionaryEntry.findMany({
+      where: { language, wordLower: { in: words.map((w) => w.toLowerCase()) } },
+      select: { word: true, pos: true, senses: true, senseCount: true },
+    });
+    const match = (word: string) => {
+      const tries = [
+        (c: (typeof candidates)[number]) => c.word === word,
+        (c: (typeof candidates)[number]) => c.word === bare(word),
+        (c: (typeof candidates)[number]) => c.word.toLowerCase() === bare(word).toLowerCase(),
+      ];
+      for (const test of tries) {
+        const found = candidates.filter(test).sort((a, b) => b.senseCount - a.senseCount)[0];
+        if (found) return found;
+      }
+      return null;
+    };
+    const keyOf = (entry: { word: string; pos: string; senses: unknown }): GlossKey => {
+      const first = firstGlossOf(entry.senses);
+      return { word: entry.word, pos: entry.pos, gloss: first ? shortGloss(first) : "" };
+    };
+
+    const resolved = built.map(({ row, construction }) => ({
+      row,
+      construction,
+      parts: construction.parts.map((part) => ({ part, entry: part.kind === "interfix" ? null : match(part.word) })),
+    }));
+    const keys = resolved.flatMap(({ row, parts }) => [keyOf(row), ...parts.flatMap(({ entry }) => (entry ? [keyOf(entry)] : []))]);
+    const cached = nativeLanguage === "en" ? new Map<string, string>() : await this.glossTranslations(language, nativeLanguage, keys);
+    const meaning = (entry: { word: string; pos: string; senses: unknown } | null, fallback: string | null) => {
+      if (!entry) return fallback;
+      const key = keyOf(entry);
+      return cached.get(glossKey(key)) ?? fallback ?? (key.gloss || null);
+    };
+
+    return resolved.map(({ row, construction, parts }) => ({
+      word: row.word,
+      pos: row.pos,
+      gloss: meaning(row, null),
+      source: construction.source,
+      parts: parts.map(({ part, entry }) => ({
+        word: part.word,
+        kind: part.kind,
+        pos: entry?.pos ?? null,
+        gloss: meaning(entry, part.gloss),
+      })),
+    }));
   }
 
   async forms(language: string, lemma: string): Promise<WordForm[]> {
@@ -344,6 +402,18 @@ export class DictionaryRepository {
       skipDuplicates: true,
     });
   }
+}
+
+interface StoredConstruction {
+  source: "wiktionary" | "split";
+  parts: { word: string; kind: "prefix" | "suffix" | "interfix" | "word"; gloss: string | null }[];
+}
+
+const bare = (word: string) => word.replace(/^-+|-+$/g, "");
+
+function firstGlossOf(senses: unknown): string | null {
+  const first = Array.isArray(senses) ? (senses[0] as { gloss?: string } | undefined) : undefined;
+  return first?.gloss || null;
 }
 
 export function glossKey(key: GlossKey): string {

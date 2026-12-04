@@ -1,7 +1,7 @@
 "use client";
 
 import type { EntryEtymology, EntryRelations, RelatedTerm } from "@linguastream/contracts";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWordEtymology, useWordRelations } from "@/hooks/useWordExtras";
@@ -111,8 +111,8 @@ export function RelationsTab({ language, lemma, active }: { language: string; le
       {entries.length === 0 ? (
         <Empty />
       ) : (
-        entries.map((entry) => (
-          <div key={`${entry.word}-${entry.pos}`} className="flex flex-col gap-4">
+        entries.map((entry, i) => (
+          <div key={i} className="flex flex-col gap-4">
             <EntryHeading word={entry.word} pos={entry.pos} show={entries.length > 1} language={language} />
             {GROUPS.filter(({ key }) => entry[key].length > 0).map(({ key, label }) => (
               <Group key={key} label={label} terms={entry[key]} language={language} />
@@ -125,27 +125,79 @@ export function RelationsTab({ language, lemma, active }: { language: string; le
   );
 }
 
+function Part({ label, word, gloss, whole, language }: { label: string; word: string; gloss: string | null; whole?: boolean; language: string }) {
+  return (
+    <div
+      className={`flex min-w-[104px] flex-col gap-0.5 rounded-xl px-3 py-2.5 ${whole ? "bg-cur-row ring-1 ring-[var(--a45)]" : "bg-raised"}`}
+    >
+      <span className="text-[11px] text-text-3">{label}</span>
+      <b lang={language} className="text-lg font-semibold">
+        {word}
+      </b>
+      {gloss && <span className="text-[13px] text-text-2">{gloss}</span>}
+    </div>
+  );
+}
+
+function Op({ children }: { children: string }) {
+  return (
+    <span aria-hidden="true" className="self-center text-lg text-text-3">
+      {children}
+    </span>
+  );
+}
+
+function Construction({ entry, language }: { entry: EntryEtymology; language: string }) {
+  const name = entry.parts.map((part) => part.word).join(" + ");
+  return (
+    <div role="group" aria-label={`${name} = ${entry.word}`} className="flex flex-wrap items-stretch gap-2">
+      {entry.parts.map((part, i) => (
+        <Fragment key={`${part.word}-${i}`}>
+          {i > 0 && <Op>+</Op>}
+          <Part label={part.kind === "word" ? (part.pos ?? "word") : part.kind} word={part.word} gloss={part.gloss} language={language} />
+        </Fragment>
+      ))}
+      <Op>=</Op>
+      <Part label={entry.pos} word={entry.word} gloss={entry.gloss} whole language={language} />
+    </div>
+  );
+}
+
+function NoConstruction({ lemma, language }: { lemma: string; language: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl bg-raised px-5 py-4 text-sm leading-normal text-text-2">
+      <b className="text-[15px] text-foreground">No word construction known</b>
+      <span>
+        “<span lang={language}>{lemma}</span>” isn’t built from smaller words in the dictionary. Compounds and words with a
+        prefix, like <span lang={language}>Hausboot</span> or <span lang={language}>anfangen</span>, show their parts here.
+      </span>
+    </div>
+  );
+}
+
 export function EtymologyTab({ language, lemma, active }: { language: string; lemma: string; active: boolean }) {
   const query = useWordEtymology(language, lemma, active);
   if (query.isError) return <Failed onRetry={() => void query.refetch()} />;
   if (!query.data) return <Loading />;
-  const entries = query.data.entries.filter((entry): entry is EntryEtymology & { etymology: string } => !!entry.etymology);
+  const entries = query.data.entries;
+  if (entries.length === 0) return <NoConstruction lemma={lemma} language={language} />;
   return (
     <div className="flex min-h-full flex-col gap-5">
-      {entries.length === 0 ? (
-        <Empty />
-      ) : (
-        entries.map((entry) => (
-          <div key={`${entry.word}-${entry.pos}`} className="flex flex-col gap-2">
-            <EntryHeading word={entry.word} pos={entry.pos} show={entries.length > 1} language={language} />
-            {entry.etymology.split("\n").map((paragraph, i) => (
-              <p key={i} className="text-sm leading-relaxed text-text-2">
-                {paragraph}
-              </p>
-            ))}
-          </div>
-        ))
-      )}
+      {entries.map((entry, i) => (
+        <section key={i} aria-label="Word construction" className="flex flex-col gap-2">
+          <h4 className="px-1 text-xs font-semibold text-text-3">
+            Word construction
+            {entries.length > 1 && (
+              <>
+                {" · "}
+                <span lang={language}>{entry.word}</span> {entry.pos}
+              </>
+            )}
+          </h4>
+          <Construction entry={entry} language={language} />
+          {entry.source === "split" && <p className="px-1 text-xs text-text-3">By its separable prefix</p>}
+        </section>
+      ))}
       <Source />
     </div>
   );

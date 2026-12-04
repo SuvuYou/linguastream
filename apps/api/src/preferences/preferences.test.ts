@@ -64,7 +64,9 @@ describe("preferences", () => {
     });
     expect(preferencesOf({ subtitle_style: "big" }).subtitle_style).toEqual(DEFAULT_PREFERENCES.subtitle_style);
     const hex = { ...DEFAULT_PREFERENCES.subtitle_style.original, colour: "#f4f4f5" };
-    const { word_ink_light: _light, word_ink_dark: _dark, ...withoutInk } = DEFAULT_PREFERENCES.subtitle_style.original;
+    const withoutInk: Record<string, unknown> = { ...DEFAULT_PREFERENCES.subtitle_style.original };
+    delete withoutInk.word_ink_light;
+    delete withoutInk.word_ink_dark;
     expect(preferencesOf({ subtitle_style: { original: { ...withoutInk, size: 40 } } }).subtitle_style.original).toEqual({
       ...DEFAULT_PREFERENCES.subtitle_style.original,
       size: 40,

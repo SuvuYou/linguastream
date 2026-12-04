@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { GeminiClient } from "../ai/gemini.client";
 import { UsageModule } from "../usage/usage.module";
+import { UsersModule } from "../users/users.module";
 import { VocabularyModule } from "../vocabulary/vocabulary.module";
 import { DictionaryController } from "./dictionary.controller";
 import { DictionaryRepository } from "./dictionary.repository";
@@ -15,7 +16,7 @@ import { WordPackRepository } from "./word-pack.repository";
 import { WordPackService } from "./word-pack.service";
 
 @Module({
-  imports: [UsageModule, VocabularyModule],
+  imports: [UsageModule, UsersModule, VocabularyModule],
   controllers: [WordLookupController, DictionaryController],
   providers: [
     WordLookupRepository,

@@ -31,13 +31,13 @@ async function insertEntries(client: Client, language: string, rows: EntryRow[])
   if (rows.length === 0) return;
   await client.query(
     `INSERT INTO dictionary_entries
-       (language, word, word_lower, pos, gender, plural, flags, senses, sense_count, ipa, syllables, etymology, relations)
+       (language, word, word_lower, pos, gender, plural, flags, senses, sense_count, ipa, syllables, construction, relations)
      SELECT $1, v.word, lower(v.word), v.pos, v.gender, v.plural,
             ARRAY(SELECT jsonb_array_elements_text(v.flags)), v.senses, jsonb_array_length(v.senses),
             ARRAY(SELECT jsonb_array_elements_text(v.ipa)), ARRAY(SELECT jsonb_array_elements_text(v.syllables)),
-            v.etymology, v.relations
-     FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::jsonb[], $7::jsonb[], $8::jsonb[], $9::jsonb[], $10::text[], $11::jsonb[])
-       AS v(word, pos, gender, plural, flags, senses, ipa, syllables, etymology, relations)`,
+            v.construction, v.relations
+     FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::jsonb[], $7::jsonb[], $8::jsonb[], $9::jsonb[], $10::jsonb[], $11::jsonb[])
+       AS v(word, pos, gender, plural, flags, senses, ipa, syllables, construction, relations)`,
     [
       language,
       rows.map((r) => r.word),
@@ -48,7 +48,7 @@ async function insertEntries(client: Client, language: string, rows: EntryRow[])
       rows.map((r) => JSON.stringify(r.senses)),
       rows.map((r) => JSON.stringify(r.ipa)),
       rows.map((r) => JSON.stringify(r.syllables)),
-      rows.map((r) => r.etymology),
+      rows.map((r) => (r.construction ? JSON.stringify(r.construction) : null)),
       rows.map((r) => JSON.stringify(r.relations)),
     ],
   );

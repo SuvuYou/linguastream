@@ -1010,7 +1010,7 @@ describe("WatchScreen", () => {
       expect(api.extrasCalls).toEqual(["related"]);
 
       await user.click(details.getByRole("tab", { name: "Etymology" }));
-      expect(await details.findByText(/formed from an- and fangen/)).toBeInTheDocument();
+      expect(await details.findByRole("group", { name: "an- + fangen = anfangen" })).toHaveTextContent("prefixan-on, at");
       expect(api.extrasCalls).toEqual(["related", "etymology"]);
 
       await user.click(details.getByRole("tab", { name: "Phrases & related" }));

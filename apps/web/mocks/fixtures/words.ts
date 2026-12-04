@@ -1,6 +1,7 @@
 import type {
   AiWordEntry,
   DictionaryEntry,
+  EntryEtymology,
   EntryRelations,
   RelatedTerm,
   WordEtymology,
@@ -435,9 +436,15 @@ const RELATIONS: Record<string, Omit<EntryRelations, "word" | "pos">> = {
   },
 };
 
-const ETYMOLOGY: Record<string, string> = {
-  anfangen: "An invented note for development: formed from an- and fangen.",
-  Hafen: "An invented note for development: an old word for a place where ships stay.",
+const CONSTRUCTION: Record<string, Omit<EntryEtymology, "word" | "pos">> = {
+  anfangen: {
+    gloss: "to begin, to start",
+    source: "split",
+    parts: [
+      { word: "an-", kind: "prefix", pos: "prefix", gloss: "on, at" },
+      { word: "fangen", kind: "word", pos: "verb", gloss: "to catch" },
+    ],
+  },
 };
 
 export function mockWordRelations(lemma: string): WordRelations {
@@ -454,6 +461,8 @@ export function mockWordRelations(lemma: string): WordRelations {
 export function mockWordEtymology(lemma: string): WordEtymology {
   const word = DICTIONARY[lemma];
   return {
-    entries: (word?.entries ?? []).map((entry) => ({ word: entry.word, pos: entry.pos, etymology: ETYMOLOGY[lemma] ?? null })),
+    entries: CONSTRUCTION[lemma] && word?.entries[0]
+      ? [{ word: word.entries[0].word, pos: word.entries[0].pos, ...CONSTRUCTION[lemma] }]
+      : [],
   };
 }
