@@ -14,10 +14,10 @@ import { apiRequest } from "@/lib/api/client";
 
 export const reviewQueueKey = ["review-queue"];
 
-export function useReviewQueue() {
+export function useReviewQueue(listId?: string) {
   return useQuery({
-    queryKey: reviewQueueKey,
-    queryFn: () => apiRequest(getReviewQueueRoute, { query: { limit: 20 } }),
+    queryKey: [...reviewQueueKey, listId ?? null],
+    queryFn: () => apiRequest(getReviewQueueRoute, { query: { limit: 20, list: listId } }),
     refetchOnWindowFocus: false,
     staleTime: Infinity,
   });

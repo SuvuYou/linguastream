@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLists } from "@/hooks/useLists";
 import { reviewQueueKey, useGradeCard, useReviewQueue, useUndoGrade } from "@/hooks/useReview";
+import { ApiRequestError } from "@/lib/api/client";
 import {
   RATINGS,
   formatInterval,
@@ -53,8 +55,34 @@ function DirectionToggle({ value, onChange }: { value: Direction; onChange(next:
   );
 }
 
-function Summary({ answers, onUndo, undoing }: { answers: Answer[]; onUndo(): void; undoing: boolean }) {
+function AllWords() {
+  return (
+    <Button asChild variant="secondary">
+      <Link href="/dashboard/study">Review all words</Link>
+    </Button>
+  );
+}
+
+function Summary({
+  answers,
+  onUndo,
+  undoing,
+  inList,
+}: {
+  answers: Answer[];
+  onUndo(): void;
+  undoing: boolean;
+  inList: boolean;
+}) {
   const last = answers.at(-1);
+  if (answers.length === 0 && inList)
+    return (
+      <section className="flex flex-col items-start gap-3 rounded-2xl bg-panel p-6">
+        <h2 className="text-xl font-semibold">Nothing due in this list</h2>
+        <p className="text-sm text-text-2">Its words come back here when they are due.</p>
+        <AllWords />
+      </section>
+    );
   if (answers.length === 0)
     return (
       <section className="flex flex-col items-start gap-3 rounded-2xl bg-panel p-6">
@@ -89,16 +117,22 @@ function Summary({ answers, onUndo, undoing }: { answers: Answer[]; onUndo(): vo
           </div>
         ))}
       </dl>
-      <Button asChild variant="secondary" className="self-start">
-        <Link href="/dashboard/personal">Back to your library</Link>
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="secondary">
+          <Link href="/dashboard/personal">Back to your library</Link>
+        </Button>
+        {inList && <AllWords />}
+      </div>
     </section>
   );
 }
 
-export default function ReviewScreen() {
+export default function ReviewScreen({ listId }: { listId?: string }) {
   const queryClient = useQueryClient();
-  const queue = useReviewQueue();
+  const queue = useReviewQueue(listId);
+  const lists = useLists(Boolean(listId));
+  const listName = listId ? lists.data?.lists.find((list) => list.id === listId)?.name : undefined;
+  const listMissing = queue.error instanceof ApiRequestError && queue.error.status === 404;
   const grade = useGradeCard();
   const undo = useUndoGrade();
   const [cards, setCards] = useState<ReviewCard[]>([]);
@@ -183,7 +217,10 @@ export default function ReviewScreen() {
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-4 p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-[26px] font-bold">Review</h1>
+        <h1 className="mr-auto text-[26px] font-bold">
+          Review
+          {listName && <span className="font-normal text-text-3"> · {listName}</span>}
+        </h1>
         {card && (
           <span className="text-[13px] text-text-3">
             <span className="font-mono">{answers.length + 1}</span> of{" "}
@@ -193,7 +230,13 @@ export default function ReviewScreen() {
         <DirectionToggle value={direction} onChange={changeDirection} />
       </div>
 
-      {queue.isError && !card ? (
+      {listMissing ? (
+        <section role="alert" className="flex flex-col items-start gap-3 rounded-2xl bg-panel p-6">
+          <h2 className="text-xl font-semibold">List not found</h2>
+          <p className="text-sm text-text-2">It may have been deleted.</p>
+          <AllWords />
+        </section>
+      ) : queue.isError && !card ? (
         <p role="alert" className="rounded-lg bg-raised px-4 py-3 text-sm text-text-2">
           Couldn&apos;t load your cards.{" "}
           <Button variant="link" className="h-auto p-0 text-sm text-accent-text underline" onClick={() => void queue.refetch()}>
@@ -206,7 +249,7 @@ export default function ReviewScreen() {
           <Skeleton className="h-7 w-2/3" />
         </div>
       ) : !card ? (
-        <Summary answers={answers} onUndo={undoLast} undoing={undo.isPending} />
+        <Summary answers={answers} onUndo={undoLast} undoing={undo.isPending} inList={Boolean(listId)} />
       ) : (
         <>
           {!editing && (

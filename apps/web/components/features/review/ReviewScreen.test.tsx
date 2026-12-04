@@ -7,10 +7,11 @@ import { VideoPlayerFactoryContext } from "@/hooks/useVideoPlayer";
 import type { VideoPlayer, VideoPlayerFactory } from "@/lib/watch/video-player";
 import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, resetMockReview } from "@/mocks/fixtures/review";
 import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
+import { mockLists, resetMockLists } from "@/mocks/fixtures/lists";
 import ReviewScreen from "./ReviewScreen";
 
 const calls: { grades: unknown[]; undos: string[]; edits: unknown[] } = { grades: [], undos: [], edits: [] };
-const api = { empty: false };
+const api = { empty: false, queries: [] as string[] };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -41,11 +42,16 @@ beforeEach(() => {
   calls.undos = [];
   calls.edits = [];
   api.empty = false;
+  api.queries = [];
+  resetMockLists();
   vi.stubGlobal("localStorage", memoryStorage());
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), "http://localhost");
+      if (url.pathname === "/api/lists") return json(mockLists());
+      if (url.pathname === "/api/review/queue" && url.searchParams.get("list") === MISSING_LIST) return json({ error: "List not found" }, 404);
+      if (url.pathname === "/api/review/queue") api.queries.push(url.search);
       if (url.pathname === "/api/review/queue")
         return json(api.empty ? { cards: [], due_count: 0 } : mockReviewQueue(Number(url.searchParams.get("limit"))));
       const grade = /^\/api\/review\/cards\/([^/]+)\/grade$/.exec(url.pathname);
@@ -77,13 +83,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderReview() {
+const MISSING_LIST = "0190f3c2-7d1a-7c00-8f00-000000000999";
+
+function renderReview(listId?: string) {
   const fake = fakePlayer();
   const Wrapper = createWrapper();
   render(
     <VideoPlayerFactoryContext.Provider value={fake.factory}>
       <Wrapper>
-        <ReviewScreen />
+        <ReviewScreen listId={listId} />
       </Wrapper>
     </VideoPlayerFactoryContext.Provider>,
   );
@@ -202,5 +210,26 @@ describe("ReviewScreen", () => {
     api.empty = true;
     renderReview();
     expect(await screen.findByRole("heading", { name: "Nothing to review right now" })).toBeInTheDocument();
+  });
+
+  it("reviews only the chosen list and names it", async () => {
+    const [kitchen] = mockLists().lists.slice(1);
+    renderReview(kitchen!.id);
+    expect(await screen.findByRole("article", { name: "Card 1" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Review · Kitchen"));
+    expect(api.queries[0]).toBe(`?limit=20&list=${kitchen!.id}`);
+  });
+
+  it("says when nothing in the list is due and links to all words", async () => {
+    api.empty = true;
+    renderReview(mockLists().lists[2]!.id);
+    expect(await screen.findByRole("heading", { name: "Nothing due in this list" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review all words" })).toHaveAttribute("href", "/dashboard/study");
+  });
+
+  it("says when the list doesn't exist", async () => {
+    renderReview(MISSING_LIST);
+    expect(await screen.findByRole("heading", { name: "List not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review all words" })).toBeInTheDocument();
   });
 });

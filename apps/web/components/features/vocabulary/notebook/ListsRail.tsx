@@ -1,4 +1,9 @@
+"use client";
+
 import type { NotebookPage } from "@linguastream/contracts";
+import { Plus } from "lucide-react";
+import { useState } from "react";
+import ListDialog from "@/components/features/lists/ListDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +23,7 @@ export default function ListsRail({
   current: string | null;
   onPick(list: string | null): void;
 }) {
+  const [creating, setCreating] = useState(false);
   return (
     <nav
       aria-label="Lists"
@@ -49,6 +55,11 @@ export default function ListsRail({
           <Count n={list.count} />
         </Button>
       ))}
+      <Button variant="ghost" onClick={() => setCreating(true)} className={cn(RAIL_ITEM, "text-accent-text")}>
+        <Plus aria-hidden="true" className="size-4" />
+        New list
+      </Button>
+      <ListDialog open={creating} onOpenChange={setCreating} />
     </nav>
   );
 }

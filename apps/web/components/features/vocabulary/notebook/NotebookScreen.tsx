@@ -130,7 +130,13 @@ export default function NotebookScreen() {
       </div>
       <EditDrawer word={editing} onClose={() => setEditing(null)} />
       {selected.size > 0 && (
-        <BulkBar ids={[...selected]} lists={data?.lists ?? []} onDone={clearSelection} onClear={clearSelection} />
+        <BulkBar
+          ids={[...selected]}
+          lists={data?.lists ?? []}
+          current={data?.lists.find((list) => list.id === filters.list)}
+          onDone={clearSelection}
+          onClear={clearSelection}
+        />
       )}
     </section>
   );

@@ -59,7 +59,7 @@ export function useVideoSearch(search: string, enabled: boolean) {
 function useRefreshWords() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of [[NOTEBOOK_KEY], ["vocabulary-word"], ["word-pack"], ["word-lookup"], ["word-connections"], ["library-search"], reviewQueueKey])
+    for (const key of [[NOTEBOOK_KEY], ["vocabulary-word"], ["word-pack"], ["word-lookup"], ["word-connections"], ["library-search"], ["lists"], reviewQueueKey])
       void queryClient.invalidateQueries({ queryKey: key });
   };
 }

@@ -1,5 +1,5 @@
-import DecksPage from "@/components/pages/DecksPage";
+import { redirect } from "next/navigation";
 
 export default function Decks() {
-  return <DecksPage />;
+  redirect("/dashboard/lists");
 }

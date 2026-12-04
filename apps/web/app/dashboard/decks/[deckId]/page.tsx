@@ -1,11 +1,5 @@
-import DeckDetailPage from "@/components/pages/DeckDetailsPage";
+import { redirect } from "next/navigation";
 
-export default async function Deck({
-  params,
-}: {
-  params: Promise<{ deckId: string }>;
-}) {
-  const { deckId } = await params;
-
-  return <DeckDetailPage deckId={deckId} />;
+export default function Deck() {
+  redirect("/dashboard/lists");
 }

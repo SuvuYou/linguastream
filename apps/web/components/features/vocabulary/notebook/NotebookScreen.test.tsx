@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/helpers/tests/providers";
 import { useNotebookPrefs } from "@/lib/vocabulary/notebook-store";
 import { libraryPage } from "@/mocks/fixtures/library";
+import { mockCreateList, resetMockLists } from "@/mocks/fixtures/lists";
 import {
   MOCK_NOTEBOOK_LISTS,
   mockAnkiExport,
@@ -81,6 +82,7 @@ const detail = (wordId: string): VocabularyWordDetail => ({
 beforeEach(() => {
   nav.set("");
   resetMockNotebook();
+  resetMockLists();
   api.calls = [];
   api.bodies = [];
   api.override = null;
@@ -99,6 +101,7 @@ beforeEach(() => {
         const body = JSON.parse(String(init!.body));
         return json(mockBulkWords(body.word_ids, body.action));
       }
+      if (url.pathname === "/api/lists" && method === "POST") return json(mockCreateList(JSON.parse(String(init!.body))));
       if (url.pathname === "/api/vocabulary/words/export")
         return new Response(mockAnkiExport(JSON.parse(String(init!.body)).word_ids), { status: 200 });
       if (url.pathname === "/api/vocabulary/words") {
@@ -344,6 +347,35 @@ describe("NotebookScreen selection and bulk bar", () => {
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(bulkBodies().at(-1)).toMatchObject({ action: { type: "delete" } }));
     expect(await screen.findByText("Deleted 1 word from your vocabulary")).toBeInTheDocument();
+  });
+
+  it("removes the selected words from the open list, and offers it only while a list is open", async () => {
+    const user = renderScreen();
+    await screen.findByRole("list", { name: "Words" });
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    expect(bar().queryByRole("button", { name: "Remove from list" })).toBeNull();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: /Hamburg trip/ }));
+    await waitFor(() => expect(lastList()).toContain(`list=${MOCK_NOTEBOOK_LISTS[0]!.id}`));
+    await waitFor(() => expect(screen.getByRole("list", { name: "Words" })).toHaveAttribute("aria-busy", "false"));
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    await user.click(bar().getByRole("button", { name: "Remove from list" }));
+    await waitFor(() =>
+      expect(bulkBodies().at(-1)).toMatchObject({ action: { type: "remove_from_list", list_id: MOCK_NOTEBOOK_LISTS[0]!.id } }),
+    );
+    expect(await screen.findByText("Removed 1 word from the list")).toBeInTheDocument();
+  });
+
+  it("creates a list from the rail", async () => {
+    const user = renderScreen();
+    await screen.findByRole("list", { name: "Words" });
+    await user.click(within(screen.getByRole("navigation", { name: "Lists" })).getByRole("button", { name: "New list" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New list" }));
+    await user.type(dialog.getByLabelText("Name"), "Berlin");
+    await user.click(dialog.getByRole("button", { name: "Create list" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.bodies).toContainEqual({ name: "Berlin", color: "#83BAE7", icon: "B" });
+    expect(await screen.findByText('Created the list "Berlin"')).toBeInTheDocument();
   });
 
   it("downloads the Anki export and keeps the selection", async () => {

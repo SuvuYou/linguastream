@@ -10,7 +10,7 @@ import AccountMenu from "./AccountMenu";
 export const NAV_LINKS = [
   { href: "/dashboard/personal", label: "Library" },
   { href: "/dashboard/vocabulary", label: "Vocabulary" },
-  { href: "/dashboard/decks", label: "Decks" },
+  { href: "/dashboard/lists", label: "Lists" },
   { href: "/dashboard/study", label: "Review" },
 ] as const;
 

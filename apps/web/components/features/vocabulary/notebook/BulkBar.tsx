@@ -23,11 +23,13 @@ const words = (n: number) => (n === 1 ? "1 word" : `${n} words`);
 export default function BulkBar({
   ids,
   lists,
+  current,
   onDone,
   onClear,
 }: {
   ids: string[];
   lists: readonly NotebookListRef[];
+  current?: NotebookListRef;
   onDone(): void;
   onClear(): void;
 }) {
@@ -71,6 +73,11 @@ export default function BulkBar({
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
+      {current && (
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => run({ type: "remove_from_list", list_id: current.id })}>
+          Remove from list
+        </Button>
+      )}
       <Button variant="ghost" size="sm" disabled={busy} onClick={() => exporting.mutate(ids)}>
         {exporting.isPending ? "Exporting…" : "Export to Anki"}
       </Button>

@@ -27,7 +27,7 @@ describe("TopNav", () => {
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Library", "/dashboard/personal"],
       ["Vocabulary", "/dashboard/vocabulary"],
-      ["Decks", "/dashboard/decks"],
+      ["Lists", "/dashboard/lists"],
       ["Review", "/dashboard/study"],
     ]);
     expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
@@ -38,8 +38,8 @@ describe("TopNav", () => {
     ["/dashboard/personal", "Library"],
     ["/dashboard/vocabulary", "Vocabulary"],
     ["/dashboard/vocabulary/0190f3c2-7d1a-7c00-8a00-000000000001/connections", "Vocabulary"],
-    ["/dashboard/decks", "Decks"],
-    ["/dashboard/decks/0190f3c2-7d1a-7c00-8a00-000000000001", "Decks"],
+    ["/dashboard/lists", "Lists"],
+    ["/dashboard/lists/0190f3c2-7d1a-7c00-8a00-000000000001", "Lists"],
     ["/dashboard/study", "Review"],
   ])("marks the current page on %s", (pathname, label) => {
     nav.pathname = pathname;
@@ -49,7 +49,7 @@ describe("TopNav", () => {
   });
 
   it("doesn't mark a page whose path only starts with the same letters", () => {
-    nav.pathname = "/dashboard/decksx";
+    nav.pathname = "/dashboard/listsx";
     render(<TopNav />);
     expect(screen.getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toEqual([]);
   });
