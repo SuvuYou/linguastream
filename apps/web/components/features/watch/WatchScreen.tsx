@@ -3,7 +3,7 @@
 import { ArrowLeft, PanelRightClose, PanelRightOpen } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import ProcessingToasts from "@/components/features/processing/ProcessingToasts";
@@ -21,7 +21,7 @@ import { useVideoPlayer } from "@/hooks/useVideoPlayer";
 import { useFetchWordUses, useWordPack, useWordTranslations } from "@/hooks/useWords";
 import { ApiRequestError } from "@/lib/api/client";
 import { nextLoop, type AbLoop } from "@/lib/watch/ab-loop";
-import { lineTargets, type LineTargets } from "@/lib/watch/lines";
+import { activeIndex, lineTargets, type LineTargets } from "@/lib/watch/lines";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
 import { readTheater, writeTheater } from "@/lib/watch/theater";
 import { withViewTransition } from "@/lib/view-transition";
@@ -258,7 +258,31 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     [fetchUses, onSelect],
   );
 
-  const lineActions = useLineActions(video.id, state === "ready", jump);
+  const savedLineActions = useLineActions(video.id, state === "ready", jump);
+  const [breakdown, setBreakdown] = useState<number | null>(null);
+  const { playing, toggle: togglePlayback } = player;
+  const toggleBreakdown = useCallback(
+    (line?: Line) => {
+      const index = line?.index ?? lineList[activeIndex(lineList, clock.get())]?.index;
+      if (index === undefined) return;
+      if (breakdown === index) {
+        setBreakdown(null);
+        return;
+      }
+      if (playing) togglePlayback();
+      setBreakdown(index);
+    },
+    [breakdown, clock, lineList, playing, togglePlayback],
+  );
+  const wasPlaying = useRef(playing);
+  useEffect(() => {
+    if (playing && !wasPlaying.current) setBreakdown(null);
+    wasPlaying.current = playing;
+  }, [playing]);
+  const lineActions = useMemo(
+    () => ({ ...savedLineActions, breakdown: { index: breakdown, onToggle: toggleBreakdown } }),
+    [savedLineActions, breakdown, toggleBreakdown],
+  );
   const loopFrom = useCallback((line: Line) => setLoop((current) => nextLoop(current, line)), []);
   const reading = useReadingPause(player, {
     enabled: preferences.pause_while_reading && player.status === "ready",
@@ -284,6 +308,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     },
     { code: "KeyR", enabled: player.status === "ready", run: cycleLineEnd },
     { code: "KeyT", run: toggleTheater },
+    { code: "KeyG", enabled: navigable, run: () => toggleBreakdown() },
+    { code: "Escape", enabled: breakdown !== null, ignoreWithin: "[role=dialog]", run: () => setBreakdown(null) },
     ...Object.entries(LINE_KEYS).map(([code, target]) => ({
       code,
       enabled: navigable,
@@ -309,6 +335,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       actions={navigable ? lineActions : undefined}
       reading={reading}
       placement={placement}
+      videoId={video.id}
     />
   );
   const sidebarHeader = (
@@ -430,6 +457,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           onLoop={navigable ? loopFrom : undefined}
           onSeek={player.seek}
           tabs={sidebarHeader}
+          grammar={navigable ? { videoId: video.id, index: breakdown, onToggle: () => toggleBreakdown() } : undefined}
         />
         ))
       }

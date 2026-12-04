@@ -18,6 +18,7 @@ export interface LineActions {
   onReplay(line: Line): void;
   onCopy(line: Line): void;
   onToggleSave(line: Line): void;
+  breakdown?: { index: number | null; onToggle(line: Line): void };
 }
 
 const keyOf = (videoId: string) => ["saved-lines", videoId];

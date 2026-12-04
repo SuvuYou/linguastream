@@ -2,6 +2,7 @@ import type { RequestHandler } from "msw";
 import { parseMockSetting } from "../config";
 import { definitionHandlers } from "./definition";
 import { extensionHandlers } from "./extension";
+import { grammarHandlers } from "./grammar";
 import { libraryHandlers } from "./library";
 import { listsHandlers } from "./lists";
 import { placementHandlers } from "./placement";
@@ -20,6 +21,7 @@ export const handlerGroups: Record<string, RequestHandler[]> = {
   definition: definitionHandlers,
   extension: extensionHandlers,
   watch: watchHandlers,
+  grammar: grammarHandlers,
   preferences: preferencesHandlers,
   processing: processingHandlers,
   library: libraryHandlers,

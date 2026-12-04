@@ -1,7 +1,7 @@
 "use client";
 
 import type { Line } from "@linguastream/contracts";
-import { Bookmark, Copy, RotateCcw } from "lucide-react";
+import { Bookmark, Copy, Rows3, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Toggle } from "@/components/ui/toggle";
 import type { LineActions } from "@/hooks/useSavedLines";
@@ -30,6 +30,17 @@ export default function LineToolbar({ line, actions }: { line: Line; actions: Li
         >
           <Bookmark className={cn(saved && "fill-current")} />
         </Toggle>
+        {actions.breakdown && (
+          <Toggle
+            aria-label="Breakdown"
+            aria-keyshortcuts="G"
+            pressed={actions.breakdown.index === line.index}
+            onPressedChange={() => actions.breakdown!.onToggle(line)}
+            className="size-8 px-0"
+          >
+            <Rows3 />
+          </Toggle>
+        )}
       </span>
     </span>
   );

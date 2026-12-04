@@ -27,6 +27,7 @@ import type {
 } from "@/lib/watch/video-player";
 import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
 import { MOCK_VIDEO_IDS, mockVideos } from "@/mocks/fixtures/watch";
+import { mockLineGrammar } from "@/mocks/fixtures/grammar";
 import {
   mockSaveWord,
   mockSavedWords,
@@ -122,6 +123,8 @@ function stubApi() {
       const url = new URL(String(input), "http://localhost");
       const words = wordsApi(url, init);
       if (words) return words;
+      const grammar = /^\/api\/videos\/([^/]+)\/lines\/(\d+)\/grammar$/.exec(url.pathname);
+      if (grammar) return json(mockLineGrammar(Number(grammar[2])));
       if (url.pathname === "/api/preferences") {
         if (init?.method === "PATCH") {
           if (api.failPreferences)
@@ -1298,4 +1301,61 @@ describe("WatchScreen", () => {
       expect(fake.player.seekTo).not.toHaveBeenCalled();
     });
   });
+
+  describe("grammar breakdown", () => {
+    const first = mockVideos[MOCK_VIDEO_IDS.normal]!.lines[0]!;
+
+    it("opens from the line toolbar or G, pauses, shows case chips and closes with Esc, the button or play", async () => {
+      const fake = fakePlayer();
+      fake.state.seconds = (first.start_ms + 100) / 1000;
+      renderWatch(MOCK_VIDEO_IDS.normal, fake, first.start_ms + 100);
+      const user = userEvent.setup();
+      const play = await screen.findByRole("button", { name: "Play (Space)" });
+      await waitFor(() => expect(play).toBeEnabled());
+      await user.click(play);
+      await screen.findByRole("button", { name: "Pause (Space)" });
+      const toggle = await screen.findByRole("button", { name: "Breakdown" });
+      await user.click(toggle);
+      expect(fake.player.pause).toHaveBeenCalledTimes(1);
+      const line = within(await screen.findByRole("group", { name: "Grammar of this line" }));
+      expect(line.getByRole("button", { name: /^mich: Accusative: “mich” only fits the accusative/ })).toHaveAttribute("data-solid");
+      expect(line.getByRole("button", { name: /^Dieser Geruch: Nominative \(probably\)/ })).not.toHaveAttribute("data-solid");
+      expect(line.getByText("t", { selector: "[data-ending]" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Breakdown" })).toHaveAttribute("aria-pressed", "true");
+      const bar = within(screen.getByRole("region", { name: "Grammar in this line" }));
+      expect(await bar.findByText("erinnert · 3rd ps. sg. · 2nd place · 4 phrases")).toBeInTheDocument();
+      expect(bar.getByRole("list", { name: "Cases" })).toBeInTheDocument();
+
+      act(() => (document.activeElement as HTMLElement | null)?.blur());
+      fireEvent.keyDown(document.body, { code: "Escape", key: "Escape" });
+      await waitFor(() => expect(screen.queryByRole("group", { name: "Grammar of this line" })).toBeNull());
+
+      fireEvent.keyDown(document.body, { code: "KeyG", key: "g" });
+      expect(await screen.findByRole("group", { name: "Grammar of this line" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Breakdown" }));
+      await waitFor(() => expect(screen.queryByRole("group", { name: "Grammar of this line" })).toBeNull());
+
+      await user.click(bar.getByRole("button", { name: /Grammar in this line/ }));
+      expect(await screen.findByRole("group", { name: "Grammar of this line" })).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Play (Space)" }));
+      await waitFor(() => expect(screen.queryByRole("group", { name: "Grammar of this line" })).toBeNull());
+    });
+
+    it("shows the article table with the phrase's cell marked", async () => {
+      renderWatch(MOCK_VIDEO_IDS.normal, fakePlayer(), first.start_ms + 100);
+      const user = userEvent.setup();
+      const play = await screen.findByRole("button", { name: "Play (Space)" });
+      await waitFor(() => expect(play).toBeEnabled());
+      await screen.findByRole("button", { name: "Breakdown" });
+      fireEvent.keyDown(document.body, { code: "KeyG", key: "g" });
+      const line = within(await screen.findByRole("group", { name: "Grammar of this line" }));
+      await user.click(line.getByRole("button", { name: /^auf dem Land\./ }));
+      const table = within(await screen.findByRole("table", { name: "the" }));
+      const marked = table.getAllByRole("cell").filter((cell) => cell.getAttribute("aria-current") === "true");
+      expect(marked.map((cell) => cell.textContent)).toEqual(["dem"]);
+      const indefinite = within(screen.getByRole("table", { name: "a" }));
+      expect(indefinite.getAllByRole("cell").filter((cell) => cell.getAttribute("aria-current") === "true").map((c) => c.textContent)).toEqual(["einem"]);
+    });
+  });
 });
+

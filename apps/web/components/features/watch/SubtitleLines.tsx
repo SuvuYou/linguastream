@@ -17,6 +17,7 @@ import { activeIndex } from "@/lib/watch/lines";
 import { subtitleStyle, wordInkVariables } from "@/lib/watch/subtitle-style";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
+import GrammarLine from "./GrammarLine";
 import LineToolbar from "./LineToolbar";
 import WordHoverTip from "./WordHoverTip";
 import {
@@ -165,6 +166,7 @@ export default function SubtitleLines({
   reading,
   tips,
   placement = "overlay",
+  videoId,
 }: {
   lines: readonly Line[];
   clock: PlaybackClock;
@@ -179,9 +181,11 @@ export default function SubtitleLines({
   reading?: ReadingPause;
   tips?: ReadonlyMap<string, string>;
   placement?: "overlay" | "below";
+  videoId?: string;
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
-  const line = index >= 0 ? lines[index] : undefined;
+  const breakdown = actions?.breakdown?.index ?? null;
+  const line = (breakdown !== null ? lines.find((l) => l.index === breakdown) : undefined) ?? (index >= 0 ? lines[index] : undefined);
   const starts = useMemo(() => (line ? wordStarts(line) : []), [line]);
   const spoken = useClockValue(clock, (ms) => (wordTimed ? currentWord(starts, ms) : -1));
   if (!line) return null;
@@ -213,6 +217,14 @@ export default function SubtitleLines({
       >
         {showOriginal && (
           <div className="group/line pointer-events-auto relative max-w-full">
+            {breakdown === line.index && videoId ? (
+              <div
+                style={{ fontSize: subtitleStyle(styles.original).fontSize, fontFamily: subtitleStyle(styles.original).fontFamily }}
+                className="leading-normal font-semibold"
+              >
+                <GrammarLine videoId={videoId} index={line.index} language={language} />
+              </div>
+            ) : (
             <p
               lang={language}
               {...blurProps(visibility.original)}
@@ -226,6 +238,7 @@ export default function SubtitleLines({
                 <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} tips={tips} language={language} />
               </SubtitleText>
             </p>
+            )}
             {actions && <LineToolbar line={line} actions={actions} />}
           </div>
         )}

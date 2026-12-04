@@ -4,6 +4,7 @@ import { CapturesModule } from "./captures/captures.module";
 import { DefinitionModule } from "./definition/definition.module";
 import { ExtensionModule } from "./extension/extension.module";
 import { HealthController } from "./health/health.controller";
+import { GrammarModule } from "./grammar/grammar.module";
 import { HttpModule } from "./http/http.module";
 import { ListsModule } from "./lists/lists.module";
 import { NotebookModule } from "./notebook/notebook.module";
@@ -37,6 +38,7 @@ import { VocabularyModule } from "./vocabulary/vocabulary.module";
     NotebookModule,
     SavedLinesModule,
     ListsModule,
+    GrammarModule,
   ],
   controllers: [HealthController],
 })

@@ -28,12 +28,24 @@ describe("case phrases", () => {
       w(12, ".", "PUNCT", 2, "", "punct"),
     ];
     expect(casePhrases(line)).toEqual([
-      { words: [0, 1], text: "Dieser Geruch", case: "Nom", solid: false, reason: "parser" },
-      { words: [3], text: "mich", case: "Acc", solid: true, reason: "form" },
-      { words: [4, 5, 6], text: "an meine Kindheit", case: "Acc", solid: false, reason: "parser" },
-      { words: [7, 8, 9], text: "auf dem Land", case: "Dat", solid: true, reason: "form" },
-      { words: [10, 11], text: "mit Oma", case: "Dat", solid: true, reason: "preposition" },
+      { words: [0, 1], text: "Dieser Geruch", case: "Nom", solid: false, reason: "parser", cue: null },
+      { words: [3], text: "mich", case: "Acc", solid: true, reason: "form", cue: "mich" },
+      { words: [4, 5, 6], text: "an meine Kindheit", case: "Acc", solid: false, reason: "parser", cue: null },
+      { words: [7, 8, 9], text: "auf dem Land", case: "Dat", solid: true, reason: "form", cue: "dem" },
+      { words: [10, 11], text: "mit Oma", case: "Dat", solid: true, reason: "preposition", cue: "mit" },
     ]);
+  });
+
+  it("treats an adjective with its own article as a noun", () => {
+    const line = [
+      w(0, "das", "PRON", 1, "Case=Nom|PronType=Dem", "sb"),
+      w(1, "war", "AUX", 1, "VerbForm=Fin", "ROOT"),
+      w(2, "das", "DET", 3, "Case=Nom|Gender=Neut|Number=Sing"),
+      w(3, "fresheste", "ADJ", 1, "Case=Nom|Degree=Sup", "pd"),
+      w(4, "kleine", "ADJ", 5, "Case=Nom"),
+      w(5, "Haus", "NOUN", 1, "Case=Nom", "sb"),
+    ];
+    expect(casePhrases(line).map((p) => p.text)).toEqual(["das", "das fresheste", "kleine Haus"]);
   });
 
   it("skips nouns without any case and old lines without morphology", () => {

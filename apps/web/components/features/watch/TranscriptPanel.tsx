@@ -25,6 +25,7 @@ import { useHoverTip } from "@/hooks/useHoverTip";
 import type { WordStatuses } from "@/lib/watch/words";
 import { inLoop, loopMark, type AbLoop } from "@/lib/watch/ab-loop";
 import TranscriptLine from "./TranscriptLine";
+import GrammarBar, { type GrammarBarProps } from "./GrammarBar";
 
 export const TEXT_SIZES: Record<TranscriptSize, React.CSSProperties> = {
   s: { "--transcript-text": "12px", "--transcript-translation": "11px" } as React.CSSProperties,
@@ -80,6 +81,7 @@ export default function TranscriptPanel({
   onLoop,
   onSeek,
   tabs,
+  grammar,
 }: {
   video: VideoDetail;
   lines: Line[];
@@ -96,6 +98,7 @@ export default function TranscriptPanel({
   onLoop?(line: Line): void;
   onSeek(ms: number): void;
   tabs?: React.ReactNode;
+  grammar?: GrammarBarProps;
 }) {
   const [query, setQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -367,6 +370,8 @@ export default function TranscriptPanel({
             );
           })}
       </div>
+
+      {state === "ready" && grammar && <GrammarBar {...grammar} />}
 
       {state === "ready" &&
         !filtering &&
