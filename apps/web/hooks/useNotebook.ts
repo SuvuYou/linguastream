@@ -1,6 +1,12 @@
 "use client";
 
 import {
+  ANKI_EXPORT_FILENAME,
+  bulkWordsRoute,
+  exportWordsRoute,
+  type BulkWordAction,
+  type NotebookPage,
+  type WordStatus,
   deleteVocabularyWordRoute,
   listVideosRoute,
   listVocabularyRoute,
@@ -9,7 +15,8 @@ import {
 } from "@linguastream/contracts";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { apiRequest } from "@/lib/api/client";
+import { apiDownload, apiRequest } from "@/lib/api/client";
+import { saveFile } from "@/lib/vocabulary/download";
 import type { NotebookFilters } from "@/lib/vocabulary/notebook";
 import { reviewQueueKey } from "./useReview";
 
@@ -75,5 +82,56 @@ export function useDeleteWord() {
       toast.success(`Deleted "${word.lemma}" from your vocabulary`);
     },
     onError: () => toast.error("Couldn't delete the word"),
+  });
+}
+
+const words = (n: number) => (n === 1 ? "1 word" : `${n} words`);
+
+const DONE: Record<BulkWordAction["type"], (n: number) => string> = {
+  set_status: (n) => `Changed the status of ${words(n)}`,
+  add_to_list: (n) => `Added ${words(n)} to the list`,
+  delete: (n) => `Deleted ${words(n)} from your vocabulary`,
+};
+
+export function useBulkWords() {
+  const refresh = useRefreshWords();
+  return useMutation({
+    mutationFn: ({ ids, action }: { ids: string[]; action: BulkWordAction }) =>
+      apiRequest(bulkWordsRoute, { body: { word_ids: ids, action } }),
+    onSuccess: (result) => {
+      refresh();
+      toast.success(DONE[result.action](result.affected));
+    },
+    onError: () => toast.error("Couldn't change the selected words"),
+  });
+}
+
+export function useExportWords() {
+  return useMutation({
+    mutationFn: (ids: string[]) => apiDownload(exportWordsRoute, { body: { word_ids: ids } }),
+    onSuccess: (file) => saveFile(file, ANKI_EXPORT_FILENAME),
+    onError: () => toast.error("Couldn't export the words"),
+  });
+}
+
+export function useQuickStatus() {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshWords();
+  return useMutation({
+    mutationFn: ({ wordId, status }: { wordId: string; status: WordStatus }) =>
+      apiRequest(bulkWordsRoute, { body: { word_ids: [wordId], action: { type: "set_status", status } } }),
+    onMutate: async ({ wordId, status }) => {
+      await queryClient.cancelQueries({ queryKey: [NOTEBOOK_KEY] });
+      const before = queryClient.getQueriesData<NotebookPage>({ queryKey: [NOTEBOOK_KEY] });
+      queryClient.setQueriesData<NotebookPage>({ queryKey: [NOTEBOOK_KEY] }, (page) =>
+        page && { ...page, items: page.items.map((item) => (item.word_id === wordId ? { ...item, status } : item)) },
+      );
+      return { before };
+    },
+    onError: (_error, _change, context) => {
+      for (const [key, data] of context?.before ?? []) queryClient.setQueryData(key, data);
+      toast.error("Couldn't save the word's status");
+    },
+    onSettled: refresh,
   });
 }

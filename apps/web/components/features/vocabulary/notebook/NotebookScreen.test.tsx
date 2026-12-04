@@ -5,7 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/helpers/tests/providers";
 import { useNotebookPrefs } from "@/lib/vocabulary/notebook-store";
 import { libraryPage } from "@/mocks/fixtures/library";
-import { MOCK_NOTEBOOK_LISTS, mockDeleteNotebookWord, mockNotebook, resetMockNotebook } from "@/mocks/fixtures/notebook";
+import {
+  MOCK_NOTEBOOK_LISTS,
+  mockAnkiExport,
+  mockBulkWords,
+  mockDeleteNotebookWord,
+  mockNotebook,
+  resetMockNotebook,
+} from "@/mocks/fixtures/notebook";
+import { Sonner as Toaster } from "@/components/ui/sonner";
 import NotebookScreen from "./NotebookScreen";
 import { NOTEBOOK_SEARCH_DEBOUNCE_MS } from "./SearchBox";
 
@@ -53,6 +61,7 @@ const api = {
   bodies: [] as unknown[],
   override: null as NotebookPage | null,
   fail: false,
+  failBulk: false,
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -76,6 +85,7 @@ beforeEach(() => {
   api.bodies = [];
   api.override = null;
   api.fail = false;
+  api.failBulk = false;
   useNotebookPrefs.setState({ hideMeanings: false });
   vi.stubGlobal(
     "fetch",
@@ -84,6 +94,13 @@ beforeEach(() => {
       const method = init?.method ?? "GET";
       api.calls.push(`${method} ${url.pathname}${url.search}`);
       if (init?.body) api.bodies.push(JSON.parse(String(init.body)));
+      if (url.pathname === "/api/vocabulary/words/bulk") {
+        if (api.failBulk) return json({ error: "boom" }, 500);
+        const body = JSON.parse(String(init!.body));
+        return json(mockBulkWords(body.word_ids, body.action));
+      }
+      if (url.pathname === "/api/vocabulary/words/export")
+        return new Response(mockAnkiExport(JSON.parse(String(init!.body)).word_ids), { status: 200 });
       if (url.pathname === "/api/vocabulary/words") {
         if (api.fail) return json({ error: "boom" }, 500);
         if (api.override) return json(api.override);
@@ -108,6 +125,7 @@ function renderScreen() {
   render(
     <Wrapper>
       <NotebookScreen />
+      <Toaster />
     </Wrapper>,
   );
   return userEvent.setup();
@@ -272,3 +290,97 @@ describe("NotebookScreen", () => {
     expect(await screen.findByRole("list", { name: "Words" })).toBeInTheDocument();
   });
 });
+
+describe("NotebookScreen selection and bulk bar", () => {
+  const bar = () => within(screen.getByRole("toolbar", { name: "Actions for selected words" }));
+  const bulkBodies = () => api.bodies.filter((b) => (b as { action?: unknown }).action !== undefined);
+
+  it("selects rows and pages, keeps the selection across pages and clears it on a filter change or Escape", async () => {
+    const user = renderScreen();
+    await screen.findByRole("list", { name: "Words" });
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    await user.click(within(rows()[0]!).getByRole("checkbox", { name: "Select unbedingt" }));
+    expect(bar().getByText("1 selected")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Select this page" })).toHaveAttribute("data-state", "indeterminate");
+    await user.click(screen.getByRole("checkbox", { name: "Select this page" }));
+    expect(bar().getByText("25 selected")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(lastList()).toContain("page=1"));
+    expect(bar().getByText("25 selected")).toBeInTheDocument();
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    expect(bar().getByText("26 selected")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("toolbar")).toBeNull();
+
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    await user.click(screen.getByRole("tab", { name: /Learning/ }));
+    await waitFor(() => expect(lastList()).toContain("status=learning"));
+    expect(screen.queryByRole("toolbar")).toBeNull();
+  });
+
+  it("sets the status, adds to a list and deletes the selected words after confirming", async () => {
+    const user = renderScreen();
+    await screen.findByRole("list", { name: "Words" });
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    await user.click(within(rows()[1]!).getByRole("checkbox"));
+    const ids = bulkIds();
+    await user.click(bar().getByRole("button", { name: "Set status" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Known" }));
+    await waitFor(() => expect(bulkBodies()).toEqual([{ word_ids: ids, action: { type: "set_status", status: "known" } }]));
+    expect(await screen.findByText("Changed the status of 2 words")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("toolbar")).toBeNull());
+
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    await user.click(bar().getByRole("button", { name: "Add to list" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Verbs with prefixes" }));
+    await waitFor(() => expect(bulkBodies().at(-1)).toMatchObject({ action: { type: "add_to_list", list_id: MOCK_NOTEBOOK_LISTS[2]!.id } }));
+
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    await user.click(bar().getByRole("button", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 1 word?" }));
+    await user.click(dialog.getByRole("button", { name: "Cancel" }));
+    expect(bulkBodies()).toHaveLength(2);
+    await user.click(bar().getByRole("button", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(bulkBodies().at(-1)).toMatchObject({ action: { type: "delete" } }));
+    expect(await screen.findByText("Deleted 1 word from your vocabulary")).toBeInTheDocument();
+  });
+
+  it("downloads the Anki export and keeps the selection", async () => {
+    const created: Blob[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      expect(this.download).toBe("linguastream-anki.txt");
+    });
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (blob: Blob) => (created.push(blob), "blob:anki"), revokeObjectURL: vi.fn() }));
+    const user = renderScreen();
+    await screen.findByRole("list", { name: "Words" });
+    await user.click(within(rows()[0]!).getByRole("checkbox"));
+    await user.click(bar().getByRole("button", { name: "Export to Anki" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(await created[0]!.text()).toContain("#separator:tab");
+    expect(api.calls).toContain("POST /api/vocabulary/words/export");
+    expect(bar().getByText("1 selected")).toBeInTheDocument();
+    click.mockRestore();
+  });
+
+  it("changes one word's status from its dot and rolls back when saving fails", async () => {
+    const user = renderScreen();
+    await screen.findByRole("list", { name: "Words" });
+    await user.click(within(rows()[0]!).getByRole("button", { name: "Status of unbedingt: Learning" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Known" }));
+    expect(await within(rows()[0]!).findByRole("button", { name: "Status of unbedingt: Known" })).toBeInTheDocument();
+    expect(bulkBodies()).toEqual([{ word_ids: [expect.any(String)], action: { type: "set_status", status: "known" } }]);
+
+    api.failBulk = true;
+    await user.click(within(rows()[0]!).getByRole("button", { name: "Status of unbedingt: Known" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Ignore" }));
+    expect(await screen.findByText("Couldn't save the word's status")).toBeInTheDocument();
+    expect(within(rows()[0]!).getByRole("button", { name: "Status of unbedingt: Known" })).toBeInTheDocument();
+  });
+});
+
+function bulkIds() {
+  return rows()
+    .slice(0, 2)
+    .map((row) => row.getAttribute("data-word-id"));
+}

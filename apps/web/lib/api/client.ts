@@ -76,3 +76,19 @@ export async function apiRequest<TResponse extends z.ZodType>(
 
   return parsed.data;
 }
+
+export async function apiDownload(route: RouteContract, options: RequestOptions = {}): Promise<Blob> {
+  const routeName = `${route.method} ${route.path}`;
+  const res = await fetch(buildUrl(route.path, options), {
+    method: route.method,
+    ...(options.body !== undefined && {
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(options.body),
+    }),
+  });
+  if (!res.ok) {
+    const error = ApiError.safeParse(await res.json().catch(() => null));
+    throw new ApiRequestError(res.status, error.success ? error.data.error : `${routeName} failed with ${res.status}`);
+  }
+  return res.blob();
+}

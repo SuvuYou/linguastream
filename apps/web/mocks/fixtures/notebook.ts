@@ -1,5 +1,7 @@
 import {
   NOTEBOOK_PAGE_SIZE,
+  type BulkWordAction,
+  type BulkWordsResult,
   type NotebookListRef,
   type NotebookPage,
   type NotebookSort,
@@ -62,13 +64,45 @@ const WORDS: NotebookWord[] = SEEDS.flatMap((seed, k) => {
 });
 
 let deleted = new Set<string>();
+let statuses = new Map<string, WordStatus>();
+let added = new Map<string, NotebookListRef[]>();
 
 export function resetMockNotebook() {
   deleted = new Set();
+  statuses = new Map();
+  added = new Map();
 }
 
+const current = (w: NotebookWord): NotebookWord => ({
+  ...w,
+  status: statuses.get(w.word_id) ?? w.status,
+  lists: [...w.lists, ...(added.get(w.word_id) ?? [])],
+});
+
 export function mockNotebookWord(wordId: string): NotebookWord | undefined {
-  return WORDS.find((w) => w.word_id === wordId && !deleted.has(w.word_id));
+  const word = WORDS.find((w) => w.word_id === wordId && !deleted.has(w.word_id));
+  return word && current(word);
+}
+
+export function mockBulkWords(ids: readonly string[], action: BulkWordAction): BulkWordsResult {
+  const own = ids.filter((wordId) => mockNotebookWord(wordId));
+  if (action.type === "set_status") for (const wordId of own) statuses.set(wordId, action.status);
+  if (action.type === "delete") for (const wordId of own) deleted.add(wordId);
+  if (action.type === "add_to_list") {
+    const list = MOCK_NOTEBOOK_LISTS.find((l) => l.id === action.list_id);
+    const fresh = own.filter((wordId) => list && !mockNotebookWord(wordId)!.lists.includes(list));
+    for (const wordId of fresh) added.set(wordId, [...(added.get(wordId) ?? []), list!]);
+    return { action: action.type, affected: fresh.length };
+  }
+  return { action: action.type, affected: own.length };
+}
+
+export function mockAnkiExport(ids: readonly string[]): string {
+  const rows = ids.flatMap((wordId) => {
+    const word = mockNotebookWord(wordId);
+    return word ? [[word.lemma, [word.gloss, word.latest?.sentence].filter(Boolean).join("<br><br>"), "linguastream"].join("\t")] : [];
+  });
+  return ["#separator:tab", "#html:true", "#tags column:3", ...rows].join("\n") + "\n";
 }
 
 export function mockDeleteNotebookWord(wordId: string): { word_id: string; language: string; lemma: string } | undefined {
@@ -97,7 +131,7 @@ export interface MockNotebookQuery {
 
 export function mockNotebook({ status, video, list, saved, q, from, to, sort = "newest", page = 0 }: MockNotebookQuery): NotebookPage {
   const text = q?.trim().toLowerCase();
-  const words = WORDS.filter((w) => !deleted.has(w.word_id));
+  const words = WORDS.filter((w) => !deleted.has(w.word_id)).map(current);
   const filtered = words.filter(
     (w) =>
       (!video || w.latest?.video_id === video) &&
@@ -125,6 +159,6 @@ export function mockNotebook({ status, video, list, saved, q, from, to, sort = "
     counts: { all: filtered.length, unknown: count("unknown"), learning: count("learning"), known: count("known"), ignored: count("ignored") },
     vocabulary_total: words.length,
     video: (video && VIDEOS[video]) || null,
-    lists: MOCK_NOTEBOOK_LISTS.map((l) => ({ ...l, count: words.filter((w) => w.lists.includes(l)).length })),
+    lists: MOCK_NOTEBOOK_LISTS.map((l) => ({ ...l, count: words.filter((w) => w.lists.some((x) => x.id === l.id)).length })),
   };
 }

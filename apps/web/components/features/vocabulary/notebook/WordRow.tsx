@@ -1,13 +1,16 @@
-import type { NotebookWord } from "@linguastream/contracts";
+import type { NotebookWord, WordStatus } from "@linguastream/contracts";
 import { Link2, Pencil, Play } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { markedPieces } from "@/lib/search/marks";
 import { cn } from "@/lib/utils";
 import { formatTime } from "@/lib/watch/lines";
 import { STATUS_LABELS } from "@/lib/watch/words";
 import { STATUS_DOT, STATUS_TEXT } from "./status";
+import StatusItems from "./StatusItems";
 
 function Sentence({ latest }: { latest: NonNullable<NotebookWord["latest"]> }) {
   return (
@@ -56,16 +59,56 @@ function SavedPlace({ word }: { word: NotebookWord }) {
   );
 }
 
-export default function WordRow({ word, hideMeanings, onEdit }: { word: NotebookWord; hideMeanings: boolean; onEdit(): void }) {
+export default function WordRow({
+  word,
+  hideMeanings,
+  onEdit,
+  selected,
+  selectDisabled,
+  onSelect,
+  onStatus,
+}: {
+  word: NotebookWord;
+  hideMeanings: boolean;
+  onEdit(): void;
+  selected: boolean;
+  selectDisabled: boolean;
+  onSelect(selected: boolean): void;
+  onStatus(status: WordStatus): void;
+}) {
   return (
-    <li className="group grid grid-cols-[minmax(0,200px)_minmax(0,1fr)_auto_auto] items-start gap-4 border-b border-border px-2 py-3 max-[700px]:grid-cols-[minmax(0,1fr)_auto]">
+    <li
+      data-word-id={word.word_id}
+      data-selected={selected || undefined}
+      className="group grid grid-cols-[auto_minmax(0,200px)_minmax(0,1fr)_auto_auto] items-start gap-4 border-b border-border px-2 py-3 data-selected:bg-cur-row max-[700px]:grid-cols-[auto_minmax(0,1fr)_auto]"
+    >
+      <Checkbox
+        aria-label={`Select ${word.lemma}`}
+        checked={selected}
+        disabled={selectDisabled && !selected}
+        onCheckedChange={(checked) => onSelect(checked === true)}
+        className="mt-1"
+      />
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-2">
-          <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", STATUS_DOT[word.status])} />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label={`Status of ${word.lemma}: ${STATUS_LABELS[word.status]}`}
+                className="-m-1.5 shrink-0"
+              >
+                <span aria-hidden="true" className={cn("size-2 rounded-full", STATUS_DOT[word.status])} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <StatusItems current={word.status} onPick={onStatus} />
+            </DropdownMenuContent>
+          </DropdownMenu>
           <b lang="de" className={cn("truncate", STATUS_TEXT[word.status])}>
             {word.lemma}
           </b>
-          <span className="sr-only">, {STATUS_LABELS[word.status]}</span>
         </span>
         {word.gloss && (
           <span
@@ -79,13 +122,13 @@ export default function WordRow({ word, hideMeanings, onEdit }: { word: Notebook
           </span>
         )}
       </span>
-      <span className="flex min-w-0 flex-col gap-1 max-[700px]:col-span-2 max-[700px]:row-start-2">
+      <span className="flex min-w-0 flex-col gap-1 max-[700px]:col-span-2 max-[700px]:col-start-2 max-[700px]:row-start-2">
         <SavedPlace word={word} />
       </span>
       <span className="pt-0.5 font-mono text-xs text-text-3 tabular-nums max-[700px]:hidden" title="Frequency rank">
         {word.rank ? `#${word.rank}` : "—"}
       </span>
-      <Button variant="ghost" size="sm" onClick={onEdit} aria-label={`Edit ${word.lemma}`} className="max-[700px]:col-start-2 max-[700px]:row-start-1">
+      <Button variant="ghost" size="sm" onClick={onEdit} aria-label={`Edit ${word.lemma}`} className="max-[700px]:col-start-3 max-[700px]:row-start-1">
         <Pencil aria-hidden="true" className="size-3.5" />
         Edit
       </Button>
