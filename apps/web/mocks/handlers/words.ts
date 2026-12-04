@@ -10,10 +10,12 @@ import {
   type SetWordStatus,
   getWordEtymologyRoute,
   getWordRelationsRoute,
+  getSavedWordsRoute,
 } from "@linguastream/contracts";
 import { mockVideos } from "../fixtures/watch";
 import {
   mockSaveWord,
+  mockSavedWords,
   mockSetWordSense,
   mockWordLookup,
   mockWordEtymology,
@@ -49,6 +51,10 @@ export const wordsHandlers = [
   mockRoute(setWordSenseRoute, ({ params, body }) => {
     const line = mockVideos[params.videoId!]?.lines.find((l) => l.index === Number(params.index));
     return line && mockSetWordSense(line, Number(params.i), body as SetWordSense);
+  }),
+  mockRoute(getSavedWordsRoute, ({ params }) => {
+    const entry = mockVideos[params.videoId!];
+    return entry && mockSavedWords(entry.video.id, entry.lines);
   }),
   mockRoute(getWordRelationsRoute, ({ params }) => mockWordRelations(decodeURIComponent(params.lemma!))),
   mockRoute(getWordEtymologyRoute, ({ params }) => mockWordEtymology(decodeURIComponent(params.lemma!))),

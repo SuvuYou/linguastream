@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import WordHoverTip from "./WordHoverTip";
 import { cn } from "@/lib/utils";
 import { subtitleColour } from "@/lib/watch/colours";
+import { suggestedWords } from "@/lib/watch/suggested";
 
 const GROUPS: { group: CoverageGroup; label: string; bar: string }[] = [
   { group: "known", label: "Known", bar: "bg-known" },
@@ -74,6 +75,74 @@ function Coverage({ words }: { words: readonly PackWord[] }) {
   );
 }
 
+function WordChip({
+  word,
+  language,
+  colours,
+  tips,
+  onOpen,
+  count = false,
+}: {
+  word: PackWord;
+  language: string;
+  colours: WordColours;
+  tips: ReadonlyMap<string, string> | undefined;
+  onOpen(lemma: string, element: HTMLElement): void;
+  count?: boolean;
+}) {
+  const colour = subtitleColour(word.status, colours);
+  const chip = colour !== undefined && colours.mode === "background";
+  return (
+    <WordHoverTip word={word.lemma} text={tips?.get(word.lemma)} language={language}>
+      <Button
+        variant="ghost"
+        size="xs"
+        lang={language}
+        data-lemma={word.lemma}
+        aria-label={count ? `${word.lemma}, used ${word.count === 1 ? "once" : `${word.count} times`}` : undefined}
+        onClick={(event) => onOpen(word.lemma, event.currentTarget)}
+        className={cn(
+          "h-auto rounded-xs px-1 text-sm font-semibold text-foreground transition-[background-color,filter,box-shadow] hover:text-foreground hover:ring-1 hover:ring-text-3",
+          chip ? cn(colour, "hover:brightness-125") : cn(colour, "hover:bg-raised-2"),
+        )}
+      >
+        {word.lemma}
+        {count && <span className="font-mono text-[11px] font-normal opacity-70">×{word.count}</span>}
+      </Button>
+    </WordHoverTip>
+  );
+}
+
+function Suggested({
+  words,
+  language,
+  colours,
+  tips,
+  onOpen,
+}: {
+  words: readonly PackWord[];
+  language: string;
+  colours: WordColours;
+  tips: ReadonlyMap<string, string> | undefined;
+  onOpen(lemma: string, element: HTMLElement): void;
+}) {
+  const suggested = useMemo(() => suggestedWords(words), [words]);
+  if (suggested.length === 0) return null;
+  return (
+    <section aria-label="Suggested words" className="flex flex-col gap-1.5 px-1">
+      <h3 className="text-[13px] font-semibold">Suggested</h3>
+      <p className="text-xs text-text-3">Common words you don&apos;t know yet, most used in this video first.</p>
+      <ul className="flex flex-wrap gap-x-1.5 gap-y-1">
+        {suggested.map((word) => (
+          <li key={word.lemma}>
+            <WordChip word={word} language={language} colours={colours} tips={tips} onOpen={onOpen} count />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Band({
   title,
   words,
@@ -115,29 +184,11 @@ function Band({
             <div key={group.label} className="flex flex-col gap-1.5">
               <h4 className="text-[11px] font-semibold tracking-wide text-text-3">{group.label}</h4>
               <ul className="flex flex-wrap gap-x-1.5 gap-y-1">
-                {group.words.map((word) => {
-                  const colour = subtitleColour(word.status, colours);
-                  const chip = colour !== undefined && colours.mode === "background";
-                  return (
-                    <li key={word.lemma}>
-                      <WordHoverTip word={word.lemma} text={tips?.get(word.lemma)} language={language}>
-                      <Button
-                        variant="ghost"
-                        size="xs"
-                        lang={language}
-                        data-lemma={word.lemma}
-                        onClick={(event) => onOpen(word.lemma, event.currentTarget)}
-                        className={cn(
-                          "h-auto rounded-xs px-1 text-sm font-semibold text-foreground transition-[background-color,filter,box-shadow] hover:text-foreground hover:ring-1 hover:ring-text-3",
-                          chip ? cn(colour, "hover:brightness-125") : cn(colour, "hover:bg-raised-2"),
-                        )}
-                      >
-                        {word.lemma}
-                      </Button>
-                      </WordHoverTip>
-                    </li>
-                  );
-                })}
+                {group.words.map((word) => (
+                  <li key={word.lemma}>
+                    <WordChip word={word} language={language} colours={colours} tips={tips} onOpen={onOpen} />
+                  </li>
+                ))}
               </ul>
             </div>
           ))}
@@ -170,6 +221,7 @@ export default function WordsPanel({
     >
       <div className="flex items-center gap-1 px-2.5 pt-2.5 pb-2">{tabs}</div>
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overscroll-contain px-3.5 pt-0.5 pb-4 [scrollbar-color:var(--raised-2)_transparent] [scrollbar-width:thin]">
+        <Suggested words={words} language={language} colours={colours} tips={tips} onOpen={onOpen} />
         <Coverage words={words} />
         <div className="h-px bg-border" />
         {bands.map((band) => (

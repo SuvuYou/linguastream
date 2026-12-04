@@ -42,6 +42,7 @@ import { useWordPopup } from "./useWordPopup";
 import VideoStage from "./VideoStage";
 import SearchOverlay from "@/components/features/search/overlay/SearchOverlay";
 import WatchHeader from "./WatchHeader";
+import SavedPanel from "./SavedPanel";
 import WordsPanel from "./WordsPanel";
 
 const LINE_KEYS: Record<string, keyof LineTargets> = {
@@ -216,13 +217,17 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
   const [tab, setTab] = useState<SidebarTab>("transcript");
   const pack = useWordPack(video.id, state === "ready");
   const packWords = pack.data?.words ?? [];
-  const tabs: SidebarTab[] = packWords.length > 0 ? ["transcript", "words"] : ["transcript"];
+  const tabs: SidebarTab[] = [
+    "transcript",
+    ...(packWords.length > 0 ? (["words"] as const) : []),
+    ...(state === "ready" ? (["saved"] as const) : []),
+  ];
   const shownTab = tabs.includes(tab) ? tab : "transcript";
   const { words, popup, details, openDetails } = useWordPopup(
     video,
     state === "ready",
     player,
-    shownTab === "words" ? "Words" : "Transcript",
+    shownTab === "words" ? "Words" : shownTab === "saved" ? "Saved" : "Transcript",
   );
   const allTranslations = useWordTranslations(video.id, state === "ready");
   const translations = preferences.hover_translation ? allTranslations : undefined;
@@ -391,7 +396,15 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       }
       side={
         details ??
-        (shownTab === "words" ? (
+        (shownTab === "saved" ? (
+          <SavedPanel
+            tabs={sidebarHeader}
+            videoId={video.id}
+            language={video.language}
+            translations={allTranslations}
+            onSeek={player.seek}
+          />
+        ) : shownTab === "words" ? (
           <WordsPanel
             tabs={sidebarHeader}
             words={packWords}

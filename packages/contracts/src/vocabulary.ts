@@ -211,3 +211,26 @@ export const listVocabularyRoute = defineRoute({
     .refine((query) => !query.from || !query.to || query.from <= query.to, { message: "from is after to" }),
   response: NotebookPage,
 });
+
+export const SavedVideoWord = z.object({
+  word_id: z.uuid(),
+  lemma: z.string(),
+  own_translation: z.string().nullable(),
+  meaning_gloss: z.string().nullable(),
+  start_ms: z.number().int().nonnegative(),
+  sentence: z.string(),
+  marks: z.array(TextRange),
+});
+
+export type SavedVideoWord = z.infer<typeof SavedVideoWord>;
+
+export const SavedVideoWords = z.object({ words: z.array(SavedVideoWord) });
+
+export type SavedVideoWords = z.infer<typeof SavedVideoWords>;
+
+export const getSavedWordsRoute = defineRoute({
+  method: "GET",
+  path: "/api/videos/:videoId/saved-words",
+  params: z.object({ videoId: z.uuid() }),
+  response: SavedVideoWords,
+});

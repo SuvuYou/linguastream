@@ -4,6 +4,7 @@ import type {
   EntryEtymology,
   EntryRelations,
   RelatedTerm,
+  SavedVideoWords,
   WordEtymology,
   WordForm,
   WordRelations,
@@ -486,4 +487,33 @@ export function mockWordEtymology(lemma: string): WordEtymology {
       ? [{ word: word.entries[0].word, pos: word.entries[0].pos, ...CONSTRUCTION[lemma] }]
       : [],
   };
+}
+
+export function mockSavedWords(videoId: string, lines: readonly Line[]): SavedVideoWords {
+  const words = [...saved].flatMap(([lemma, places]) => {
+    const first = lines
+      .filter((line) => places.has(`${videoId}:${line.index}`))
+      .sort((a, b) => a.start_ms - b.start_ms)[0];
+    if (!first) return [];
+    const marks: { start: number; end: number }[] = [];
+    let from = 0;
+    for (const word of first.words) {
+      const start = first.text.indexOf(word.text, from);
+      if (start < 0) continue;
+      from = start + word.text.length;
+      if (word.lemma === lemma) marks.push({ start, end: start + word.text.replace(/[^\p{L}]+$/u, "").length });
+    }
+    return [
+      {
+        word_id: mockWordIdOf(lemma),
+        lemma,
+        own_translation: mockPersonal(lemma)?.own_translation ?? null,
+        meaning_gloss: null,
+        start_ms: first.start_ms,
+        sentence: first.text,
+        marks,
+      },
+    ];
+  });
+  return { words: words.sort((a, b) => a.start_ms - b.start_ms) };
 }

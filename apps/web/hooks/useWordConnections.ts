@@ -55,6 +55,7 @@ export function useDeleteConnection(wordId: string) {
       void queryClient.invalidateQueries({ queryKey: connectionsKey(wordId) });
       void queryClient.invalidateQueries({ queryKey: ["vocabulary-word"] });
       if (videoId) {
+        void queryClient.invalidateQueries({ queryKey: ["saved-words", videoId] });
         void queryClient.invalidateQueries({ queryKey: ["word-pack", videoId] });
         void queryClient.invalidateQueries({ queryKey: ["word-lookup", videoId] });
       }

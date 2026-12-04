@@ -51,6 +51,27 @@ describe("WordsPanel", () => {
     expect(coverage.getByText(/^Unknown/).textContent).toBe("Unknown 2");
   });
 
+  it("suggests unknown common words with their counts, opens them and drops them once their status changes", async () => {
+    const onOpen = vi.fn();
+    const props = { tabs: <span />, language: "de", colours: DEFAULT_PREFERENCES.word_colours, onOpen };
+    const words = [...WORDS, word("anfangen", 4, 312, "unknown")];
+    const { rerender } = render(<WordsPanel {...props} words={words} />);
+    const suggested = within(screen.getByRole("region", { name: "Suggested words" }));
+    expect(suggested.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "anfangen, used 4 times",
+      "Wecker, used once",
+    ]);
+    expect(suggested.getByRole("button", { name: "anfangen, used 4 times" })).toHaveTextContent("anfangen×4");
+    await userEvent.setup().click(suggested.getByRole("button", { name: "anfangen, used 4 times" }));
+    expect(onOpen).toHaveBeenCalledWith("anfangen", expect.any(HTMLElement));
+
+    rerender(<WordsPanel {...props} words={words.map((w) => (w.lemma === "Wecker" ? { ...w, status: "learning" as const } : w))} />);
+    expect(within(screen.getByRole("region", { name: "Suggested words" })).getAllByRole("button")).toHaveLength(1);
+
+    rerender(<WordsPanel {...props} words={words.filter((w) => w.status !== "unknown")} />);
+    expect(screen.queryByRole("region", { name: "Suggested words" })).toBeNull();
+  });
+
   it("has a collapsible band per rank range, all closed at first", async () => {
     renderPanel();
     const user = userEvent.setup();

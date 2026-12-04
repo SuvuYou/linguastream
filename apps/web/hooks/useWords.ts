@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  getSavedWordsRoute,
   getWordPackRoute,
   getWordUsesRoute,
   lookupWordRoute,
@@ -23,6 +24,15 @@ import type { WordStatuses, WordTarget } from "@/lib/watch/words";
 const packKey = (videoId: string) => ["word-pack", videoId];
 const lookupKey = (videoId: string) => ["word-lookup", videoId];
 const usesKey = (videoId: string, lemma: string | null) => ["word-uses", videoId, lemma];
+export const savedWordsKey = (videoId: string) => ["saved-words", videoId];
+
+export function useSavedWords(videoId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: savedWordsKey(videoId),
+    queryFn: () => apiRequest(getSavedWordsRoute, { params: { videoId } }),
+    enabled,
+  });
+}
 
 export function useWordPack(videoId: string, enabled: boolean) {
   return useQuery({
@@ -136,6 +146,7 @@ export function useSaveWord(videoId: string) {
     onSuccess: (saved, target) => {
       writeStatus(queryClient, videoId, saved);
       void queryClient.invalidateQueries({ queryKey: ["vocabulary-word"] });
+      void queryClient.invalidateQueries({ queryKey: savedWordsKey(videoId) });
       queryClient.setQueriesData<WordLookup>({ queryKey: lookupKey(videoId) }, (lookup) =>
         lookup && lookup.lemma === saved.lemma
           ? {

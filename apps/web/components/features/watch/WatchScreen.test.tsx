@@ -28,6 +28,7 @@ import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } fro
 import { MOCK_VIDEO_IDS, mockVideos } from "@/mocks/fixtures/watch";
 import {
   mockSaveWord,
+  mockSavedWords,
   mockSetWordSense,
   mockWordLookup,
   mockWordSense,
@@ -96,6 +97,11 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
   }
   const uses = /^\/api\/videos\/([^/]+)\/words\/([^/]+)\/uses$/.exec(url.pathname);
   if (uses) return json(mockWordUses(mockVideos[uses[1]!]!.lines, decodeURIComponent(uses[2]!)));
+  const savedWords = /^\/api\/videos\/([^/]+)\/saved-words$/.exec(url.pathname);
+  if (savedWords) {
+    const entry = mockVideos[savedWords[1]!]!;
+    return json(mockSavedWords(entry.video.id, entry.lines));
+  }
   const pack = /^\/api\/videos\/([^/]+)\/words$/.exec(url.pathname);
   if (pack) {
     const entry = mockVideos[pack[1]!]!;
@@ -1134,6 +1140,21 @@ describe("WatchScreen", () => {
       const details = within(await screen.findByRole("complementary", { name: "Word details" }));
       expect(details.getByText("Saved from 1 place")).toBeInTheDocument();
       expect(details.getByRole("button", { name: "Saved from this line" })).toBeDisabled();
+    });
+
+    it("lists a saved word in the Saved tab and plays its moment", async () => {
+      const fake = await renderLine();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("tab", { name: "Saved" }));
+      expect(await screen.findByText(/No words saved from this video yet/)).toBeInTheDocument();
+      await user.click(await word("Hafen"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: Hafen" }));
+      await user.click(await popup.findByRole("button", { name: "Save word" }));
+      const saved = within(await screen.findByRole("complementary", { name: "Saved" }));
+      expect(await saved.findByText("1 word saved from this video")).toBeInTheDocument();
+      await user.keyboard("{Escape}");
+      await user.click(saved.getByRole("button", { name: /^Play this moment/ }));
+      expect(fake.player.seekTo).toHaveBeenLastCalledWith(line.start_ms / 1000);
     });
 
     it("edits a saved word's translation for this meaning and jumps back to where it was saved", async () => {
