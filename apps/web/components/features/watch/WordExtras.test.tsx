@@ -1,16 +1,24 @@
-import type { EntryRelations } from "@linguastream/contracts";
+import { RELATION_GROUPS, type EntryRelations, type RelatedTerm } from "@linguastream/contracts";
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWrapper } from "@/helpers/tests/providers";
-import { EtymologyTab, GROUP_PREVIEW, RelationsTab } from "./WordExtras";
+import { EtymologyTab, RelationsTab } from "./WordExtras";
 
-const term = (word: string) => ({ word, tags: [], note: null });
+const term = (word: string, gloss: string | null = null, extra: Partial<RelatedTerm> = {}): RelatedTerm => ({
+  word,
+  tags: [],
+  note: null,
+  gloss,
+  gloss_source: gloss ? "dictionary" : null,
+  rank: null,
+  ...extra,
+});
 const relations = (word: string, pos: string, related: string[]): EntryRelations => ({
   word,
   pos,
   phrases: [],
-  related: related.map(term),
+  related: related.map((w) => term(w)),
   synonyms: [],
   antonyms: [],
 });
@@ -29,8 +37,9 @@ afterEach(() => vi.unstubAllGlobals());
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 describe("word details extras", () => {
-  it("shows a heading per entry and the first chips of a long group with Show all", async () => {
-    const many = Array.from({ length: GROUP_PREVIEW + 6 }, (_, i) => `Hund${i}`);
+  it("shows a heading per entry and the first items of a long group with Show more", async () => {
+    const { max, shown } = RELATION_GROUPS.related;
+    const many = Array.from({ length: max }, (_, i) => `Hund${i}`);
     respond = () => json({ entries: [relations("Hund", "noun", many), relations("hund", "verb", ["hunden"])] });
     const user = userEvent.setup();
     render(<RelationsTab language="de" lemma="Hund" active />, { wrapper: createWrapper() });
@@ -38,9 +47,34 @@ describe("word details extras", () => {
     expect(await screen.findByRole("heading", { name: "Hund · noun" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "hund · verb" })).toBeInTheDocument();
     const [first] = screen.getAllByRole("region", { name: "Related words" });
-    expect(within(first!).getAllByRole("button", { name: /^Search your library/ })).toHaveLength(GROUP_PREVIEW);
-    await user.click(within(first!).getByRole("button", { name: `Show all ${GROUP_PREVIEW + 6}` }));
-    expect(within(first!).getAllByRole("button", { name: /^Search your library/ })).toHaveLength(GROUP_PREVIEW + 6);
+    expect(within(first!).getAllByRole("button", { name: /^Search your library/ })).toHaveLength(shown);
+    await user.click(within(first!).getByRole("button", { name: `Show ${max - shown} more` }));
+    expect(within(first!).getAllByRole("button", { name: /^Search your library/ })).toHaveLength(max);
+    expect(screen.queryByText(/Meanings marked AI/)).toBeNull();
+  });
+
+  it("shows meanings on rows and chips, the AI pill, ranks and tags", async () => {
+    respond = () =>
+      json({
+        entries: [
+          {
+            word: "anfangen",
+            pos: "verb",
+            phrases: [term("klein anfangen", "to start small", { gloss_source: "ai" })],
+            synonyms: [term("loslegen", "to get going", { tags: ["colloquial"] })],
+            antonyms: [],
+            related: [term("Anfang", "start", { rank: 1650 }), term("Anfangszeit", null)],
+          },
+        ],
+      });
+    render(<RelationsTab language="de" lemma="anfangen" active />, { wrapper: createWrapper() });
+    const phrases = within(await screen.findByRole("region", { name: "Phrases" }));
+    expect(phrases.getByRole("button", { name: "Search your library for klein anfangen" })).toHaveTextContent("klein anfangento start smallAI");
+    expect(screen.getByRole("button", { name: "Search your library for loslegen" })).toHaveTextContent("loslegento get going· colloquial");
+    const related = within(screen.getByRole("region", { name: "Related words" }));
+    expect(related.getByRole("button", { name: "Search your library for Anfang" })).toHaveTextContent("Anfangstart#1 650");
+    expect(related.getByRole("button", { name: "Search your library for Anfangszeit" })).toHaveTextContent(/^Anfangszeit$/);
+    expect(screen.getByText(/Meanings marked AI were written by AI\. Sources: Wiktionary, OpenThesaurus/)).toBeInTheDocument();
   });
 
   it("says when no construction is known, and fetches nothing until active", async () => {

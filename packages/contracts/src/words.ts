@@ -70,9 +70,21 @@ export const RelatedTerm = z.object({
   word: z.string(),
   tags: z.array(z.string()),
   note: z.string().nullable(),
+  gloss: z.string().nullable(),
+  gloss_source: z.enum(["dictionary", "ai"]).nullable(),
+  rank: z.number().int().positive().nullable(),
 });
 
 export type RelatedTerm = z.infer<typeof RelatedTerm>;
+
+export const RELATION_GROUPS = {
+  phrases: { max: 12, shown: 6 },
+  synonyms: { max: 8, shown: 4 },
+  antonyms: { max: 6, shown: 6 },
+  related: { max: 20, shown: 10 },
+} as const;
+
+export type RelationGroup = keyof typeof RELATION_GROUPS;
 
 export const EntryRelations = z.object({
   word: z.string(),

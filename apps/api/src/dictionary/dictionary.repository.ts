@@ -3,8 +3,6 @@ import type {
   DictionaryEntry,
   DictionarySense,
   EntryEtymology,
-  EntryRelations,
-  RelatedTerm,
   WordForm,
 } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
@@ -126,14 +124,14 @@ export class DictionaryRepository {
     }));
   }
 
-  async relations(language: string, lemma: string): Promise<EntryRelations[]> {
+  async relations(language: string, lemma: string): Promise<StoredRelations[]> {
     const rows = await db.dictionaryEntry.findMany({
       where: { language, wordLower: lemma.toLowerCase() },
       orderBy: [{ senseCount: "desc" }, { id: "asc" }],
       select: { word: true, pos: true, relations: true },
     });
     return rows.map((row) => {
-      const stored = (row.relations ?? {}) as Partial<Record<RelationKind, RelatedTerm[]>>;
+      const stored = (row.relations ?? {}) as Partial<Record<RelationKind, StoredTerm[]>>;
       return {
         word: row.word,
         pos: row.pos,
@@ -143,6 +141,20 @@ export class DictionaryRepository {
         antonyms: stored.antonyms ?? [],
       };
     });
+  }
+
+  async thesaurusSynonyms(language: string, lemma: string): Promise<StoredTerm[]> {
+    const own = await db.thesaurusTerm.findMany({
+      where: { language, wordLower: lemma.toLowerCase() },
+      select: { synset: true },
+    });
+    if (own.length === 0) return [];
+    const rows = await db.thesaurusTerm.findMany({
+      where: { language, synset: { in: [...new Set(own.map((r) => r.synset))] }, wordLower: { not: lemma.toLowerCase() } },
+      orderBy: [{ synset: "asc" }, { id: "asc" }],
+      select: { word: true, tags: true },
+    });
+    return rows.map((row) => ({ word: row.word, tags: row.tags, note: null }));
   }
 
   async etymology(language: string, lemma: string, nativeLanguage: string): Promise<EntryEtymology[]> {
@@ -402,6 +414,21 @@ export class DictionaryRepository {
       skipDuplicates: true,
     });
   }
+}
+
+export interface StoredTerm {
+  word: string;
+  tags: string[];
+  note: string | null;
+}
+
+export interface StoredRelations {
+  word: string;
+  pos: string;
+  phrases: StoredTerm[];
+  related: StoredTerm[];
+  synonyms: StoredTerm[];
+  antonyms: StoredTerm[];
 }
 
 interface StoredConstruction {

@@ -1,19 +1,17 @@
 "use client";
 
-import type { EntryEtymology, EntryRelations, RelatedTerm } from "@linguastream/contracts";
+import { RELATION_GROUPS, type EntryEtymology, type EntryRelations, type RelatedTerm, type RelationGroup } from "@linguastream/contracts";
 import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWordEtymology, useWordRelations } from "@/hooks/useWordExtras";
 import { useSearchOverlay } from "@/lib/search/overlay-store";
 
-export const GROUP_PREVIEW = 24;
-
 const GROUPS = [
-  { key: "phrases", label: "Phrases" },
-  { key: "synonyms", label: "Synonyms" },
-  { key: "antonyms", label: "Antonyms" },
-  { key: "related", label: "Related words" },
+  { key: "phrases", label: "Phrases", look: "rows" },
+  { key: "synonyms", label: "Synonyms", look: "chips" },
+  { key: "antonyms", label: "Antonyms", look: "chips" },
+  { key: "related", label: "Related words", look: "rows" },
 ] as const;
 
 export function Source() {
@@ -54,43 +52,98 @@ function EntryHeading({ word, pos, show, language }: { word: string; pos: string
   );
 }
 
-function Chip({ term, language }: { term: RelatedTerm; language: string }) {
+function useLibrarySearch(word: string) {
   const { setQuery, setScope, setOpen } = useSearchOverlay();
-  const extra = term.note ?? (term.tags.length > 0 ? term.tags.join(", ") : null);
+  return () => {
+    setScope("original");
+    setQuery(word);
+    setOpen(true);
+  };
+}
+
+function AiPill() {
+  return (
+    <span title="Written by AI" className="shrink-0 rounded-xs bg-[var(--a14)] px-1.5 py-0.5 text-[11px] text-accent-text">
+      AI
+    </span>
+  );
+}
+
+function Row({ term, language }: { term: RelatedTerm; language: string }) {
+  const search = useLibrarySearch(term.word);
   return (
     <Button
-      variant="secondary"
-      size="sm"
-      onClick={() => {
-        setScope("original");
-        setQuery(term.word);
-        setOpen(true);
-      }}
+      variant="ghost"
+      onClick={search}
       aria-label={`Search your library for ${term.word}`}
-      className="h-auto min-h-8 max-w-full justify-start py-1 text-left whitespace-normal"
+      className="grid h-auto w-full grid-cols-[minmax(0,max-content)_minmax(0,1fr)_auto] items-baseline justify-items-start gap-2.5 bg-raised px-3 py-2 text-left text-sm font-normal whitespace-normal text-foreground hover:bg-raised-2"
     >
-      <span lang={language} className="font-medium">
+      <span lang={language}>
         {term.word}
+        {term.tags.length > 0 && <span className="text-xs text-text-3"> · {term.tags.join(", ")}</span>}
       </span>
-      {extra && <span className="text-xs text-text-3">· {extra}</span>}
+      <span className="text-[13px] text-text-2">{term.gloss}</span>
+      {term.gloss_source === "ai" ? (
+        <AiPill />
+      ) : term.rank ? (
+        <span className="font-mono text-[11px] text-text-3">#{term.rank.toLocaleString("en").replace(/,/g, " ")}</span>
+      ) : (
+        <span />
+      )}
     </Button>
   );
 }
 
-function Group({ label, terms, language }: { label: string; terms: RelatedTerm[]; language: string }) {
+function Chip({ term, language }: { term: RelatedTerm; language: string }) {
+  const search = useLibrarySearch(term.word);
+  return (
+    <Button
+      variant="ghost"
+      onClick={search}
+      aria-label={`Search your library for ${term.word}`}
+      className="h-auto min-h-8 max-w-full items-baseline justify-start gap-1.5 bg-raised px-2.5 py-1.5 text-left text-sm font-normal whitespace-normal text-foreground hover:bg-raised-2"
+    >
+      <b lang={language} className="font-medium">
+        {term.word}
+      </b>
+      {term.gloss && <span className="text-xs text-text-3">{term.gloss}</span>}
+      {term.gloss_source === "ai" && <AiPill />}
+      {term.tags.length > 0 && <span className="text-xs text-text-3">· {term.tags.join(", ")}</span>}
+    </Button>
+  );
+}
+
+function Group({
+  group,
+  label,
+  look,
+  terms,
+  language,
+}: {
+  group: RelationGroup;
+  label: string;
+  look: "rows" | "chips";
+  terms: RelatedTerm[];
+  language: string;
+}) {
   const [all, setAll] = useState(false);
-  const shown = all ? terms : terms.slice(0, GROUP_PREVIEW);
+  const preview = RELATION_GROUPS[group].shown;
+  const shown = all ? terms : terms.slice(0, preview);
+  const Item = look === "rows" ? Row : Chip;
   return (
     <section aria-label={label} className="flex flex-col gap-2">
-      <h4 className="text-[11px] font-semibold tracking-[0.06em] text-text-3 uppercase">{label}</h4>
-      <div className="flex flex-wrap gap-1.5">
+      <h4 className="flex items-baseline gap-1.5 px-1 text-xs font-semibold text-text-3">
+        {label}
+        {terms.length > preview && <span className="font-mono font-normal">{terms.length}</span>}
+      </h4>
+      <div className={look === "rows" ? "flex flex-col gap-1" : "flex flex-wrap gap-1.5"}>
         {shown.map((term) => (
-          <Chip key={term.word} term={term} language={language} />
+          <Item key={term.word} term={term} language={language} />
         ))}
       </div>
-      {terms.length > GROUP_PREVIEW && !all && (
+      {terms.length > preview && !all && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setAll(true)}>
-          Show all {terms.length}
+          Show {terms.length - preview} more
         </Button>
       )}
     </section>
@@ -114,13 +167,17 @@ export function RelationsTab({ language, lemma, active }: { language: string; le
         entries.map((entry, i) => (
           <div key={i} className="flex flex-col gap-4">
             <EntryHeading word={entry.word} pos={entry.pos} show={entries.length > 1} language={language} />
-            {GROUPS.filter(({ key }) => entry[key].length > 0).map(({ key, label }) => (
-              <Group key={key} label={label} terms={entry[key]} language={language} />
+            {GROUPS.filter(({ key }) => entry[key].length > 0).map(({ key, label, look }) => (
+              <Group key={key} group={key} label={label} look={look} terms={entry[key]} language={language} />
             ))}
           </div>
         ))
       )}
-      <Source />
+      <p className="mt-auto pt-4 text-xs text-text-3">
+        {entries.some((entry) => GROUPS.some(({ key }) => entry[key].some((t) => t.gloss_source === "ai"))) &&
+          "Meanings marked AI were written by AI. "}
+        Sources: Wiktionary, OpenThesaurus (CC BY-SA).
+      </p>
     </div>
   );
 }

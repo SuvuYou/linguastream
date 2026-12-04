@@ -156,9 +156,9 @@ describe("dictionary extras contracts", () => {
           {
             word: "Hund",
             pos: "noun",
-            phrases: [{ word: "auf den Hund kommen", tags: [], note: null }],
+            phrases: [{ word: "auf den Hund kommen", tags: [], note: null, gloss: "to go to the dogs", gloss_source: "ai", rank: null }],
             related: [],
-            synonyms: [{ word: "Köter", tags: ["derogatory"], note: null }],
+            synonyms: [{ word: "Köter", tags: ["derogatory"], note: null, gloss: "mutt", gloss_source: "dictionary", rank: 9000 }],
             antonyms: [],
           },
         ],

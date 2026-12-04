@@ -20,7 +20,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev && prisma generate",
     "db:studio": "prisma studio",
-    "db:import-dictionary": "tsc -p tsconfig.build.json && node scripts/import-dictionary.mjs"
+    "db:import-dictionary": "tsc -p tsconfig.build.json && node scripts/import-dictionary.mjs",
+    "db:import-thesaurus": "tsc -p tsconfig.build.json && node scripts/import-thesaurus.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.6.0",

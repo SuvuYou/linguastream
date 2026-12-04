@@ -1001,12 +1001,12 @@ describe("WatchScreen", () => {
       await user.click(details.getByRole("tab", { name: "Phrases & related" }));
       const phrases = within(await details.findByRole("region", { name: "Phrases" }));
       expect(phrases.getByRole("button", { name: "Search your library for von vorn anfangen" })).toHaveTextContent(
-        "von vorn anfangen· to start over",
+        "von vorn anfangento start overAI",
       );
-      expect(details.getByRole("region", { name: "Synonyms" })).toHaveTextContent("starten· less formal");
-      expect(details.getByRole("region", { name: "Antonyms" })).toHaveTextContent("aufhören");
-      expect(details.getByRole("region", { name: "Related words" })).toHaveTextContent("Anfang· masculine");
-      expect(details.getByText("Source: Wiktionary (CC BY-SA)")).toBeInTheDocument();
+      expect(details.getByRole("region", { name: "Synonyms" })).toHaveTextContent("startento start· less formal");
+      expect(details.getByRole("region", { name: "Antonyms" })).toHaveTextContent("aufhörento stop");
+      expect(details.getByRole("region", { name: "Related words" })).toHaveTextContent("Anfang · masculinestart, beginning#312");
+      expect(details.getByText(/Sources: Wiktionary, OpenThesaurus \(CC BY-SA\)/)).toBeInTheDocument();
       expect(api.extrasCalls).toEqual(["related"]);
 
       await user.click(details.getByRole("tab", { name: "Etymology" }));

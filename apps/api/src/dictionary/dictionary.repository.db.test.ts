@@ -90,6 +90,26 @@ describe("DictionaryRepository (Postgres)", () => {
     expect(await repo.etymology("de", "Katze", "uk")).toEqual([]);
   });
 
+  it("finds thesaurus synonyms across the lemma's synonym sets, without the lemma", async () => {
+    await db.thesaurusTerm.createMany({
+      data: [
+        { language: "de", synset: 1, word: "anfangen", wordLower: "anfangen" },
+        { language: "de", synset: 1, word: "beginnen", wordLower: "beginnen" },
+        { language: "de", synset: 1, word: "loslegen", wordLower: "loslegen", tags: ["colloquial"] },
+        { language: "de", synset: 2, word: "Anfangen", wordLower: "anfangen" },
+        { language: "de", synset: 2, word: "Start", wordLower: "start" },
+        { language: "de", synset: 3, word: "Hund", wordLower: "hund" },
+        { language: "fr", synset: 1, word: "commencer", wordLower: "commencer" },
+      ],
+    });
+    expect(await repo.thesaurusSynonyms("de", "anfangen")).toEqual([
+      { word: "beginnen", tags: [], note: null },
+      { word: "loslegen", tags: ["colloquial"], note: null },
+      { word: "Start", tags: [], note: null },
+    ]);
+    expect(await repo.thesaurusSynonyms("de", "Katze")).toEqual([]);
+  });
+
   it("knows whether a language is imported", async () => {
     expect(await new DictionaryRepository().isImported("de")).toBe(false);
     await entry("Hund", "noun", [{ gloss: "dog" }]);

@@ -11,19 +11,22 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import { ValidParams } from "../http/valid-input.decorators";
 import { UsersRepository } from "../users/users.repository";
 import { DictionaryRepository } from "./dictionary.repository";
+import { RelatedService } from "./related.service";
 
 @Controller("dictionary")
 export class DictionaryController {
   constructor(
     @Inject(DictionaryRepository) private readonly dictionary: DictionaryRepository,
     @Inject(UsersRepository) private readonly users: UsersRepository,
+    @Inject(RelatedService) private readonly relatedWords: RelatedService,
   ) {}
 
   @Get(":language/:lemma/related")
   async related(
+    @CurrentUser() user: AuthUser,
     @ValidParams(getWordRelationsRoute) params: RequestParams<typeof getWordRelationsRoute>,
   ): Promise<WordRelations> {
-    return { entries: await this.dictionary.relations(params.language, params.lemma) };
+    return { entries: await this.relatedWords.related(user.id, params.language, params.lemma) };
   }
 
   @Get(":language/:lemma/etymology")

@@ -5,6 +5,7 @@ import { UsersModule } from "../users/users.module";
 import { VocabularyModule } from "../vocabulary/vocabulary.module";
 import { DictionaryController } from "./dictionary.controller";
 import { DictionaryRepository } from "./dictionary.repository";
+import { RelatedService } from "./related.service";
 import { GeminiWordAi, WORD_AI } from "./word-ai";
 import { WordLookupController } from "./word-lookup.controller";
 import { WordLookupRepository } from "./word-lookup.repository";
@@ -25,6 +26,7 @@ import { WordPackService } from "./word-pack.service";
     SenseRepository,
     SenseService,
     DictionaryRepository,
+    RelatedService,
     WordPackRepository,
     WordPackService,
     GeminiClient,

@@ -419,18 +419,32 @@ export function mockWordUses(lines: readonly Line[], lemma: string): WordUses {
   };
 }
 
-const term = (word: string, note: string | null = null, tags: string[] = []): RelatedTerm => ({ word, tags, note });
+const term = (word: string, gloss: string | null, extra: Partial<RelatedTerm> = {}): RelatedTerm => ({
+  word,
+  tags: [],
+  note: null,
+  gloss,
+  gloss_source: gloss ? "dictionary" : null,
+  rank: null,
+  ...extra,
+});
+const ai = { gloss_source: "ai" } as const;
 
 const RELATIONS: Record<string, Omit<EntryRelations, "word" | "pos">> = {
   anfangen: {
-    phrases: [term("von vorn anfangen", "to start over"), term("nichts anfangen können mit", "to not know what to do with")],
-    related: [term("Anfang", null, ["masculine"]), term("Anfänger", null, ["masculine"]), term("anfänglich")],
-    synonyms: [term("beginnen"), term("starten", "less formal")],
-    antonyms: [term("aufhören"), term("beenden")],
+    phrases: [term("von vorn anfangen", "to start over", ai), term("nichts anfangen können mit", "to not know what to do with")],
+    related: [
+      term("Anfang", "start, beginning", { tags: ["masculine"], rank: 312 }),
+      term("Anfänger", "beginner", { tags: ["masculine"], rank: 4810 }),
+      term("anfänglich", "initial"),
+      term("Anfängerkurs", "beginners' course", ai),
+    ],
+    synonyms: [term("beginnen", "to begin", { rank: 700 }), term("starten", "to start", { tags: ["less formal"] })],
+    antonyms: [term("aufhören", "to stop"), term("beenden", "to end")],
   },
   Hafen: {
     phrases: [term("in den Hafen der Ehe einlaufen", "to get married")],
-    related: [term("Hafenstadt"), term("Hafenrundfahrt"), term("Fischereihafen")],
+    related: [term("Hafenstadt", "port city"), term("Hafenrundfahrt", "harbour tour", ai), term("Fischereihafen", null)],
     synonyms: [],
     antonyms: [],
   },

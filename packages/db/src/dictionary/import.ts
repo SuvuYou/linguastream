@@ -1,7 +1,5 @@
-import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
-import { createGunzip } from "node:zlib";
 import type { Client } from "pg";
+import { lines } from "./lines.js";
 import { parseFrequencyLine, parseLine, type EntryRow, type FormRow } from "./wiktextract.js";
 
 export const BATCH_ROWS = 2_000;
@@ -22,10 +20,6 @@ export interface ImportOptions {
   log?: (message: string) => void;
 }
 
-function lines(path: string) {
-  const file = createReadStream(path);
-  return createInterface({ input: path.endsWith(".gz") ? file.pipe(createGunzip()) : file, crlfDelay: Infinity });
-}
 
 async function insertEntries(client: Client, language: string, rows: EntryRow[]) {
   if (rows.length === 0) return;

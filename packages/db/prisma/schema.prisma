@@ -358,6 +358,19 @@ model DictionaryEntry {
   @@map("dictionary_entries")
 }
 
+model ThesaurusTerm {
+  id        Int      @id @default(autoincrement())
+  language  String
+  synset    Int
+  word      String
+  wordLower String   @map("word_lower")
+  tags      String[] @default([])
+
+  @@index([language, wordLower])
+  @@index([language, synset])
+  @@map("thesaurus_terms")
+}
+
 model DictionaryForm {
   id        Int      @id @default(autoincrement())
   language  String
