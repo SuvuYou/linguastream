@@ -331,6 +331,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       words={words}
       tips={translations}
       wordTimed={markSpoken}
+      readAlong={preferences.read_along_style}
       colours={colours}
       styles={preferences.subtitle_style}
       actions={navigable ? lineActions : undefined}
@@ -453,6 +454,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           translations={translations}
           colours={colours}
           markSpoken={markSpoken}
+          readAlong={preferences.read_along_style}
           textSize={preferences.transcript_size}
           loop={loop}
           onLoop={navigable ? loopFrom : undefined}

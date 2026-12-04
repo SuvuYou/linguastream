@@ -2,6 +2,7 @@
 
 import type {
   Line,
+  ReadAlongStyle,
   SubtitleStyle,
   SubtitleVisibility,
   TrackVisibility,
@@ -17,6 +18,7 @@ import { activeIndex } from "@/lib/watch/lines";
 import { subtitleStyle, wordInkVariables } from "@/lib/watch/subtitle-style";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
+import { dimmed, FOCUS_FADE, spokenClass } from "@/lib/watch/read-along";
 import GrammarLine from "./GrammarLine";
 import LineToolbar from "./LineToolbar";
 import WordHoverTip from "./WordHoverTip";
@@ -35,15 +37,12 @@ export interface SubtitleWordActions {
   onCycle(lemma: string): void;
 }
 
-export const SPOKEN =
-  "underline decoration-[var(--spoken)] decoration-[3px] underline-offset-[8px] [text-decoration-skip-ink:none]";
-
-function SpokenText({ text }: { text: string }) {
+function SpokenText({ text, style }: { text: string; style: ReadAlongStyle }) {
   const { before, core, after } = splitToken(text);
   return (
     <>
       {before}
-      <span data-spoken="" className={SPOKEN}>
+      <span data-spoken="" className={spokenClass(style, "subtitle")}>
         {core}
       </span>
       {after}
@@ -51,10 +50,20 @@ function SpokenText({ text }: { text: string }) {
   );
 }
 
+function Fade({ style, dim, children }: { style: ReadAlongStyle; dim: boolean; children: React.ReactNode }) {
+  if (style !== "focus") return children;
+  return (
+    <span data-dimmed={dim ? "" : undefined} className={cn(FOCUS_FADE, dim && "opacity-40")}>
+      {children}
+    </span>
+  );
+}
+
 function SubtitleWords({
   line,
   words,
   spoken,
+  readAlong,
   colours,
   tips,
   language,
@@ -62,6 +71,7 @@ function SubtitleWords({
   line: Line;
   words: SubtitleWordActions;
   spoken: number;
+  readAlong: ReadAlongStyle;
   colours: WordColours;
   tips: ReadonlyMap<string, string> | undefined;
   language: string;
@@ -71,10 +81,13 @@ function SubtitleWords({
   return line.words.map((word, n) => {
     const space = n < last ? " " : "";
     const lemma = word.lemma;
+    const dim = dimmed(readAlong, spoken, n);
     if (!lemma)
       return (
         <Fragment key={word.i}>
-          {n === spoken ? <SpokenText text={word.text} /> : word.text}
+          <Fade style={readAlong} dim={dim}>
+            {n === spoken ? <SpokenText text={word.text} style={readAlong} /> : word.text}
+          </Fade>
           {space}
         </Fragment>
       );
@@ -87,6 +100,7 @@ function SubtitleWords({
       (words.selected.i === word.i || words.selected.lemma === lemma);
     return (
       <Fragment key={word.i}>
+        <Fade style={readAlong} dim={dim}>
         {before}
         <WordHoverTip word={core} text={tips?.get(lemma)} language={language} suppressed={selected}>
         <button
@@ -108,16 +122,17 @@ function SubtitleWords({
           className={cn(
             "pointer-events-auto cursor-pointer rounded-xs px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
             !chip && "-mx-1",
-            n === spoken && SPOKEN,
-            selected
-              ? "bg-primary text-primary-foreground"
-              : cn(colour, !chip && "hover:bg-raised-2"),
+            colour,
+            !chip && !selected && "hover:bg-raised-2",
+            n === spoken && spokenClass(readAlong, "subtitle"),
+            selected && "bg-primary text-primary-foreground",
           )}
         >
           {core}
         </button>
         </WordHoverTip>
         {after}
+        </Fade>
         {space}
       </Fragment>
     );
@@ -160,6 +175,7 @@ export default function SubtitleLines({
   visibility,
   words,
   wordTimed,
+  readAlong = "underline",
   colours,
   styles,
   actions,
@@ -175,6 +191,7 @@ export default function SubtitleLines({
   visibility: SubtitleVisibility;
   words: SubtitleWordActions;
   wordTimed: boolean;
+  readAlong?: ReadAlongStyle;
   colours: WordColours;
   styles: SubtitleStyle;
   actions?: LineActions;
@@ -235,7 +252,7 @@ export default function SubtitleLines({
               )}
             >
               <SubtitleText visibility={visibility.original}>
-                <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} tips={tips} language={language} />
+                <SubtitleWords line={line} words={words} spoken={spoken} readAlong={readAlong} colours={colours} tips={tips} language={language} />
               </SubtitleText>
             </p>
             )}

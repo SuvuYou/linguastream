@@ -105,6 +105,26 @@ describe("WordColoursSettings", () => {
     expect(await screen.findByRole("button", { name: "Colour for the spoken word: Gold" })).toBeInTheDocument();
   });
 
+  it("picks the read-along style, shown only while the mark is on", async () => {
+    const user = userEvent.setup();
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    const styles = screen.getByRole("radiogroup", { name: "Highlight style" });
+    expect(within(styles).getAllByRole("radio").map((el) => el.getAttribute("aria-label"))).toEqual([
+      "Underline",
+      "Highlighter",
+      "Word fill",
+      "Focus",
+    ]);
+    expect(within(styles).getByRole("radio", { name: "Underline" })).toHaveAttribute("aria-checked", "true");
+    await user.click(within(styles).getByRole("radio", { name: "Focus" }));
+    await waitFor(() => expect(api.changes).toEqual([{ read_along_style: "focus" }]));
+    expect(within(styles).getByRole("radio", { name: "Focus" })).toHaveAttribute("aria-checked", "true");
+
+    await user.click(screen.getByRole("switch", { name: "Mark the word being spoken" }));
+    await waitFor(() => expect(screen.queryByRole("radiogroup", { name: "Highlight style" })).toBeNull());
+  });
+
   it("puts the colours back and says so when saving fails", async () => {
     api.fail = true;
     const user = userEvent.setup();

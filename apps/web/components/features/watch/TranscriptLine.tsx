@@ -1,5 +1,6 @@
 import type {
   Line,
+  ReadAlongStyle,
   TrackVisibility,
   WordColours,
 } from "@linguastream/contracts";
@@ -10,6 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { matchRanges, type TextRange } from "@/lib/watch/lines";
 import { cn } from "@/lib/utils";
 import { transcriptColour } from "@/lib/watch/colours";
+import { dimmed, FOCUS_FADE, spokenClass } from "@/lib/watch/read-along";
 import { statusOf, wordRanges, type WordRange, type WordStatuses } from "@/lib/watch/words";
 
 
@@ -46,17 +48,16 @@ function pieces(text: string, spans: readonly WordSpan[], ranges: readonly TextR
   return out;
 }
 
-const SPOKEN = "underline decoration-[var(--spoken)] decoration-2 underline-offset-[5px] [text-decoration-skip-ink:none]";
-
-function Piece({ piece, spoken }: { piece: Piece; spoken: number }) {
+function Piece({ piece, spoken, readAlong }: { piece: Piece; spoken: number; readAlong: ReadAlongStyle }) {
   const { word } = piece;
-  if (!word) return piece.text;
-  const isSpoken = word.n === spoken;
-  if (!word.colour && !isSpoken) return piece.text;
+  const isSpoken = !!word && word.n === spoken;
+  const dim = piece.text.trim() !== "" && dimmed(readAlong, spoken, word ? word.n : -1);
+  if (!word?.colour && !isSpoken && !dim) return piece.text;
   return (
     <span
       data-spoken={isSpoken ? "" : undefined}
-      className={cn(word.colour, isSpoken && SPOKEN)}
+      data-dimmed={dim ? "" : undefined}
+      className={cn(word?.colour, isSpoken && spokenClass(readAlong, "transcript"), dim && cn(FOCUS_FADE, "opacity-40"))}
     >
       {piece.text}
     </span>
@@ -68,11 +69,13 @@ function MarkedText({
   spans,
   query,
   spoken,
+  readAlong,
 }: {
   text: string;
   spans: readonly WordSpan[];
   query: string;
   spoken: number;
+  readAlong: ReadAlongStyle;
 }) {
   const ranges = matchRanges(text, query);
   if (spans.length === 0 && ranges.length === 0) return text;
@@ -86,13 +89,13 @@ function MarkedText({
     run[0]!.matched ? (
       <mark key={k} className="rounded-[calc(4px*var(--r))] bg-foreground/20 font-semibold text-inherit">
         {run.map((piece, j) => (
-          <Piece key={j} piece={piece} spoken={spoken} />
+          <Piece key={j} piece={piece} spoken={spoken} readAlong={readAlong} />
         ))}
       </mark>
     ) : (
       <Fragment key={k}>
         {run.map((piece, j) => (
-          <Piece key={j} piece={piece} spoken={spoken} />
+          <Piece key={j} piece={piece} spoken={spoken} readAlong={readAlong} />
         ))}
       </Fragment>
     ),
@@ -120,6 +123,7 @@ function TranscriptLine({
   colours,
   query,
   spoken = -1,
+  readAlong = "underline",
   loopMark = null,
   inLoop = false,
   loopLabel,
@@ -137,6 +141,7 @@ function TranscriptLine({
   colours: WordColours;
   query: string;
   spoken?: number;
+  readAlong?: ReadAlongStyle;
   loopMark?: "A" | "B" | "AB" | null;
   inLoop?: boolean;
   loopLabel?: string;
@@ -198,7 +203,7 @@ function TranscriptLine({
               originalVisibility === "blur" && BLURRED,
             )}
           >
-            <MarkedText text={line.text} spans={wordSpans(line, statuses, colours)} query={query} spoken={spoken} />
+            <MarkedText text={line.text} spans={wordSpans(line, statuses, colours)} query={query} spoken={spoken} readAlong={readAlong} />
           </span>
         )}
         {showTranslation && (
@@ -209,7 +214,7 @@ function TranscriptLine({
               translationVisibility === "blur" && BLURRED,
             )}
           >
-            <MarkedText text={line.translation!} spans={[]} query={query} spoken={-1} />
+            <MarkedText text={line.translation!} spans={[]} query={query} spoken={-1} readAlong={readAlong} />
           </span>
         )}
         {!showOriginal && !showTranslation && (

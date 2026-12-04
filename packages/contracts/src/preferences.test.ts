@@ -17,6 +17,7 @@ describe("preferences contracts", () => {
       mark_spoken_word: true,
       hover_translation: true,
       spoken_word_colour: "accent",
+      read_along_style: "underline",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",
@@ -115,6 +116,17 @@ describe("preferences contracts", () => {
     expect(mergePreferences(DEFAULT_PREFERENCES, { spoken_word_colour: "gold" }).spoken_word_colour).toBe("gold");
   });
 
+  it("accepts the four read-along styles and keeps the others on merge", () => {
+    for (const style of ["underline", "highlighter", "fill", "focus"]) {
+      expect(body.safeParse({ read_along_style: style }).success).toBe(true);
+    }
+    expect(body.safeParse({ read_along_style: "bold" }).success).toBe(false);
+    const merged = mergePreferences(DEFAULT_PREFERENCES, { read_along_style: "focus" });
+    expect(merged.read_along_style).toBe("focus");
+    expect(merged.spoken_word_colour).toBe("accent");
+    expect(mergePreferences(merged, { mark_spoken_word: false }).read_along_style).toBe("focus");
+  });
+
   it("rejects empty changes, unknown values and unknown keys", () => {
     expect(body.safeParse({}).success).toBe(false);
     expect(body.safeParse({ subtitle_visibility: {} }).success).toBe(false);
@@ -139,6 +151,7 @@ describe("preferences contracts", () => {
       mark_spoken_word: true,
       hover_translation: true,
       spoken_word_colour: "accent",
+      read_along_style: "underline",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",

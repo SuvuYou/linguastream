@@ -3,6 +3,7 @@
 import type {
   Line,
   SubtitleVisibility,
+  ReadAlongStyle,
   TranscriptSize,
   VideoDetail,
   WordColours,
@@ -76,6 +77,7 @@ export default function TranscriptPanel({
   translations,
   colours,
   markSpoken,
+  readAlong = "underline",
   textSize = "m",
   loop = null,
   onLoop,
@@ -93,6 +95,7 @@ export default function TranscriptPanel({
   translations?: ReadonlyMap<string, string>;
   colours: WordColours;
   markSpoken: boolean;
+  readAlong?: ReadAlongStyle;
   textSize?: TranscriptSize;
   loop?: AbLoop | null;
   onLoop?(line: Line): void;
@@ -358,6 +361,7 @@ export default function TranscriptPanel({
                     colours={colours}
                     query={query}
                     spoken={line.index === currentIndex ? spoken : -1}
+                    readAlong={readAlong}
                     loopMark={loopMark(loop, line.index)}
                     inLoop={inLoop(loop, line.index)}
                     loopLabel={!loop ? "Loop from here" : loop.b ? "Start a new loop here" : "Loop to here"}

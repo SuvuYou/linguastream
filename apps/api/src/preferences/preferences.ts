@@ -2,6 +2,7 @@ import {
   DEFAULT_PREFERENCES,
   LineEnd,
   mergePreferences,
+  ReadAlongStyle,
   SpokenWordColour,
   DarkInk,
   LightInk,
@@ -71,6 +72,7 @@ export function preferencesOf(stored: unknown): UserPreferences {
     hover_translation:
       typeof raw.hover_translation === "boolean" ? raw.hover_translation : DEFAULT_PREFERENCES.hover_translation,
     spoken_word_colour: pick(SpokenWordColour, raw.spoken_word_colour, DEFAULT_PREFERENCES.spoken_word_colour),
+    read_along_style: pick(ReadAlongStyle, raw.read_along_style, DEFAULT_PREFERENCES.read_along_style),
     line_end: pick(LineEnd, raw.line_end, DEFAULT_PREFERENCES.line_end),
     subtitle_style: {
       original: originalStyle(style.original),

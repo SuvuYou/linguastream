@@ -150,6 +150,66 @@ describe("current spoken word", () => {
     expect(container.querySelector("[data-blurred] [data-spoken]")).toHaveTextContent("Wir");
   });
 
+  it("draws the spoken word in the chosen read-along style", () => {
+    const clock = createPlaybackClock(1400);
+    const statuses = new Map([["anfangen", "unknown" as const]]);
+    const props = { lines: LINES, clock, language: "de", translationLanguage: "en", visibility: SHOWN, wordTimed: true, colours: COLOURS, styles: STYLES };
+    const { rerender } = render(<SubtitleLines {...props} words={{ ...words, statuses }} />);
+    const fangen = () => screen.getByRole("button", { name: "fangen" });
+    expect(fangen()).toHaveClass("underline", "bg-unknown");
+
+    rerender(<SubtitleLines {...props} words={{ ...words, statuses }} readAlong="highlighter" />);
+    expect(fangen()).toHaveClass("bg-(color:--spoken)/25", "text-inherit");
+    expect(fangen()).not.toHaveClass("bg-unknown", "underline");
+
+    rerender(<SubtitleLines {...props} words={{ ...words, statuses }} readAlong="fill" />);
+    expect(fangen()).toHaveClass("text-(color:--spoken)", "bg-transparent");
+    expect(fangen()).not.toHaveClass("text-unknown-ink");
+
+    rerender(<SubtitleLines {...props} words={{ ...words, statuses, selected: { index: 0, i: 1, lemma: "anfangen" } }} readAlong="fill" />);
+    expect(fangen()).toHaveClass("bg-primary", "text-primary-foreground");
+  });
+
+  it("dims the other words of the line in focus style, once a word is spoken", () => {
+    const clock = createPlaybackClock(900);
+    const { container } = render(
+      <SubtitleLines lines={LINES} clock={clock} language="de" translationLanguage="en" visibility={SHOWN} words={words} wordTimed readAlong="focus" colours={COLOURS} styles={STYLES} />,
+    );
+    const dimmedIn = () => [...container.querySelectorAll("[data-dimmed]")].map((el) => el.textContent);
+    act(() => clock.set(1000));
+    expect(dimmedIn()).toEqual(["fangen", "an."]);
+    expect(spokenIn(container)).toEqual(["Wir"]);
+    act(() => clock.set(1750));
+    expect(dimmedIn()).toEqual(["Wir", "fangen"]);
+    expect(container.querySelector("[data-spoken]")).not.toHaveClass("underline");
+  });
+
+  it("uses the same style in the transcript's current line", () => {
+    const clock = createPlaybackClock(1400);
+    render(
+      <TooltipProvider>
+        <TranscriptPanel
+          video={VIDEO}
+          lines={LINES}
+          state="ready"
+          clock={clock}
+          followKey={0}
+          visibility={SHOWN}
+          statuses={undefined}
+          colours={COLOURS}
+          markSpoken
+          readAlong="focus"
+          onSeek={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+    const current = screen.getByRole("button", { name: /Wir fangen an/ });
+    expect(current.querySelector("[data-spoken]")).toHaveTextContent("fangen");
+    expect([...current.querySelectorAll("[data-dimmed]")].map((el) => el.textContent)).toEqual(["Wir", "an", "."]);
+    const next = screen.getByRole("button", { name: /Alles klar/ });
+    expect(next.querySelector("[data-dimmed]")).toBeNull();
+  });
+
 });
 
 describe("word colours on the video and in the transcript", () => {

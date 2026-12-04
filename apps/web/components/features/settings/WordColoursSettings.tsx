@@ -2,6 +2,7 @@
 
 import {
   DEFAULT_PREFERENCES,
+  type ReadAlongStyle,
   type SpokenWordColour,
   type StatusColour,
   type WordColourMode,
@@ -16,6 +17,7 @@ import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 import { COLOURED_STATUSES, SWATCH_COLOURS, textColour } from "@/lib/watch/colours";
 import SwatchPicker from "./SwatchPicker";
 import { cn } from "@/lib/utils";
+import { dimmed, spokenClass } from "@/lib/watch/read-along";
 
 type Status = (typeof COLOURED_STATUSES)[number];
 
@@ -46,6 +48,30 @@ const ROWS: Record<
 };
 
 const DEFAULTS = DEFAULT_PREFERENCES.word_colours;
+
+const READ_ALONG: { value: ReadAlongStyle; label: string }[] = [
+  { value: "underline", label: "Underline" },
+  { value: "highlighter", label: "Highlighter" },
+  { value: "fill", label: "Word fill" },
+  { value: "focus", label: "Focus" },
+];
+
+const PREVIEW = ["ist", "hier", "fast"];
+
+function ReadAlongPreview({ style }: { style: ReadAlongStyle }) {
+  return (
+    <span aria-hidden="true" lang="de" className="text-base font-semibold text-foreground">
+      {PREVIEW.map((word, n) => (
+        <span key={word}>
+          <span className={cn(n === 1 && spokenClass(style, "transcript"), dimmed(style, 1, n) && "opacity-40")}>
+            {word}
+          </span>
+          {n < PREVIEW.length - 1 && " "}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 function Sample({
   word,
@@ -176,7 +202,7 @@ export default function WordColoursSettings() {
             Mark the word being spoken
           </b>
           <span className="text-[13px] text-text-3">
-            Underlines each word as it is said, on videos with automatic captions.
+            Marks each word as it is said, on videos with automatic captions.
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-5">
@@ -193,6 +219,32 @@ export default function WordColoursSettings() {
           />
         </div>
       </div>
+
+      {preferences.mark_spoken_word && (
+        <ToggleGroup
+          type="single"
+          variant="option"
+          aria-label="Highlight style"
+          value={preferences.read_along_style}
+          onValueChange={(style) => style && save({ read_along_style: style as ReadAlongStyle })}
+          className="grid w-full grid-cols-2 sm:grid-cols-4"
+          style={
+            {
+              "--spoken":
+                preferences.spoken_word_colour === "accent"
+                  ? "var(--primary)"
+                  : textColour(preferences.spoken_word_colour),
+            } as React.CSSProperties
+          }
+        >
+          {READ_ALONG.map(({ value, label }) => (
+            <ToggleGroupItem key={value} value={value} aria-label={label}>
+              <ReadAlongPreview style={value} />
+              <span className="text-xs font-normal text-text-2">{label}</span>
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
 
       <div className="flex items-center justify-between gap-6 rounded-xl bg-raised px-4 py-3.5">
         <div className="flex min-w-0 flex-col">

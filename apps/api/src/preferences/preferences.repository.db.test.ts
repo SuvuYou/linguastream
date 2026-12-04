@@ -33,6 +33,7 @@ describe("PreferencesRepository (Postgres)", () => {
       mark_spoken_word: true,
       hover_translation: true,
       spoken_word_colour: "accent",
+      read_along_style: "underline",
       line_end: "repeat",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
       transcript_size: "m",

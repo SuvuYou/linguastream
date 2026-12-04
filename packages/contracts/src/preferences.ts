@@ -43,6 +43,10 @@ export const SpokenWordColour = z.enum(["accent", ...WORD_SWATCHES]);
 
 export type SpokenWordColour = z.infer<typeof SpokenWordColour>;
 
+export const ReadAlongStyle = z.enum(["underline", "highlighter", "fill", "focus"]);
+
+export type ReadAlongStyle = z.infer<typeof ReadAlongStyle>;
+
 export const WordColourMode = z.enum(["background", "text"]);
 
 export type WordColourMode = z.infer<typeof WordColourMode>;
@@ -146,6 +150,7 @@ export const UserPreferences = z.object({
   mark_spoken_word: z.boolean(),
   hover_translation: z.boolean(),
   spoken_word_colour: SpokenWordColour,
+  read_along_style: ReadAlongStyle,
   line_end: LineEnd,
   subtitle_style: SubtitleStyle,
   transcript_size: TranscriptSize,
@@ -167,6 +172,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   mark_spoken_word: true,
   hover_translation: true,
   spoken_word_colour: "accent",
+  read_along_style: "underline",
   line_end: "continue",
   subtitle_style: {
     original: {
@@ -257,6 +263,7 @@ export const PreferencesChange = z
     mark_spoken_word: z.boolean().optional(),
     hover_translation: z.boolean().optional(),
     spoken_word_colour: SpokenWordColour.optional(),
+    read_along_style: ReadAlongStyle.optional(),
     line_end: LineEnd.optional(),
     subtitle_style: z
       .strictObject({
@@ -295,6 +302,7 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     mark_spoken_word: change.mark_spoken_word ?? current.mark_spoken_word,
     hover_translation: change.hover_translation ?? current.hover_translation,
     spoken_word_colour: change.spoken_word_colour ?? current.spoken_word_colour,
+    read_along_style: change.read_along_style ?? current.read_along_style,
     line_end: change.line_end ?? current.line_end,
     subtitle_style: {
       original: { ...current.subtitle_style.original, ...change.subtitle_style?.original },
