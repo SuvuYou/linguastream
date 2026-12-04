@@ -7,11 +7,15 @@ import { useState } from "react";
 import SavedFrom from "@/components/features/vocabulary/SavedFrom";
 import WordEditForm from "@/components/features/vocabulary/WordEditForm";
 import UsesInVideo from "./UsesInVideo";
+import FormsTab from "./FormsTab";
+import { EtymologyTab, RelationsTab } from "./WordExtras";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUpdateVocabularyWord } from "@/hooks/useVocabulary";
 import { editableSense, personalTranslation, senseRefFor, senseTranslation } from "@/lib/vocabulary/personal";
-import { describeMorph, flagName, genderName, groupForms } from "@/lib/watch/grammar";
+import { formsView } from "@/lib/watch/forms";
+import { describeMorph, flagName, genderName } from "@/lib/watch/grammar";
+import { firstIpa, syllabified } from "@/lib/watch/headword";
 import { contextGloss, isPicked } from "@/lib/watch/sense";
 import SaveWordButton, { savedPlaces } from "./SaveWordButton";
 import StatusPicker from "./StatusPicker";
@@ -200,22 +204,6 @@ function EntrySenses({
   );
 }
 
-function Forms({ lookup }: { lookup: WordLookup }) {
-  const groups = groupForms(lookup.forms);
-  return (
-    <dl className="flex flex-col">
-      {groups.map((group) => (
-        <div key={group.label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 border-t border-border px-1 py-2 first:border-t-0">
-          <dt className="text-[13px] text-text-3">{group.label}</dt>
-          <dd lang={lookup.language} className="text-sm font-medium">
-            {group.forms.join(", ")}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
 const TAB =
   "h-[38px] px-2 text-[13px] whitespace-nowrap text-text-3 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-[inset_0_-2px_0_var(--primary)]";
 
@@ -250,7 +238,12 @@ export default function WordDetails({
   const [editing, setEditing] = useState(false);
   const update = useUpdateVocabularyWord();
   const personal = lookup?.personal ?? null;
-  const hasForms = !!lookup && groupForms(lookup.forms).length > 0;
+  const forms = lookup ? formsView(lookup) : null;
+  const [tab, setTab] = useState("meanings");
+  const entries = lookup?.entries ?? [];
+  const extrasLemma = lookup?.lemma && entries.length > 0 ? lookup.lemma : null;
+  const shown = syllabified(lemma, entries);
+  const ipa = firstIpa(entries);
   return (
     <aside
       aria-label="Word details"
@@ -266,9 +259,10 @@ export default function WordDetails({
       </div>
       <div className="flex flex-col gap-2.5 px-5 pt-2">
         <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 lang={lookup?.language} className="text-[30px] leading-tight font-bold">
-            {lemma}
+          <h2 lang={lookup?.language} aria-label={shown !== lemma ? lemma : undefined} className="text-[30px] leading-tight font-bold">
+            {shown}
           </h2>
+          {ipa && <span className="font-mono text-[13px] text-text-3">{ipa}</span>}
           {lookup?.rank != null && (
             <span className="ml-auto">
               <Rank rank={lookup.rank} status={status} />
@@ -303,15 +297,25 @@ export default function WordDetails({
           <Skeleton className="h-16 w-full rounded-lg" />
         </div>
       ) : (
-        <Tabs.Root defaultValue="meanings" className="flex min-h-0 flex-1 flex-col">
+        <Tabs.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
           <Tabs.List aria-label="Word detail sections" className="mt-4 flex gap-0.5 overflow-x-auto border-b border-border px-4 text-[13px]">
             <Tabs.Trigger value="meanings" className={TAB}>
               Meanings
             </Tabs.Trigger>
-            {hasForms && (
+            {forms && (
               <Tabs.Trigger value="forms" className={TAB}>
                 Forms
               </Tabs.Trigger>
+            )}
+            {extrasLemma && (
+              <>
+                <Tabs.Trigger value="related" className={TAB}>
+                  Phrases &amp; related
+                </Tabs.Trigger>
+                <Tabs.Trigger value="etymology" className={TAB}>
+                  Etymology
+                </Tabs.Trigger>
+              </>
             )}
           </Tabs.List>
           <Tabs.Content value="meanings" className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-4 focus-visible:outline-none">
@@ -323,10 +327,20 @@ export default function WordDetails({
               <SavedFrom wordId={personal.word_id} videoId={videoId} language={lookup.language} onSeek={onSeek} />
             )}
           </Tabs.Content>
-          {hasForms && (
+          {forms && (
             <Tabs.Content value="forms" className="min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none">
-              <Forms lookup={lookup} />
+              <FormsTab view={forms} language={lookup.language} />
             </Tabs.Content>
+          )}
+          {extrasLemma && (
+            <>
+              <Tabs.Content value="related" className="min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none">
+                <RelationsTab language={lookup.language} lemma={extrasLemma} active={tab === "related"} />
+              </Tabs.Content>
+              <Tabs.Content value="etymology" className="min-h-0 flex-1 overflow-auto p-4 focus-visible:outline-none">
+                <EtymologyTab language={lookup.language} lemma={extrasLemma} active={tab === "etymology"} />
+              </Tabs.Content>
+            </>
           )}
         </Tabs.Root>
       )}

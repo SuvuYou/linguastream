@@ -32,10 +32,13 @@ import {
   mockWordLookup,
   mockWordSense,
   mockWordPack,
+  mockWordEtymology,
+  mockWordRelations,
   mockWordUses,
   resetMockWordStatuses,
   setMockWordStatus,
 } from "@/mocks/fixtures/words";
+import { useSearchOverlay } from "@/lib/search/overlay-store";
 import WatchScreen from "./WatchScreen";
 
 const api = {
@@ -47,6 +50,7 @@ const api = {
   statusChanges: [] as unknown[],
   senseChoices: [] as unknown[],
   wordEdits: [] as unknown[],
+  extrasCalls: [] as string[],
 };
 
 const json = (body: unknown, status = 200) =>
@@ -83,6 +87,12 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
       return json(mockUpdateVocabularyWord(vocabularyWord[1]!, body));
     }
     return json(mockVocabularyWord(vocabularyWord[1]!));
+  }
+  const extras = /^\/api\/dictionary\/([^/]+)\/([^/]+)\/(related|etymology)$/.exec(url.pathname);
+  if (extras) {
+    api.extrasCalls.push(extras[3]!);
+    const lemma = decodeURIComponent(extras[2]!);
+    return json(extras[3] === "related" ? mockWordRelations(lemma) : mockWordEtymology(lemma));
   }
   const uses = /^\/api\/videos\/([^/]+)\/words\/([^/]+)\/uses$/.exec(url.pathname);
   if (uses) return json(mockWordUses(mockVideos[uses[1]!]!.lines, decodeURIComponent(uses[2]!)));
@@ -207,6 +217,7 @@ beforeEach(() => {
   api.statusChanges = [];
   api.senseChoices = [];
   api.wordEdits = [];
+  api.extrasCalls = [];
   resetMockWordStatuses();
   resetMockVocabulary();
   Element.prototype.scrollIntoView = vi.fn();
@@ -974,6 +985,40 @@ describe("WatchScreen", () => {
       await waitFor(async () => expect((await word("Hafen")).className).toContain("bg-unknown"));
     });
 
+    it("shows syllables and IPA, and loads phrases & related and etymology when their tabs open", async () => {
+      await renderLine();
+      const user = userEvent.setup();
+      await user.click(await word("fangen"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: anfangen" }));
+      await user.click(await popup.findByRole("button", { name: "Details" }));
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+
+      const heading = details.getByRole("heading", { level: 2, name: "anfangen" });
+      expect(heading).toHaveTextContent("an·fan·gen");
+      expect(details.getByText("/ˈanˌfaŋən/")).toBeInTheDocument();
+      expect(api.extrasCalls).toEqual([]);
+
+      await user.click(details.getByRole("tab", { name: "Phrases & related" }));
+      const phrases = within(await details.findByRole("region", { name: "Phrases" }));
+      expect(phrases.getByRole("button", { name: "Search your library for von vorn anfangen" })).toHaveTextContent(
+        "von vorn anfangen· to start over",
+      );
+      expect(details.getByRole("region", { name: "Synonyms" })).toHaveTextContent("starten· less formal");
+      expect(details.getByRole("region", { name: "Antonyms" })).toHaveTextContent("aufhören");
+      expect(details.getByRole("region", { name: "Related words" })).toHaveTextContent("Anfang· masculine");
+      expect(details.getByText("Source: Wiktionary (CC BY-SA)")).toBeInTheDocument();
+      expect(api.extrasCalls).toEqual(["related"]);
+
+      await user.click(details.getByRole("tab", { name: "Etymology" }));
+      expect(await details.findByText(/formed from an- and fangen/)).toBeInTheDocument();
+      expect(api.extrasCalls).toEqual(["related", "etymology"]);
+
+      await user.click(details.getByRole("tab", { name: "Phrases & related" }));
+      await user.click(await details.findByRole("button", { name: "Search your library for beginnen" }));
+      expect(useSearchOverlay.getState()).toMatchObject({ open: true, query: "beginnen", scope: "original" });
+      useSearchOverlay.setState({ open: false, query: "" });
+    });
+
     it("opens the full view from the popup, follows clicked words and goes back to the transcript", async () => {
       const fake = await renderLine();
       const user = userEvent.setup();
@@ -992,8 +1037,14 @@ describe("WatchScreen", () => {
       expect(details.getByText("Der Film fängt um acht an.")).toHaveAttribute("lang", "de");
 
       await user.click(details.getByRole("tab", { name: "Forms" }));
-      expect(details.getByText("fängt an")).toBeInTheDocument();
-      expect(details.getByText("participle · past")).toBeInTheDocument();
+      const present = within(details.getByRole("region", { name: "Present" }));
+      expect(present.getByText("wir").parentElement).toHaveTextContent("wirfangen anIn this sentence");
+      expect(details.getByText("hat angefangen")).toBeInTheDocument();
+      expect(details.queryByText("ist angefangen")).toBeNull();
+      expect(details.queryByText("anfange")).toBeNull();
+      await user.click(details.getByRole("button", { name: /More forms/ }));
+      expect(details.getByRole("region", { name: "Subjunctive I" })).toBeInTheDocument();
+      expect(details.getByText("Source: Wiktionary (CC BY-SA)")).toBeInTheDocument();
 
       await user.click(details.getByRole("button", { name: "Known" }));
       await waitFor(() =>
@@ -1003,7 +1054,10 @@ describe("WatchScreen", () => {
       await user.click(await word("Hafen"));
       const next = within(await screen.findByRole("complementary", { name: "Word details" }));
       expect(await next.findByRole("heading", { level: 2, name: "Hafen" })).toBeInTheDocument();
-      expect(next.queryByRole("tab", { name: "Forms" })).toBeInTheDocument();
+      await user.click(next.getByRole("tab", { name: "Forms" }));
+      const declension = within(next.getByRole("region", { name: "Declension" }));
+      expect(declension.getByText("In this sentence").parentElement).toHaveTextContent("dem HafenIn this sentence");
+      expect(next.getByText("das Häfchen")).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).toBeNull();
 
       await user.click(next.getByRole("button", { name: "Transcript" }));
