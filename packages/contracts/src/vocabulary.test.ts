@@ -7,6 +7,9 @@ import {
   deleteVocabularyWordRoute,
   listVocabularyRoute,
   getVocabularyWordRoute,
+  BULK_WORDS_MAX,
+  bulkWordsRoute,
+  exportWordsRoute,
   getWordConnectionsRoute,
   updateVocabularyWordRoute,
 } from "./vocabulary.js";
@@ -138,5 +141,29 @@ describe("notebook contracts", () => {
       lists: [{ id, name: "Hamburg trip", icon: "H", color: "#83BAE7", count: 18 }],
     };
     expect(NotebookPage.parse(page)).toEqual(page);
+  });
+});
+
+describe("bulk contracts", () => {
+  const id = "0190f3c2-7d1a-7c00-8a00-000000000001";
+  const other = "0190f3c2-7d1a-7c00-8a00-000000000002";
+
+  it("takes up to 500 distinct word ids and one action", () => {
+    const body = bulkWordsRoute.body!;
+    expect([bulkWordsRoute.method, bulkWordsRoute.path]).toEqual(["POST", "/api/vocabulary/words/bulk"]);
+    expect(body.safeParse({ word_ids: [id, other], action: { type: "set_status", status: "known" } }).success).toBe(true);
+    expect(body.safeParse({ word_ids: [id], action: { type: "add_to_list", list_id: other } }).success).toBe(true);
+    expect(body.safeParse({ word_ids: [id], action: { type: "delete" } }).success).toBe(true);
+    expect(body.safeParse({ word_ids: [], action: { type: "delete" } }).success).toBe(false);
+    expect(body.safeParse({ word_ids: [id, id], action: { type: "delete" } }).success).toBe(false);
+    expect(body.safeParse({ word_ids: [id], action: { type: "set_status", status: "great" } }).success).toBe(false);
+    expect(body.safeParse({ word_ids: [id], action: { type: "rename" } }).success).toBe(false);
+    const many = Array.from({ length: BULK_WORDS_MAX + 1 }, (_, i) => `0190f3c2-7d1a-7c00-8a00-${String(i).padStart(12, "0")}`);
+    expect(body.safeParse({ word_ids: many, action: { type: "delete" } }).success).toBe(false);
+  });
+
+  it("exports by word ids", () => {
+    expect([exportWordsRoute.method, exportWordsRoute.path]).toEqual(["POST", "/api/vocabulary/words/export"]);
+    expect(exportWordsRoute.body!.safeParse({ word_ids: [id] }).success).toBe(true);
   });
 });

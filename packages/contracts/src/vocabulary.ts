@@ -234,3 +234,41 @@ export const getSavedWordsRoute = defineRoute({
   params: z.object({ videoId: z.uuid() }),
   response: SavedVideoWords,
 });
+
+export const BULK_WORDS_MAX = 500;
+export const ANKI_EXPORT_FILENAME = "linguastream-anki.txt";
+
+const WordIds = z
+  .array(z.uuid())
+  .min(1)
+  .max(BULK_WORDS_MAX)
+  .refine((ids) => new Set(ids).size === ids.length, { message: "Word ids repeat" });
+
+export const BulkWordAction = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("set_status"), status: WordStatus }),
+  z.object({ type: z.literal("add_to_list"), list_id: z.uuid() }),
+  z.object({ type: z.literal("delete") }),
+]);
+
+export type BulkWordAction = z.infer<typeof BulkWordAction>;
+
+export const BulkWordsResult = z.object({
+  action: z.enum(["set_status", "add_to_list", "delete"]),
+  affected: z.number().int().nonnegative(),
+});
+
+export type BulkWordsResult = z.infer<typeof BulkWordsResult>;
+
+export const bulkWordsRoute = defineRoute({
+  method: "POST",
+  path: "/api/vocabulary/words/bulk",
+  body: z.object({ word_ids: WordIds, action: BulkWordAction }),
+  response: BulkWordsResult,
+});
+
+export const exportWordsRoute = defineRoute({
+  method: "POST",
+  path: "/api/vocabulary/words/export",
+  body: z.object({ word_ids: WordIds }),
+  response: z.string(),
+});

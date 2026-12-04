@@ -94,7 +94,11 @@ export class NotebookService {
     };
   }
 
-  private async meanings(language: string, native: string, words: NotebookWordRow[]): Promise<Map<string, Meaning>> {
+  async meanings(
+    language: string,
+    native: string,
+    words: Pick<NotebookWordRow, "id" | "lemma" | "ownTranslation">[],
+  ): Promise<Map<string, Meaning>> {
     const lemmas = words.map((w) => w.lemma);
     const entries = await this.dictionary.entries(language, lemmas);
     const picked = new Map(words.map((w) => [w.id, pickEntry(w.lemma, entries.get(w.lemma.toLowerCase()) ?? [])]));
