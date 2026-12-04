@@ -18,9 +18,15 @@ export class BulkService {
       case "set_status":
         return { action: action.type, affected: await this.repository.setStatus(userId, ids, action.status) };
       case "add_to_list":
+      case "remove_from_list": {
         if (!(await this.repository.ownsList(userId, action.list_id)))
           throw new NotFoundException({ error: "List not found" } satisfies ApiError);
-        return { action: action.type, affected: await this.repository.addToList(userId, ids, action.list_id) };
+        const affected =
+          action.type === "add_to_list"
+            ? await this.repository.addToList(userId, ids, action.list_id)
+            : await this.repository.removeFromList(userId, ids, action.list_id);
+        return { action: action.type, affected };
+      }
       case "delete":
         return { action: action.type, affected: await this.repository.delete(userId, ids) };
     }

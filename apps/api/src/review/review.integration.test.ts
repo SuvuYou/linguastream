@@ -39,10 +39,16 @@ describe("review API", () => {
   it("returns the queue with the default or given limit", async () => {
     const res = await auth(request(app.getHttpServer()).get("/api/review/queue")).expect(200);
     expect(ReviewQueue.parse(res.body)).toEqual({ cards: [], due_count: 0 });
-    expect(reviews.queue).toHaveBeenCalledWith("user-1", 20);
+    expect(reviews.queue).toHaveBeenCalledWith("user-1", 20, undefined);
     await auth(request(app.getHttpServer()).get("/api/review/queue?limit=5")).expect(200);
-    expect(reviews.queue).toHaveBeenLastCalledWith("user-1", 5);
+    expect(reviews.queue).toHaveBeenLastCalledWith("user-1", 5, undefined);
     await auth(request(app.getHttpServer()).get("/api/review/queue?limit=99")).expect(400);
+    const list = "0190f3c2-7d1a-7c00-8a00-0000000000aa";
+    await auth(request(app.getHttpServer()).get(`/api/review/queue?list=${list}`)).expect(200);
+    expect(reviews.queue).toHaveBeenLastCalledWith("user-1", 20, list);
+    reviews.queue.mockResolvedValueOnce(null as never);
+    await auth(request(app.getHttpServer()).get(`/api/review/queue?list=${list}`)).expect(404);
+    await auth(request(app.getHttpServer()).get("/api/review/queue?list=nope")).expect(400);
     await request(app.getHttpServer()).get("/api/review/queue").expect(401);
   });
 

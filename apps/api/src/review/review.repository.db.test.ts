@@ -50,6 +50,20 @@ describe("ReviewRepository (Postgres)", () => {
     expect(await repo.dueCount(a.id, NOW)).toBe(2);
   });
 
+  it("limits due cards and their count to one list", async () => {
+    const a = await user();
+    const b = await user();
+    const inList = await word(a.id, "Hafen", new Date("2026-11-30T00:00:00Z"));
+    await word(a.id, "Katze", new Date("2026-11-30T00:00:00Z"));
+    const list = await db.deck.create({ data: { userId: a.id, name: "Hamburg" } });
+    const theirs = await db.deck.create({ data: { userId: b.id, name: "Hamburg" } });
+    await db.deckWord.create({ data: { deckId: list.id, wordId: inList.wordId } });
+    expect((await repo.dueCards(a.id, NOW, 20, list.id)).map((c) => c.id)).toEqual([inList.id]);
+    expect(await repo.dueCount(a.id, NOW, list.id)).toBe(1);
+    expect(await repo.ownsList(a.id, list.id)).toBe(true);
+    expect(await repo.ownsList(a.id, theirs.id)).toBe(false);
+  });
+
   it("finds a card for its owner only, and saves a grade with its review log", async () => {
     const a = await user();
     const b = await user();

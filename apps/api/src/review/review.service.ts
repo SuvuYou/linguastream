@@ -29,11 +29,12 @@ export class ReviewService {
     @Inject(RANDOM) private readonly random: Random,
   ) {}
 
-  async queue(userId: string, limit: number): Promise<ReviewQueue> {
+  async queue(userId: string, limit: number, listId?: string): Promise<ReviewQueue | null> {
+    if (listId && !(await this.reviews.ownsList(userId, listId))) return null;
     const now = this.clock();
     const [due, dueCount] = await Promise.all([
-      this.reviews.dueCards(userId, now, limit),
-      this.reviews.dueCount(userId, now),
+      this.reviews.dueCards(userId, now, limit, listId),
+      this.reviews.dueCount(userId, now, listId),
     ]);
     const streaks = await this.reviews.streaks(userId, due.map((card) => card.id));
     const cards = await Promise.all(due.map((card) => this.toCard(card, now, streaks.get(card.id) ?? 0)));

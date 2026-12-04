@@ -54,6 +54,10 @@ describe("bulk actions (Postgres)", () => {
     expect(await service.apply(u.id, [a.id, b.id, theirs.id], { type: "add_to_list", list_id: list.id })).toEqual({ action: "add_to_list", affected: 1 });
     expect((await db.deckWord.findMany({ where: { deckId: list.id } })).length).toBe(2);
     await expect(service.apply(u.id, [a.id], { type: "add_to_list", list_id: foreign.id })).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(await service.apply(u.id, [a.id, theirs.id], { type: "remove_from_list", list_id: list.id })).toEqual({ action: "remove_from_list", affected: 1 });
+    expect((await db.deckWord.findMany({ where: { deckId: list.id } })).map((d) => d.wordId)).toEqual([b.id]);
+    await expect(service.apply(u.id, [a.id], { type: "remove_from_list", list_id: foreign.id })).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it("deletes the user's words with their connections, card and list entries", async () => {

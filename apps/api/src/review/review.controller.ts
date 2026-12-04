@@ -22,11 +22,13 @@ export class ReviewController {
   constructor(@Inject(ReviewService) private readonly reviews: ReviewService) {}
 
   @Get("queue")
-  queue(
+  async queue(
     @CurrentUser() user: AuthUser,
     @ValidQuery(getReviewQueueRoute) query: RequestQuery<typeof getReviewQueueRoute>,
   ): Promise<ReviewQueue> {
-    return this.reviews.queue(user.id, query.limit);
+    const queue = await this.reviews.queue(user.id, query.limit, query.list);
+    if (!queue) throw new NotFoundException({ error: "List not found" } satisfies ApiError);
+    return queue;
   }
 
   @Post("cards/:cardId/grade")

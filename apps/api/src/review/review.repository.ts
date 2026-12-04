@@ -46,11 +46,16 @@ export interface GradeRecord {
   reviewedAt: Date;
 }
 
+const dueWhere = (userId: string, now: Date, listId?: string) => ({
+  due: { lte: now },
+  word: { userId, ...(listId ? { decks: { some: { deckId: listId } } } : {}) },
+});
+
 @Injectable()
 export class ReviewRepository {
-  async dueCards(userId: string, now: Date, limit: number): Promise<DueCard[]> {
+  async dueCards(userId: string, now: Date, limit: number, listId?: string): Promise<DueCard[]> {
     const rows = await db.card.findMany({
-      where: { due: { lte: now }, word: { userId } },
+      where: dueWhere(userId, now, listId),
       orderBy: [{ due: "asc" }, { id: "asc" }],
       take: limit,
       select: {
@@ -91,8 +96,12 @@ export class ReviewRepository {
     }));
   }
 
-  dueCount(userId: string, now: Date): Promise<number> {
-    return db.card.count({ where: { due: { lte: now }, word: { userId } } });
+  dueCount(userId: string, now: Date, listId?: string): Promise<number> {
+    return db.card.count({ where: dueWhere(userId, now, listId) });
+  }
+
+  async ownsList(userId: string, listId: string): Promise<boolean> {
+    return (await db.deck.count({ where: { id: listId, userId } })) > 0;
   }
 
   cardForUser(userId: string, cardId: string): Promise<Schedule | null> {

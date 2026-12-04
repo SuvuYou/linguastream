@@ -79,6 +79,7 @@ export const getReviewQueueRoute = defineRoute({
   path: "/api/review/queue",
   query: z.object({
     limit: z.coerce.number().int().min(1).max(50).default(REVIEW_BATCH),
+    list: z.uuid().optional(),
   }),
   response: ReviewQueue,
 });

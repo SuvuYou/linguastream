@@ -79,6 +79,7 @@ function setup(due: DueCard[] = [card("Hund")], streak = 0) {
     snoozeKnownHint: vi.fn(async () => {}),
     dueCards: vi.fn(async () => due),
     dueCount: vi.fn(async () => 7),
+    ownsList: vi.fn(async (_u: string, listId: string) => listId === "list-1"),
     cardForUser: vi.fn(async (_u: string, id: string) => (id === ID(1) ? schedule : null)),
     grade: vi.fn(async () => {}),
     lastLog: vi.fn(async (_u: string, cardId: string) =>
@@ -102,10 +103,18 @@ function setup(due: DueCard[] = [card("Hund")], streak = 0) {
 }
 
 describe("ReviewService", () => {
+  it("reviews one of the user's lists, and nothing for someone else's", async () => {
+    const { service, reviews } = setup();
+    expect((await service.queue("u1", 20, "list-1"))!.due_count).toBe(7);
+    expect(reviews.dueCards).toHaveBeenCalledWith("u1", NOW, 20, "list-1");
+    expect(reviews.dueCount).toHaveBeenCalledWith("u1", NOW, "list-1");
+    expect(await service.queue("u1", 20, "list-2")).toBeNull();
+  });
+
   it("builds due cards with a random connection, the native gloss, meanings and next due dates", async () => {
     const { service, reviews } = setup();
-    const queue = await service.queue("u1", 20);
-    expect(reviews.dueCards).toHaveBeenCalledWith("u1", NOW, 20);
+    const queue = (await service.queue("u1", 20))!;
+    expect(reviews.dueCards).toHaveBeenCalledWith("u1", NOW, 20, undefined);
     expect(queue.due_count).toBe(7);
     expect(queue.cards[0]).toMatchObject({
       card_id: ID(1),
@@ -132,13 +141,13 @@ describe("ReviewService", () => {
 
   it("shows the pinned place on the front instead of a random one", async () => {
     const { service } = setup([card("Hund", [connection(1), connection(2)], connection(1))]);
-    const [only] = (await service.queue("u1", 20)).cards;
+    const [only] = (await service.queue("u1", 20))!.cards;
     expect(only!.front).toMatchObject({ id: ID(1), sentence: "Der Hund 1." });
   });
 
   it("uses the AI entry for a word missing from the dictionary, and no front without connections", async () => {
     const { service } = setup([card("Schulterblick", [])]);
-    const [only] = (await service.queue("u1", 20)).cards;
+    const [only] = (await service.queue("u1", 20))!.cards;
     expect(only).toMatchObject({ front: null, connections: 0, gloss: "погляд", entries: [], ai: { parts: ["Schulter", "Blick"] } });
   });
 
@@ -173,10 +182,10 @@ describe("ReviewService", () => {
   it("adds the known hint to a mature card only", async () => {
     const mature = { ...card("Hund"), state: "review" as const, scheduledDays: 30 };
     const { service, reviews } = setup([mature], 5);
-    expect((await service.queue("u1", 20)).cards[0]!.known_hint).toEqual({ streak: 5 });
+    expect((await service.queue("u1", 20))!.cards[0]!.known_hint).toEqual({ streak: 5 });
     expect(reviews.streaks).toHaveBeenCalledWith("u1", [ID(1)]);
-    expect((await setup([mature], 3).service.queue("u1", 20)).cards[0]!.known_hint).toBeNull();
-    expect((await setup([card("Hund")], 9).service.queue("u1", 20)).cards[0]!.known_hint).toBeNull();
+    expect((await setup([mature], 3).service.queue("u1", 20))!.cards[0]!.known_hint).toBeNull();
+    expect((await setup([card("Hund")], 9).service.queue("u1", 20))!.cards[0]!.known_hint).toBeNull();
   });
 
   it("snoozes the hint for 3 more right answers, or answers null when there is no hint", async () => {

@@ -55,6 +55,11 @@ export class BulkRepository {
     return added.count;
   }
 
+  async removeFromList(userId: string, ids: string[], listId: string): Promise<number> {
+    const removed = await db.deckWord.deleteMany({ where: { deckId: listId, wordId: { in: ids }, word: { userId } } });
+    return removed.count;
+  }
+
   async delete(userId: string, ids: string[]): Promise<number> {
     return (await db.vocabularyWord.deleteMany({ where: { userId, id: { in: ids } } })).count;
   }

@@ -247,13 +247,14 @@ const WordIds = z
 export const BulkWordAction = z.discriminatedUnion("type", [
   z.object({ type: z.literal("set_status"), status: WordStatus }),
   z.object({ type: z.literal("add_to_list"), list_id: z.uuid() }),
+  z.object({ type: z.literal("remove_from_list"), list_id: z.uuid() }),
   z.object({ type: z.literal("delete") }),
 ]);
 
 export type BulkWordAction = z.infer<typeof BulkWordAction>;
 
 export const BulkWordsResult = z.object({
-  action: z.enum(["set_status", "add_to_list", "delete"]),
+  action: z.enum(["set_status", "add_to_list", "remove_from_list", "delete"]),
   affected: z.number().int().nonnegative(),
 });
 

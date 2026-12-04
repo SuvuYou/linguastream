@@ -5,6 +5,7 @@ import { DefinitionModule } from "./definition/definition.module";
 import { ExtensionModule } from "./extension/extension.module";
 import { HealthController } from "./health/health.controller";
 import { HttpModule } from "./http/http.module";
+import { ListsModule } from "./lists/lists.module";
 import { NotebookModule } from "./notebook/notebook.module";
 import { PlacementModule } from "./placement/placement.module";
 import { PreferencesModule } from "./preferences/preferences.module";
@@ -35,6 +36,7 @@ import { VocabularyModule } from "./vocabulary/vocabulary.module";
     SearchModule,
     NotebookModule,
     SavedLinesModule,
+    ListsModule,
   ],
   controllers: [HealthController],
 })

@@ -90,6 +90,7 @@ const words = (n: number) => (n === 1 ? "1 word" : `${n} words`);
 const DONE: Record<BulkWordAction["type"], (n: number) => string> = {
   set_status: (n) => `Changed the status of ${words(n)}`,
   add_to_list: (n) => `Added ${words(n)} to the list`,
+  remove_from_list: (n) => `Removed ${words(n)} from the list`,
   delete: (n) => `Deleted ${words(n)} from your vocabulary`,
 };
 
