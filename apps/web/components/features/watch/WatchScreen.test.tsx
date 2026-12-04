@@ -351,6 +351,45 @@ describe("WatchScreen", () => {
     window.localStorage.clear();
   });
 
+  describe("hide controls when idle", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      window.localStorage.clear();
+    });
+
+    async function playIdle(preferences: Partial<UserPreferences>) {
+      api.preferences = { ...DEFAULT_PREFERENCES, ...preferences };
+      vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(hover: hover)" }));
+      window.localStorage.setItem("theater-mode", "on");
+      const fake = renderWatch(MOCK_VIDEO_IDS.normal);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Play (Space)" })).toBeEnabled());
+      const controls = document.querySelector("[data-controls]") as HTMLElement;
+      Object.defineProperty(controls, "offsetHeight", { configurable: true, value: 64 });
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      act(() => fake.events().onPlayingChange(true));
+      act(() => vi.advanceTimersByTime(3000));
+      return controls;
+    }
+
+    it("fades the bar while playing and moves the theater subtitles into its space", async () => {
+      const controls = await playIdle({ hide_controls_when_idle: true });
+      await waitFor(() => expect(controls).toHaveAttribute("data-idle"));
+      expect(controls).toHaveClass("opacity-0");
+      const slot = document.querySelector("[data-subtitle-slot]") as HTMLElement;
+      expect(slot.style.transform).toBe("translateY(64px)");
+
+      fireEvent.pointerMove(window);
+      expect(controls).not.toHaveAttribute("data-idle");
+      expect(slot.style.transform).toBe("");
+    });
+
+    it("keeps the bar while the setting is off", async () => {
+      const controls = await playIdle({ hide_controls_when_idle: false });
+      expect(controls).not.toHaveAttribute("data-idle");
+      expect(controls).not.toHaveClass("opacity-0");
+    });
+  });
+
   it("opens in remembered theater mode and leaves it with Open transcript, T or the button", async () => {
     window.localStorage.setItem("theater-mode", "on");
     renderWatch(MOCK_VIDEO_IDS.normal);

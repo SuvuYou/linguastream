@@ -325,6 +325,16 @@ export default function SubtitleStyleSettings() {
               onCheckedChange={(resume_on_leave) => save({ resume_on_leave })}
             />
           </Row>
+          <Row
+            label="Hide controls when idle"
+            description="Controls fade after 3 seconds without movement. Subtitles stay."
+          >
+            <Switch
+              aria-label="Hide controls when idle"
+              checked={preferences.hide_controls_when_idle}
+              onCheckedChange={(hide_controls_when_idle) => save({ hide_controls_when_idle })}
+            />
+          </Row>
           <Row label="When a line ends" description="Keep playing, pause, or repeat the line.">
             <Select value={preferences.line_end} onValueChange={(line_end) => save({ line_end: line_end as LineEnd })}>
               <SelectTrigger aria-label="When a line ends" className="w-48">

@@ -196,6 +196,16 @@ describe("SubtitleStyleSettings", () => {
     await waitFor(() => expect(screen.getByRole("switch", { name: "Resume when the pointer leaves" })).toBeDisabled());
   });
 
+  it("switches idle control hiding on, off by default", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    const toggle = await screen.findByRole("switch", { name: "Hide controls when idle" });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(api.changes).toEqual([{ hide_controls_when_idle: true }]));
+    await waitFor(() => expect(toggle).toBeChecked());
+  });
+
   it("is a section of the Settings dialog", async () => {
     const user = userEvent.setup();
     render(<SettingsDialog />, { wrapper: createWrapper() });

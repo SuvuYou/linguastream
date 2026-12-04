@@ -156,6 +156,7 @@ export const UserPreferences = z.object({
   transcript_size: TranscriptSize,
   pause_while_reading: z.boolean(),
   resume_on_leave: z.boolean(),
+  hide_controls_when_idle: z.boolean(),
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -203,6 +204,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   transcript_size: "m",
   pause_while_reading: true,
   resume_on_leave: true,
+  hide_controls_when_idle: false,
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -275,6 +277,7 @@ export const PreferencesChange = z
     transcript_size: TranscriptSize.optional(),
     pause_while_reading: z.boolean().optional(),
     resume_on_leave: z.boolean().optional(),
+    hide_controls_when_idle: z.boolean().optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -311,5 +314,6 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     transcript_size: change.transcript_size ?? current.transcript_size,
     pause_while_reading: change.pause_while_reading ?? current.pause_while_reading,
     resume_on_leave: change.resume_on_leave ?? current.resume_on_leave,
+    hide_controls_when_idle: change.hide_controls_when_idle ?? current.hide_controls_when_idle,
   };
 }

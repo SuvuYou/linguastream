@@ -83,6 +83,10 @@ export function preferencesOf(stored: unknown): UserPreferences {
       typeof raw.pause_while_reading === "boolean" ? raw.pause_while_reading : DEFAULT_PREFERENCES.pause_while_reading,
     resume_on_leave:
       typeof raw.resume_on_leave === "boolean" ? raw.resume_on_leave : DEFAULT_PREFERENCES.resume_on_leave,
+    hide_controls_when_idle:
+      typeof raw.hide_controls_when_idle === "boolean"
+        ? raw.hide_controls_when_idle
+        : DEFAULT_PREFERENCES.hide_controls_when_idle,
   };
 }
 

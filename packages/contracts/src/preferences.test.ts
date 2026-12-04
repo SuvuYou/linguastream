@@ -23,6 +23,7 @@ describe("preferences contracts", () => {
       transcript_size: "m",
       pause_while_reading: true,
       resume_on_leave: true,
+      hide_controls_when_idle: false,
     });
   });
 
@@ -127,6 +128,13 @@ describe("preferences contracts", () => {
     expect(mergePreferences(merged, { mark_spoken_word: false }).read_along_style).toBe("focus");
   });
 
+  it("accepts switching idle control hiding on, off by default", () => {
+    expect(DEFAULT_PREFERENCES.hide_controls_when_idle).toBe(false);
+    expect(body.safeParse({ hide_controls_when_idle: true }).success).toBe(true);
+    expect(body.safeParse({ hide_controls_when_idle: "on" }).success).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { hide_controls_when_idle: true }).hide_controls_when_idle).toBe(true);
+  });
+
   it("rejects empty changes, unknown values and unknown keys", () => {
     expect(body.safeParse({}).success).toBe(false);
     expect(body.safeParse({ subtitle_visibility: {} }).success).toBe(false);
@@ -157,6 +165,7 @@ describe("preferences contracts", () => {
       transcript_size: "m",
       pause_while_reading: true,
       resume_on_leave: true,
+      hide_controls_when_idle: false,
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

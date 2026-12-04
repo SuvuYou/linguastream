@@ -19,6 +19,7 @@ describe("preferences", () => {
       transcript_size: "m",
       pause_while_reading: true,
       resume_on_leave: true,
+      hide_controls_when_idle: false,
     });
   });
 
@@ -39,6 +40,8 @@ describe("preferences", () => {
     expect(preferencesOf({ spoken_word_colour: "neon" }).spoken_word_colour).toBe("accent");
     expect(preferencesOf({ read_along_style: "focus" }).read_along_style).toBe("focus");
     expect(preferencesOf({ read_along_style: "bold" }).read_along_style).toBe("underline");
+    expect(preferencesOf({ hide_controls_when_idle: true }).hide_controls_when_idle).toBe(true);
+    expect(preferencesOf({ hide_controls_when_idle: "yes" }).hide_controls_when_idle).toBe(false);
   });
 
   it("reads the pause-while-reading switches, defaulting to on", () => {
@@ -49,6 +52,7 @@ describe("preferences", () => {
     expect(preferencesOf({ pause_while_reading: "off", resume_on_leave: 0 })).toMatchObject({
       pause_while_reading: true,
       resume_on_leave: true,
+      hide_controls_when_idle: false,
     });
   });
 
@@ -102,6 +106,7 @@ describe("preferences", () => {
       transcript_size: "m",
       pause_while_reading: true,
       resume_on_leave: true,
+      hide_controls_when_idle: false,
     });
   });
 

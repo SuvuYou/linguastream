@@ -11,6 +11,7 @@ import { Sonner } from "@/components/ui/sonner";
 import { useLineEnd } from "@/hooks/useLineEnd";
 import { useLineWindows } from "@/hooks/useLineWindows";
 import { useReadingPause } from "@/hooks/useReadingPause";
+import { useIdleControls } from "@/hooks/useIdleControls";
 import { useLineActions } from "@/hooks/useSavedLines";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 import { useWordColourVariables } from "@/hooks/useWordColourVariables";
@@ -65,10 +66,14 @@ function Layout({
   theater = false,
   sideHidden = false,
   theaterWidth,
+  controlsRef,
+  controlsIdle = false,
 }: {
   header: React.ReactNode;
   stage: React.ReactNode;
   controls?: React.ReactNode;
+  controlsRef?: React.Ref<HTMLDivElement>;
+  controlsIdle?: boolean;
   side: React.ReactNode;
   theater?: boolean;
   sideHidden?: boolean;
@@ -95,10 +100,13 @@ function Layout({
             </div>
             {controls && (
               <div
+                ref={controlsRef}
                 data-controls=""
+                data-idle={controlsIdle || undefined}
                 className={cn(
-                  "mx-auto w-full [view-transition-name:watch-controls] @max-[600px]:max-w-none!",
+                  "mx-auto w-full transition-opacity duration-200 [view-transition-name:watch-controls] motion-reduce:transition-none @max-[600px]:max-w-none!",
                   theater && "@min-[960px]:mt-auto",
+                  controlsIdle && "opacity-0",
                 )}
                 style={width}
               >
@@ -285,6 +293,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     [savedLineActions, breakdown, toggleBreakdown],
   );
   const loopFrom = useCallback((line: Line) => setLoop((current) => nextLoop(current, line)), []);
+  const idleControls = useIdleControls(preferences.hide_controls_when_idle && player.playing);
   const reading = useReadingPause(player, {
     enabled: preferences.pause_while_reading && player.status === "ready",
     resume: preferences.resume_on_leave,
@@ -395,7 +404,11 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
             {!theater && subtitles("overlay")}
           </VideoStage>
           {theater && (
-            <div data-subtitle-slot="" className="shrink-0 [view-transition-name:watch-subtitles]" style={{ height: slotHeight }}>
+            <div
+              data-subtitle-slot=""
+              className="shrink-0 transition-transform duration-200 [view-transition-name:watch-subtitles] motion-reduce:transition-none"
+              style={{ height: slotHeight, transform: idleControls.shift ? `translateY(${idleControls.shift}px)` : undefined }}
+            >
               {subtitles("below")}
             </div>
           )}
@@ -467,6 +480,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       theater={theater}
       sideHidden={theater && !details}
       theaterWidth={theaterWidth}
+      controlsRef={idleControls.barRef}
+      controlsIdle={idleControls.idle}
     />
   );
 }
