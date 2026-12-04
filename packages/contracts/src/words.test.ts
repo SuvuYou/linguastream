@@ -5,6 +5,9 @@ import {
   WordRelations,
   getWordEtymologyRoute,
   getWordRelationsRoute,
+  getWordUsageRoute,
+  usageLabels,
+  WordUsage,
   SavedWord,
   SetWordStatus,
   WordLookup,
@@ -166,5 +169,38 @@ describe("dictionary extras contracts", () => {
       }).entries[0]!.phrases,
     ).toHaveLength(1);
     expect(WordEtymology.parse({ entries: [{ word: "Hund", pos: "noun", gloss: null, source: "wiktionary", parts: [{ word: "an-", kind: "prefix", pos: null, gloss: null }] }] }).entries).toHaveLength(1);
+  });
+});
+
+describe("word usage contract", () => {
+  it("is GET /api/dictionary/:language/:lemma/usage for one sense, read from the query string", () => {
+    expect([getWordUsageRoute.method, getWordUsageRoute.path]).toEqual(["GET", "/api/dictionary/:language/:lemma/usage"]);
+    const query = getWordUsageRoute.query!;
+    expect(query.parse({ entry_word: "Bock", entry_pos: "noun", sense_index: "2" })).toEqual({
+      entry_word: "Bock",
+      entry_pos: "noun",
+      sense_index: 2,
+    });
+    expect(query.safeParse({ entry_word: "Bock", entry_pos: "noun", sense_index: "-1" }).success).toBe(false);
+    expect(query.safeParse({ entry_word: "", entry_pos: "noun", sense_index: "0" }).success).toBe(false);
+  });
+
+  it("carries a tip from the dictionary or the AI, or a reason for none", () => {
+    expect(WordUsage.parse({ tip: { labels: ["colloquial"], note: null, source: "dictionary" }, reason: null }).tip?.labels).toEqual([
+      "colloquial",
+    ]);
+    expect(WordUsage.parse({ tip: null, reason: "limit" }).reason).toBe("limit");
+    expect(WordUsage.safeParse({ tip: { labels: [], note: "x", source: "user" }, reason: null }).success).toBe(false);
+  });
+});
+
+describe("usage labels", () => {
+  it("turns register and region tags into readable labels, once each, and skips grammar tags", () => {
+    expect(usageLabels(["transitive", "colloquial", "Austria", "pejorative", "derogatory"])).toEqual([
+      "colloquial",
+      "Austrian",
+      "derogatory",
+    ]);
+    expect(usageLabels(["reflexive", "intransitive", "toString", "constructor"])).toEqual([]);
   });
 });

@@ -285,4 +285,14 @@ describe("DictionaryRepository (Postgres)", () => {
     ]);
     expect(await repo.forms("de", "Katze")).toEqual([]);
   });
+  it("caches a usage note per sense and target language, a null note too, and keeps the first answer", async () => {
+    const key = { word: "Bock", pos: "noun", gloss: "billy goat" };
+    expect(await repo.usageNote("de", "uk", key)).toBeNull();
+    await repo.saveUsageNote("de", "uk", key, "Нейтральне слово.");
+    await repo.saveUsageNote("de", "uk", key, "Друга відповідь.");
+    await repo.saveUsageNote("de", "en", key, null);
+    expect(await repo.usageNote("de", "uk", key)).toEqual({ note: "Нейтральне слово." });
+    expect(await repo.usageNote("de", "en", key)).toEqual({ note: null });
+    expect(await repo.usageNote("de", "uk", { ...key, gloss: "desire" })).toBeNull();
+  });
 });

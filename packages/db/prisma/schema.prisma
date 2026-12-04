@@ -425,6 +425,19 @@ model AiWordEntry {
   @@map("ai_word_entries")
 }
 
+model UsageNote {
+  language       String
+  word           String
+  pos            String
+  gloss          String
+  targetLanguage String   @map("target_language")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([language, word, pos, gloss, targetLanguage])
+  @@map("usage_notes")
+}
+
 enum SenseSource {
   ai
   user

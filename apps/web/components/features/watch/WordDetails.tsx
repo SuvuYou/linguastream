@@ -9,6 +9,7 @@ import type {
   WordSplit,
   WordStatus,
 } from "@linguastream/contracts";
+import { USAGE_TAG_LABELS } from "@linguastream/contracts";
 import { ChevronLeft, Pencil, X } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
@@ -16,6 +17,7 @@ import SavedFrom from "@/components/features/vocabulary/SavedFrom";
 import WordEditForm from "@/components/features/vocabulary/WordEditForm";
 import UsesInVideo from "./UsesInVideo";
 import FormsTab from "./FormsTab";
+import UsageTip from "./UsageTip";
 import { EtymologyTab, RelationsTab } from "./WordExtras";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -221,6 +223,7 @@ function EntrySenses({
       <ol className="flex flex-col gap-2">
         {entry.senses.map((sense, i) => {
           const here = isPicked(choice.pick, entry.word, entry.pos, i);
+          const tags = sense.tags.filter((tag) => !Object.hasOwn(USAGE_TAG_LABELS, tag));
           return (
           <li
             key={i}
@@ -248,9 +251,8 @@ function EntrySenses({
                 )
               )}
             </span>
-            {sense.tags.length > 0 && (
-              <span className="text-[13px] text-text-2">{sense.tags.join(", ")}</span>
-            )}
+            {tags.length > 0 && <span className="text-[13px] text-text-2">{tags.join(", ")}</span>}
+            {here && <UsageTip language={language} sense={{ entry_word: entry.word, entry_pos: entry.pos, sense_index: i }} />}
             {yours(i) && (
               <span className="text-sm">
                 {yours(i)} <span className="text-xs text-text-3">your translation</span>

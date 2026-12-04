@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   DEFAULT_PREFERENCES,
   PROCESSING_EVENT_NAME,
+  getWordUsageRoute,
   mergePreferences,
   type UserPreferences,
 } from "@linguastream/contracts";
@@ -38,6 +39,7 @@ import {
   mockWordEtymology,
   mockWordRelations,
   mockWordUses,
+  mockWordUsage,
   resetMockWordStatuses,
   setMockWordStatus,
 } from "@/mocks/fixtures/words";
@@ -97,6 +99,8 @@ function wordsApi(url: URL, init?: RequestInit): Response | null {
     const lemma = decodeURIComponent(extras[2]!);
     return json(extras[3] === "related" ? mockWordRelations(lemma) : mockWordEtymology(lemma));
   }
+  if (/^\/api\/dictionary\/[^/]+\/[^/]+\/usage$/.test(url.pathname))
+    return json(mockWordUsage(getWordUsageRoute.query!.parse(Object.fromEntries(url.searchParams))));
   const uses = /^\/api\/videos\/([^/]+)\/words\/([^/]+)\/uses$/.exec(url.pathname);
   if (uses) return json(mockWordUses(mockVideos[uses[1]!]!.lines, decodeURIComponent(uses[2]!)));
   const savedWords = /^\/api\/videos\/([^/]+)\/saved-words$/.exec(url.pathname);
@@ -1342,12 +1346,16 @@ describe("WatchScreen", () => {
       await user.click(popup.getByRole("button", { name: "Details" }));
       const details = within(await screen.findByRole("complementary", { name: "Word details" }));
       expect(details.getByText("In this sentence")).toBeInTheDocument();
+      expect(details.queryByRole("complementary", { name: "Usage" })).toBeNull();
       await user.click(details.getByRole("button", { name: "This one" }));
       await waitFor(() =>
         expect(api.senseChoices).toEqual([{ entry_word: "ruhig", entry_pos: "adjective", sense_index: 1 }]),
       );
       const picked = (await details.findByText("In this sentence")).closest("li")!;
       expect(within(picked).getByText("feel free to (as a particle)")).toBeInTheDocument();
+      const usage = within(await within(picked).findByRole("complementary", { name: "Usage" }));
+      expect(usage.getByText("colloquial")).toBeInTheDocument();
+      expect(within(picked).getAllByText("colloquial")).toHaveLength(1);
     });
   });
 

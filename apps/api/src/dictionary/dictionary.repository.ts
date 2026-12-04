@@ -381,6 +381,21 @@ export class DictionaryRepository {
     });
   }
 
+  async usageNote(language: string, target: string, key: GlossKey): Promise<{ note: string | null } | null> {
+    const row = await db.usageNote.findUnique({
+      where: { language_word_pos_gloss_targetLanguage: { language, targetLanguage: target, ...key } },
+      select: { note: true },
+    });
+    return row;
+  }
+
+  async saveUsageNote(language: string, target: string, key: GlossKey, note: string | null) {
+    await db.usageNote.createMany({
+      data: [{ language, targetLanguage: target, ...key, note }],
+      skipDuplicates: true,
+    });
+  }
+
   async aiWords(
     language: string,
     target: string,

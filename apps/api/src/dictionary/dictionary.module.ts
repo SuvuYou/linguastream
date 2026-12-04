@@ -13,6 +13,7 @@ import { WordLookupRepository } from "./word-lookup.repository";
 import { WordLookupService } from "./word-lookup.service";
 import { SenseRepository } from "./sense.repository";
 import { SenseService } from "./sense.service";
+import { UsageTipService } from "./usage-tip.service";
 import { WordSaveService } from "./word-save.service";
 import { WordPackRepository } from "./word-pack.repository";
 import { WordPackService } from "./word-pack.service";
@@ -27,6 +28,7 @@ import { WordPackService } from "./word-pack.service";
     WordSaveService,
     SenseRepository,
     SenseService,
+    UsageTipService,
     DictionaryRepository,
     RelatedService,
     WordPackRepository,

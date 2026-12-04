@@ -348,3 +348,58 @@ export const getWordEtymologyRoute = defineRoute({
   params: dictionaryParams,
   response: WordEtymology,
 });
+
+export const UsageTip = z.object({
+  labels: z.array(z.string()),
+  note: z.string().nullable(),
+  source: z.enum(["dictionary", "ai"]),
+});
+
+export type UsageTip = z.infer<typeof UsageTip>;
+
+export const WordUsage = z.object({
+  tip: UsageTip.nullable(),
+  reason: z.enum(["limit", "unavailable"]).nullable(),
+});
+
+export type WordUsage = z.infer<typeof WordUsage>;
+
+export const getWordUsageRoute = defineRoute({
+  method: "GET",
+  path: "/api/dictionary/:language/:lemma/usage",
+  params: dictionaryParams,
+  query: SenseRef.extend({ sense_index: z.coerce.number().int().nonnegative().max(500) }),
+  response: WordUsage,
+});
+
+export const USAGE_TAG_LABELS: Readonly<Record<string, string>> = {
+  formal: "formal",
+  informal: "informal",
+  colloquial: "colloquial",
+  slang: "slang",
+  vulgar: "vulgar",
+  derogatory: "derogatory",
+  pejorative: "derogatory",
+  offensive: "offensive",
+  humorous: "humorous",
+  euphemistic: "euphemism",
+  literary: "literary",
+  poetic: "poetic",
+  figuratively: "figurative",
+  dated: "dated",
+  archaic: "archaic",
+  obsolete: "obsolete",
+  rare: "rare",
+  regional: "regional",
+  dialectal: "dialect",
+  Austria: "Austrian",
+  Switzerland: "Swiss",
+  "Southern-Germany": "Southern Germany",
+  "Northern-Germany": "Northern Germany",
+  Bavaria: "Bavarian",
+  Berlin: "Berlin",
+};
+
+export function usageLabels(tags: readonly string[]): string[] {
+  return [...new Set(tags.flatMap((tag) => (Object.hasOwn(USAGE_TAG_LABELS, tag) ? [USAGE_TAG_LABELS[tag]!] : [])))];
+}

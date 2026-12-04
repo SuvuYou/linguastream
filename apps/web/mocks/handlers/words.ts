@@ -10,6 +10,7 @@ import {
   type SetWordStatus,
   getWordEtymologyRoute,
   getWordRelationsRoute,
+  getWordUsageRoute,
   getSavedWordsRoute,
 } from "@linguastream/contracts";
 import { mockVideos } from "../fixtures/watch";
@@ -21,6 +22,7 @@ import {
   mockWordEtymology,
   mockWordPack,
   mockWordRelations,
+  mockWordUsage,
   mockWordSense,
   mockWordUses,
   setMockWordStatus,
@@ -58,6 +60,10 @@ export const wordsHandlers = [
   }),
   mockRoute(getWordRelationsRoute, ({ params }) => mockWordRelations(decodeURIComponent(params.lemma!))),
   mockRoute(getWordEtymologyRoute, ({ params }) => mockWordEtymology(decodeURIComponent(params.lemma!))),
+  mockRoute(getWordUsageRoute, ({ url }) => {
+    const query = getWordUsageRoute.query!.safeParse(Object.fromEntries(url.searchParams));
+    return query.success ? mockWordUsage(query.data) : undefined;
+  }),
   mockRoute(setWordStatusRoute, ({ body }) => {
     const change = body as SetWordStatus;
     setMockWordStatus(change.lemma, change.status);

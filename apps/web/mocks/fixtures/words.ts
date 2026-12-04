@@ -19,7 +19,10 @@ import type {
   WordPack,
   WordStatus,
   WordUses,
+  WordUsage,
+  SenseRef,
 } from "@linguastream/contracts";
+import { usageLabels } from "@linguastream/contracts";
 
 const FORMS: Record<string, string | null> = {
   Guten: "gut",
@@ -61,10 +64,10 @@ export function lemmaOf(core: string): string | null {
   return core;
 }
 
-const sense = (gloss: string, example: string | null = null, example_en: string | null = null) => ({
+const sense = (gloss: string, example: string | null = null, example_en: string | null = null, tags: string[] = []) => ({
   gloss,
   glosses: [gloss],
-  tags: [],
+  tags,
   example,
   example_en,
 });
@@ -111,7 +114,7 @@ const DICTIONARY: Record<string, MockWord> = {
   ruhig: {
     rank: 1460,
     gloss: "quiet, calm",
-    entries: [entry("ruhig", "adjective", [sense("quiet, calm"), sense("feel free to (as a particle)", "Komm ruhig rein.", "Feel free to come in.")])],
+    entries: [entry("ruhig", "adjective", [sense("quiet, calm"), sense("feel free to (as a particle)", "Komm ruhig rein.", "Feel free to come in.", ["colloquial"])])],
   },
   morgens: {
     rank: 3900,
@@ -494,6 +497,22 @@ export function mockWordRelations(lemma: string): WordRelations {
       ...(RELATIONS[lemma] ?? { phrases: [], related: [], synonyms: [], antonyms: [] }),
     })),
   };
+}
+
+const USAGE_NOTES: Record<string, string> = {
+  "Hafen|noun|0": "Neutral, everyday word; for a big commercial port Germans also say Hafen, not Port.",
+};
+
+export function mockWordUsage(ref: SenseRef): WordUsage | undefined {
+  const entry = Object.values(DICTIONARY)
+    .flatMap((word) => word.entries)
+    .find((e) => e.word === ref.entry_word && e.pos === ref.entry_pos);
+  const found = entry?.senses[ref.sense_index];
+  if (!found) return undefined;
+  const labels = usageLabels(found.tags);
+  if (labels.length > 0) return { tip: { labels, note: null, source: "dictionary" }, reason: null };
+  const note = USAGE_NOTES[`${ref.entry_word}|${ref.entry_pos}|${ref.sense_index}`];
+  return { tip: note ? { labels: [], note, source: "ai" } : null, reason: null };
 }
 
 export function mockWordEtymology(lemma: string): WordEtymology {
