@@ -17,7 +17,8 @@
     "db:generate": "pnpm --filter @linguastream/db db:generate",
     "db:studio": "pnpm --filter @linguastream/db db:studio",
     "db:import-dictionary": "pnpm --filter @linguastream/db db:import-dictionary",
-    "db:import-thesaurus": "pnpm --filter @linguastream/db db:import-thesaurus"
+    "db:import-thesaurus": "pnpm --filter @linguastream/db db:import-thesaurus",
+    "db:sample-grammar": "pnpm --filter @linguastream/db db:sample-grammar"
   },
   "devDependencies": {
     "turbo": "^2.11.13"
