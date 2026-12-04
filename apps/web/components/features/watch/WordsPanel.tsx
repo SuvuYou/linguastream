@@ -12,6 +12,7 @@ import {
 import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import WordHoverTip from "./WordHoverTip";
 import { cn } from "@/lib/utils";
 import { subtitleColour } from "@/lib/watch/colours";
 
@@ -78,12 +79,14 @@ function Band({
   words,
   language,
   colours,
+  tips,
   onOpen,
 }: {
   title: string;
   words: readonly PackWord[];
   language: string;
   colours: WordColours;
+  tips: ReadonlyMap<string, string> | undefined;
   onOpen(lemma: string, element: HTMLElement): void;
 }) {
   const [open, setOpen] = useState(false);
@@ -117,6 +120,7 @@ function Band({
                   const chip = colour !== undefined && colours.mode === "background";
                   return (
                     <li key={word.lemma}>
+                      <WordHoverTip word={word.lemma} text={tips?.get(word.lemma)} language={language}>
                       <Button
                         variant="ghost"
                         size="xs"
@@ -130,6 +134,7 @@ function Band({
                       >
                         {word.lemma}
                       </Button>
+                      </WordHoverTip>
                     </li>
                   );
                 })}
@@ -147,12 +152,14 @@ export default function WordsPanel({
   words,
   language,
   colours,
+  tips,
   onOpen,
 }: {
   tabs: React.ReactNode;
   words: readonly PackWord[];
   language: string;
   colours: WordColours;
+  tips?: ReadonlyMap<string, string>;
   onOpen(lemma: string, element: HTMLElement): void;
 }) {
   const bands = useMemo(() => rankBands(words), [words]);
@@ -172,6 +179,7 @@ export default function WordsPanel({
             words={band.words}
             language={language}
             colours={colours}
+            tips={tips}
             onOpen={onOpen}
           />
         ))}

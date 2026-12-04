@@ -68,6 +68,8 @@ export function preferencesOf(stored: unknown): UserPreferences {
     word_colours: wordColours(raw.word_colours),
     mark_spoken_word:
       typeof raw.mark_spoken_word === "boolean" ? raw.mark_spoken_word : DEFAULT_PREFERENCES.mark_spoken_word,
+    hover_translation:
+      typeof raw.hover_translation === "boolean" ? raw.hover_translation : DEFAULT_PREFERENCES.hover_translation,
     spoken_word_colour: pick(SpokenWordColour, raw.spoken_word_colour, DEFAULT_PREFERENCES.spoken_word_colour),
     line_end: pick(LineEnd, raw.line_end, DEFAULT_PREFERENCES.line_end),
     subtitle_style: {

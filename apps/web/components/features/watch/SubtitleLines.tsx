@@ -18,6 +18,7 @@ import { subtitleStyle, wordInkVariables } from "@/lib/watch/subtitle-style";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
 import LineToolbar from "./LineToolbar";
+import WordHoverTip from "./WordHoverTip";
 import {
   splitToken,
   statusOf,
@@ -54,11 +55,15 @@ function SubtitleWords({
   words,
   spoken,
   colours,
+  tips,
+  language,
 }: {
   line: Line;
   words: SubtitleWordActions;
   spoken: number;
   colours: WordColours;
+  tips: ReadonlyMap<string, string> | undefined;
+  language: string;
 }) {
   if (line.words.length === 0) return line.text;
   const last = line.words.length - 1;
@@ -82,6 +87,7 @@ function SubtitleWords({
     return (
       <Fragment key={word.i}>
         {before}
+        <WordHoverTip word={core} text={tips?.get(lemma)} language={language} suppressed={selected}>
         <button
           type="button"
           data-word=""
@@ -109,6 +115,7 @@ function SubtitleWords({
         >
           {core}
         </button>
+        </WordHoverTip>
         {after}
         {space}
       </Fragment>
@@ -156,6 +163,7 @@ export default function SubtitleLines({
   styles,
   actions,
   reading,
+  tips,
   placement = "overlay",
 }: {
   lines: readonly Line[];
@@ -169,6 +177,7 @@ export default function SubtitleLines({
   styles: SubtitleStyle;
   actions?: LineActions;
   reading?: ReadingPause;
+  tips?: ReadonlyMap<string, string>;
   placement?: "overlay" | "below";
 }) {
   const index = useClockValue(clock, (ms) => activeIndex(lines, ms));
@@ -214,7 +223,7 @@ export default function SubtitleLines({
               )}
             >
               <SubtitleText visibility={visibility.original}>
-                <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} />
+                <SubtitleWords line={line} words={words} spoken={spoken} colours={colours} tips={tips} language={language} />
               </SubtitleText>
             </p>
             {actions && <LineToolbar line={line} actions={actions} />}

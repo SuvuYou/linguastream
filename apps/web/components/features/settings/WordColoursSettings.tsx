@@ -194,6 +194,22 @@ export default function WordColoursSettings() {
         </div>
       </div>
 
+      <div className="flex items-center justify-between gap-6 rounded-xl bg-raised px-4 py-3.5">
+        <div className="flex min-w-0 flex-col">
+          <b id="hover-translation-label" className="text-sm font-semibold">
+            Translation on hover
+          </b>
+          <span className="text-[13px] text-text-3">
+            Pointing at a word in the subtitles, the transcript or the Words tab shows its translation.
+          </span>
+        </div>
+        <Switch
+          aria-labelledby="hover-translation-label"
+          checked={preferences.hover_translation}
+          onCheckedChange={(on) => save({ hover_translation: on })}
+        />
+      </div>
+
       <div className="rounded-xl bg-raised">
         <div
           aria-hidden="true"

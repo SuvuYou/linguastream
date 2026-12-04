@@ -224,7 +224,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     player,
     shownTab === "words" ? "Words" : "Transcript",
   );
-  const translations = useWordTranslations(video.id, state === "ready");
+  const allTranslations = useWordTranslations(video.id, state === "ready");
+  const translations = preferences.hover_translation ? allTranslations : undefined;
   const fetchUses = useFetchWordUses(video.id);
   const linkedWord = useRef(word);
   useEffect(() => {
@@ -296,6 +297,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       translationLanguage={video.translation_language}
       visibility={visibility}
       words={words}
+      tips={translations}
       wordTimed={markSpoken}
       colours={colours}
       styles={preferences.subtitle_style}
@@ -395,6 +397,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
             words={packWords}
             language={video.language}
             colours={colours}
+            tips={translations}
             onOpen={(lemma, element) => void openWord(lemma, element)}
           />
         ) : (

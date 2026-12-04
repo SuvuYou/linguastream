@@ -894,6 +894,20 @@ describe("WatchScreen", () => {
       return fake;
     }
 
+    it("translates subtitle words on hover unless the setting is off", async () => {
+      const user = userEvent.setup();
+      await renderLine();
+      await user.hover(await word("Hafen"));
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/^Hafen · /);
+      cleanup();
+
+      api.preferences = { ...DEFAULT_PREFERENCES, hover_translation: false };
+      await renderLine();
+      await user.hover(await word("Hafen"));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+
     it("marks filter matches in the transcript and keeps the status colour inside", async () => {
       await renderLine();
       const panel = await transcript();

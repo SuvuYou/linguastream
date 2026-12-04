@@ -31,6 +31,7 @@ describe("PreferencesRepository (Postgres)", () => {
       subtitle_visibility: { original: "hide", translation: "blur" },
       word_colours: { ...DEFAULT_PREFERENCES.word_colours, known: { on: true, swatch: "lime" } },
       mark_spoken_word: true,
+      hover_translation: true,
       spoken_word_colour: "accent",
       line_end: "repeat",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,

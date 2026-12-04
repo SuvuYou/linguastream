@@ -84,6 +84,11 @@ describe("WordColoursSettings", () => {
 
     await waitFor(() => expect(api.changes).toEqual([{ mark_spoken_word: false }]));
     expect(toggle).not.toBeChecked();
+
+    const hover = screen.getByRole("switch", { name: "Translation on hover" });
+    expect(hover).toBeChecked();
+    await user.click(hover);
+    await waitFor(() => expect(api.changes).toEqual([{ mark_spoken_word: false }, { hover_translation: false }]));
   });
 
   it("picks the spoken word's colour, the accent first", async () => {

@@ -81,12 +81,14 @@ describe("PlayerSettingsMenu", () => {
     await user.click(within(panel).getByRole("button", { name: "Decrease Translation size in pixels" }));
     await user.click(within(panel).getByRole("radio", { name: "Large text" }));
     await user.click(within(panel).getByRole("switch", { name: "Read-along highlight" }));
-    await waitFor(() => expect(api.changes).toHaveLength(4));
+    await user.click(within(panel).getByRole("switch", { name: "Translation on hover" }));
+    await waitFor(() => expect(api.changes).toHaveLength(5));
     expect(api.changes).toEqual([
       { subtitle_style: { original: { size: 29 } } },
       { subtitle_style: { translation: { size: 18 } } },
       { transcript_size: "l" },
       { mark_spoken_word: false },
+      { hover_translation: false },
     ]);
   });
 

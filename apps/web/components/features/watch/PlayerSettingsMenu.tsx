@@ -144,6 +144,13 @@ export default function PlayerSettingsMenu({
               onCheckedChange={(mark_spoken_word) => save({ mark_spoken_word })}
             />
           </Row>
+          <Row label="Translation on hover">
+            <Switch
+              aria-label="Translation on hover"
+              checked={preferences.hover_translation}
+              onCheckedChange={(hover_translation) => save({ hover_translation })}
+            />
+          </Row>
         </div>
 
         <Button

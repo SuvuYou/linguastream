@@ -15,6 +15,7 @@ describe("preferences contracts", () => {
         ignored: { on: false, swatch: "stone" },
       },
       mark_spoken_word: true,
+      hover_translation: true,
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
@@ -102,6 +103,8 @@ describe("preferences contracts", () => {
     expect(body.safeParse({ mark_spoken_word: false }).success).toBe(true);
     expect(body.safeParse({ mark_spoken_word: "no" }).success).toBe(false);
     expect(mergePreferences(DEFAULT_PREFERENCES, { mark_spoken_word: false }).mark_spoken_word).toBe(false);
+    expect(mergePreferences(DEFAULT_PREFERENCES, { hover_translation: false }).hover_translation).toBe(false);
+    expect(body.safeParse({ hover_translation: "no" }).success).toBe(false);
     expect(mergePreferences(DEFAULT_PREFERENCES, { word_colours: { mode: "text" } }).mark_spoken_word).toBe(true);
   });
 
@@ -134,6 +137,7 @@ describe("preferences contracts", () => {
       subtitle_visibility: { original: "show", translation: "blur" },
       word_colours: { ...DEFAULT_PREFERENCES.word_colours, mode: "text", known: { on: true, swatch: "mint" } },
       mark_spoken_word: true,
+      hover_translation: true,
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,

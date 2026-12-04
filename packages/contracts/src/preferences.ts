@@ -144,6 +144,7 @@ export const UserPreferences = z.object({
   subtitle_visibility: SubtitleVisibility,
   word_colours: WordColours,
   mark_spoken_word: z.boolean(),
+  hover_translation: z.boolean(),
   spoken_word_colour: SpokenWordColour,
   line_end: LineEnd,
   subtitle_style: SubtitleStyle,
@@ -164,6 +165,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
     ignored: { on: false, swatch: "stone" },
   },
   mark_spoken_word: true,
+  hover_translation: true,
   spoken_word_colour: "accent",
   line_end: "continue",
   subtitle_style: {
@@ -253,6 +255,7 @@ export const PreferencesChange = z
       .refine(nonEmpty, { message: "Set at least one word colour" })
       .optional(),
     mark_spoken_word: z.boolean().optional(),
+    hover_translation: z.boolean().optional(),
     spoken_word_colour: SpokenWordColour.optional(),
     line_end: LineEnd.optional(),
     subtitle_style: z
@@ -290,6 +293,7 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     subtitle_visibility: { ...current.subtitle_visibility, ...change.subtitle_visibility },
     word_colours,
     mark_spoken_word: change.mark_spoken_word ?? current.mark_spoken_word,
+    hover_translation: change.hover_translation ?? current.hover_translation,
     spoken_word_colour: change.spoken_word_colour ?? current.spoken_word_colour,
     line_end: change.line_end ?? current.line_end,
     subtitle_style: {

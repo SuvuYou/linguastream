@@ -11,6 +11,7 @@ describe("preferences", () => {
       subtitle_visibility: { original: "show", translation: "blur" },
       word_colours: COLOURS,
       mark_spoken_word: true,
+      hover_translation: true,
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
@@ -31,6 +32,8 @@ describe("preferences", () => {
   it("reads the spoken-word mark, defaulting to on", () => {
     expect(preferencesOf({ mark_spoken_word: false }).mark_spoken_word).toBe(false);
     expect(preferencesOf({ mark_spoken_word: "off" }).mark_spoken_word).toBe(true);
+    expect(preferencesOf({ hover_translation: false }).hover_translation).toBe(false);
+    expect(preferencesOf({ hover_translation: "off" }).hover_translation).toBe(true);
     expect(preferencesOf({ spoken_word_colour: "gold" }).spoken_word_colour).toBe("gold");
     expect(preferencesOf({ spoken_word_colour: "neon" }).spoken_word_colour).toBe("accent");
   });
@@ -88,6 +91,7 @@ describe("preferences", () => {
       subtitle_visibility: { original: "hide", translation: "blur" },
       word_colours: COLOURS,
       mark_spoken_word: true,
+      hover_translation: true,
       spoken_word_colour: "accent",
       line_end: "continue",
       subtitle_style: DEFAULT_PREFERENCES.subtitle_style,
