@@ -10,11 +10,12 @@ export interface TextGenerator {
       temperature: number;
       responseMimeType: "application/json";
       onCost: (costMicroUsd: number) => void;
+      models?: readonly string[];
     },
   ): Promise<string>;
 }
 
-export function geminiTranslator(gemini: TextGenerator): Translator {
+export function geminiTranslator(gemini: TextGenerator, model?: string): Translator {
   return async (request) => {
     let costMicroUsd = 0;
     let answer: string;
@@ -26,10 +27,11 @@ export function geminiTranslator(gemini: TextGenerator): Translator {
         onCost: (cost) => {
           costMicroUsd += cost;
         },
+        ...(model && { models: [model] }),
       });
     } catch (err) {
       if (err instanceof GeminiCallError)
-        throw new TranslationProviderError(`${err.model} ${err.status ?? "error"}`, err.retryable);
+        throw new TranslationProviderError(`${err.model} ${err.status ?? "error"}`, err.retryable, err.limited);
       throw new TranslationProviderError(err instanceof Error ? err.name : "unknown", true);
     }
     return { translations: parseTranslations(answer, request.lines.length), costMicroUsd };

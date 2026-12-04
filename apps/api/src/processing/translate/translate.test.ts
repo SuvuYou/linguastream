@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   CONTEXT_LINES,
+  TranslationAnswerError,
   TranslationProviderError,
   translateLines,
   type ChunkFailure,
@@ -123,6 +124,17 @@ describe("translateLines", () => {
     expect(requests[2]!.after).toEqual(["Zeile 2", "Zeile 3"]);
     expect(requests[3]!.before).toEqual(["Zeile 0", "Zeile 1"]);
     expect(report).toMatchObject({ status: "ready", translatedLines: 4, calls: 4 });
+    expect(saved).toHaveLength(4);
+  });
+
+  it("splits at once when the engines already gave up on a chunk with wrong answers", async () => {
+    const { deps, requests, saved } = setup(async (request) => {
+      if (request.lines.length > 2) throw new TranslationAnswerError(request.lines.length, 1, true);
+      return echo(request);
+    });
+    const report = await translateLines(source(4), deps);
+    expect(requests.map((r) => r.lines.length)).toEqual([4, 2, 2]);
+    expect(report).toMatchObject({ status: "ready", translatedLines: 4 });
     expect(saved).toHaveLength(4);
   });
 

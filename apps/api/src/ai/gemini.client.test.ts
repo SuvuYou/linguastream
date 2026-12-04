@@ -56,6 +56,16 @@ describe("GeminiClient", () => {
     ]);
   });
 
+  it("uses only the given models, and flags a rate limit on the error", async () => {
+    generateContent.mockRejectedValue({ status: 429, message: "RESOURCE_EXHAUSTED" });
+    const error = await client().generateText("prompt", { models: ["gemini-3.5-flash"] }).catch((e: unknown) => e);
+    expect(generateContent.mock.calls.map(([model]) => model)).toEqual(["gemini-3.5-flash"]);
+    expect(error).toMatchObject({ model: "gemini-3.5-flash", status: 429, retryable: true, limited: true });
+    generateContent.mockReset().mockRejectedValue({ status: 503, message: "UNAVAILABLE" });
+    const busy = await client().generateText("prompt", { models: ["gemini-3.1-flash-lite"] }).catch((e: unknown) => e);
+    expect(busy).toMatchObject({ status: 503, retryable: true, limited: false });
+  });
+
   it("stops at once on an error that won't go away", async () => {
     generateContent.mockRejectedValue({ status: 400, message: "bad request about Haus" });
     await expect(client().generateText("prompt")).rejects.toThrow("Gemini failed");

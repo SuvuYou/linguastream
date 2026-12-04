@@ -69,6 +69,7 @@ describe("WordLookupRepository (Postgres)", () => {
       translation: "Собака.",
       words: [{ i: 0, text: "Hund", start_ms: 0, lemma: "Hund", pos: "NOUN" }],
       nearbyWords: [],
+      nearbyLines: [],
     });
   });
 
@@ -89,6 +90,7 @@ describe("WordLookupRepository (Postgres)", () => {
     });
     expect((await repo.line(user.id, video.id, 2))?.nearbyWords).toEqual([...words(1, "w1"), ...words(3, "w3")]);
     expect((await repo.line(user.id, video.id, 0))?.nearbyWords).toEqual(words(1, "w1"));
+    expect((await repo.line(user.id, video.id, 2))?.nearbyLines.map((l) => l.index).sort()).toEqual([1, 3]);
   });
 
   it("leaves out an unfinished translation and finds nothing for others, missing lines or no ready track", async () => {

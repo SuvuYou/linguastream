@@ -14,6 +14,7 @@ export interface LookupLine {
   translation: string | null;
   words: StoredWord[];
   nearbyWords: StoredWord[];
+  nearbyLines: { index: number; words: StoredWord[] }[];
 }
 
 export interface UseLine {
@@ -87,6 +88,9 @@ export class WordLookupRepository {
       nearbyWords: track.lines
         .filter((l) => l.index !== index)
         .flatMap((l) => (l.words as unknown as StoredWord[] | null) ?? []),
+      nearbyLines: track.lines
+        .filter((l) => l.index !== index)
+        .map((l) => ({ index: l.index, words: (l.words as unknown as StoredWord[] | null) ?? [] })),
     };
   }
 }

@@ -23,6 +23,7 @@ export class TranslationAnswerError extends Error {
   constructor(
     readonly expected: number,
     readonly received: number | null,
+    readonly exhausted = false,
   ) {
     super(`Expected ${expected} translations, got ${received ?? "no list"}`);
     this.name = "TranslationAnswerError";
@@ -33,6 +34,7 @@ export class TranslationProviderError extends Error {
   constructor(
     readonly reason: string,
     readonly retryable: boolean,
+    readonly limited = false,
   ) {
     super(`Translation provider failed (${reason})`);
     this.name = "TranslationProviderError";
@@ -160,6 +162,12 @@ export async function translateLines(lines: SourceLine[], deps: TranslateDeps): 
     } catch (err) {
       if (err instanceof SpendCapReached) throw err;
       failed(from, to, 1, err);
+      if (err instanceof TranslationAnswerError && err.exhausted && to - from > 1) {
+        const middle = from + Math.ceil((to - from) / 2);
+        await translateRange(from, middle);
+        await translateRange(middle, to);
+        return;
+      }
       if (err instanceof TranslationProviderError) {
         if (!err.retryable) throw err;
         await sleep(deps.retryDelayMs ?? RETRY_DELAY_MS);

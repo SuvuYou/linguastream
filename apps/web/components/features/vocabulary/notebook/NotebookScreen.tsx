@@ -109,7 +109,7 @@ export default function NotebookScreen() {
                   {full && ` · at most ${BULK_WORDS_MAX} at a time`}
                 </span>
               </div>
-              <ul aria-label="Words" aria-busy={notebook.isPlaceholderData} className={cn(notebook.isPlaceholderData && "opacity-60", selected.size > 0 && "pb-24")}>
+              <ul id="notebook-words" aria-label="Words" aria-busy={notebook.isPlaceholderData} className={cn(notebook.isPlaceholderData && "opacity-60", selected.size > 0 && "pb-24")}>
                 {data.items.map((word) => (
                   <WordRow
                     key={word.word_id}

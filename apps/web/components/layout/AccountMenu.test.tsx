@@ -48,7 +48,7 @@ describe("initials", () => {
 describe("AccountMenu", () => {
   it("shows the account's email and signs out", async () => {
     render(<AccountMenu />);
-    const trigger = screen.getByRole("button", { name: "Account" });
+    const trigger = screen.getByRole("button", { name: /^Account/ });
     expect(trigger).toHaveTextContent("LS");
 
     await userEvent.click(trigger);
@@ -63,14 +63,14 @@ describe("AccountMenu", () => {
 
   it("links to the Account page", async () => {
     render(<AccountMenu />);
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Account/ }));
     expect(await screen.findByRole("menuitem", { name: "Account" })).toHaveAttribute("href", "/account");
   });
 
   it("still offers sign out while the account is loading", async () => {
     vi.mocked(useUser).mockReturnValue({ data: undefined } as UseQueryResult<CurrentUser>);
     render(<AccountMenu />);
-    await userEvent.click(screen.getByRole("button", { name: "Account" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Account/ }));
     expect(await screen.findByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ import { dictionaryLemmaLexicon, dictionaryVerbLexicon } from "../dictionary/ver
 import { WordPackService } from "../dictionary/word-pack.service";
 import { nlpAnalyser } from "./analyse/nlp-client";
 import { PUNCTUATION_INSTRUCTION } from "../ai/prompts/punctuation";
+import { fallbackTranslator, translationEngines } from "./translate/fallback-translator";
 import { geminiTranslator } from "./translate/gemini-translator";
 import { createStepHandlers, type StepHandler, type StepReporter } from "./steps";
 
@@ -39,6 +40,16 @@ export type ProcessJob = Pick<
   "data" | "attemptsMade" | "opts" | "updateProgress"
 >;
 
+function engineChain(gemini: GeminiClient) {
+  const logger = new Logger("TranslationEngines");
+  const log = (message: string) => logger.warn(message);
+  const engines = translationEngines(process.env.TRANSLATION_ENGINES, (message) => logger.error(message)).map((name) => ({
+    name,
+    translate: geminiTranslator(gemini, name),
+  }));
+  return fallbackTranslator(engines, { log });
+}
+
 export const stepHandlersProvider = {
   provide: STEP_HANDLERS_TOKEN,
   inject: [GeminiClient, DictionaryRepository, WordPackService],
@@ -53,7 +64,7 @@ export const stepHandlersProvider = {
       lexicon: dictionaryVerbLexicon(dictionary),
       lemmas: dictionaryLemmaLexicon(dictionary),
       analyse: nlpAnalyser(),
-      translate: geminiTranslator(gemini),
+      translate: engineChain(gemini),
       words,
     }),
 };

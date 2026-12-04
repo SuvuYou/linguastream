@@ -22,6 +22,7 @@ const LINE: LookupLine = {
     { i: 4, text: "Anna.", start_ms: 400, lemma: "Anna", pos: "PROPN" },
   ],
   nearbyWords: [],
+  nearbyLines: [],
 };
 
 function setup(line: LookupLine | null = LINE) {

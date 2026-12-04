@@ -16,6 +16,7 @@ export class GeminiCallError extends Error {
     readonly model: string,
     readonly status: number | "timeout" | null,
     readonly retryable: boolean,
+    readonly limited = false,
   ) {
     super(`Gemini failed on ${model} (${status ?? "unknown status"})`);
     this.name = "GeminiCallError";
@@ -34,6 +35,10 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function statusOf(error: RawGeminiError) {
   return error?.status ?? error?.code;
+}
+
+function isRateLimit(error: RawGeminiError) {
+  return statusOf(error) === 429 || (error?.message ?? "").includes("RESOURCE_EXHAUSTED");
 }
 
 function isRetryableError(error: RawGeminiError) {
@@ -81,6 +86,7 @@ export class GeminiClient {
       systemInstruction?: string;
       temperature?: number;
       onCost?: (costMicroUsd: number) => void;
+      models?: readonly string[];
     },
   ): Promise<string> {
     if (!this.genAI) {
@@ -88,8 +94,9 @@ export class GeminiClient {
       throw new Error("GEMINI_API_KEY is not set");
     }
 
-    for (let i = 0; i < GEMINI_MODELS.length; i++) {
-      const modelName = GEMINI_MODELS[i];
+    const models = options?.models?.length ? options.models : GEMINI_MODELS;
+    for (let i = 0; i < models.length; i++) {
+      const modelName = models[i]!;
 
       try {
         const model = this.genAI.getGenerativeModel(
@@ -111,8 +118,8 @@ export class GeminiClient {
         const retryable = status === "timeout" || isRetryableError(raw);
         this.logger.warn(`${modelName} failed (status ${status ?? "unknown"})`);
 
-        if (!retryable || i === GEMINI_MODELS.length - 1) {
-          throw new GeminiCallError(modelName, status, retryable);
+        if (!retryable || i === models.length - 1) {
+          throw new GeminiCallError(modelName, status, retryable, isRateLimit(raw));
         }
         await sleep(1000);
       }

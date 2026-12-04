@@ -169,6 +169,17 @@ export const WordSplit = z.object({
 
 export type WordSplit = z.infer<typeof WordSplit>;
 
+export const WordPhrase = z.object({
+  text: z.string(),
+  gloss: z.string().nullable(),
+  gloss_language: z.string().nullable(),
+  words: z
+    .array(z.object({ line_index: z.number().int().nonnegative(), i: z.number().int().nonnegative(), text: z.string() }))
+    .min(2),
+});
+
+export type WordPhrase = z.infer<typeof WordPhrase>;
+
 export const WordLookup = z.object({
   video_id: z.uuid(),
   line_index: z.number().int().nonnegative(),
@@ -189,6 +200,7 @@ export const WordLookup = z.object({
   entries: z.array(DictionaryEntry),
   forms: z.array(WordForm),
   split: WordSplit.nullable(),
+  phrase: WordPhrase.nullable().optional(),
   ai: AiWordEntry.nullable(),
   connections: z.number().int().nonnegative(),
   saved_here: z.boolean(),

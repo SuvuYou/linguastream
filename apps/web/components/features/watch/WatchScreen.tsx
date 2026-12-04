@@ -107,6 +107,7 @@ function Layout({
             )}
           </section>
           <div
+            id="watch-sidebar-panel"
             data-sidebar=""
             inert={sideHidden}
             className={cn(

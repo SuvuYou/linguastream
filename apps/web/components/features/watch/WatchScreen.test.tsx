@@ -1096,6 +1096,21 @@ describe("WatchScreen", () => {
       expect(fake.player.play).toHaveBeenCalledTimes(2);
     });
 
+    it("shows the verb phrase a word is part of and searches it in the library", async () => {
+      await renderLine();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("button", { name: "Play (Space)" }));
+      await user.click(await word("ruhig"));
+      const popup = within(await screen.findByRole("dialog", { name: "Word: ruhig" }));
+      await user.click(await popup.findByRole("button", { name: "Details" }));
+      const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+      expect(details.getByText("Part of the phrase").parentElement).toHaveTextContent("Part of the phraseruhig sein— to be quiet");
+      expect(details.getByText("Here:").parentElement).toHaveTextContent("Here:ruhig…ist");
+      await user.click(details.getByRole("button", { name: "Find in your library" }));
+      expect(useSearchOverlay.getState()).toMatchObject({ open: true, query: "ruhig sein", scope: "original" });
+      act(() => useSearchOverlay.getState().setOpen(false));
+    });
+
     it("lists the video's words in a Words tab; a word opens the popup, then details with its uses", async () => {
       const fake = await renderLine();
       const user = userEvent.setup();

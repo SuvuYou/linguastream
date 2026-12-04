@@ -22,7 +22,8 @@
     "db:studio": "prisma studio",
     "db:import-dictionary": "tsc -p tsconfig.build.json && node scripts/import-dictionary.mjs",
     "db:import-thesaurus": "tsc -p tsconfig.build.json && node scripts/import-thesaurus.mjs",
-    "db:sample-grammar": "tsc -p tsconfig.build.json && node scripts/sample-grammar.mjs"
+    "db:sample-grammar": "tsc -p tsconfig.build.json && node scripts/sample-grammar.mjs",
+    "db:sample-phrases": "tsc -p tsconfig.build.json && node scripts/sample-phrases.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.6.0",

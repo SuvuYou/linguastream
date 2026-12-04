@@ -3,6 +3,8 @@ import type { DictionaryEntry } from "@linguastream/contracts";
 import type { VocabularyRepository } from "../vocabulary/vocabulary.repository";
 import { glossKey, type DictionaryRepository } from "./dictionary.repository";
 import type { LookupLine, WordLookupRepository } from "./word-lookup.repository";
+import { buildPhraseIndex } from "@linguastream/db";
+import type { PhrasesRepository } from "./phrases.repository";
 import { WordLookupService } from "./word-lookup.service";
 
 const VIDEO = "0190f3c2-7d1a-7c00-8a00-000000000001";
@@ -38,6 +40,7 @@ const LINE: LookupLine = {
     { i: 5, text: "Anna.", start_ms: 500, lemma: "Anna", pos: "PROPN" },
   ],
   nearbyWords: [],
+  nearbyLines: [],
 };
 
 function setup(line: LookupLine | null = LINE) {
@@ -62,12 +65,21 @@ function setup(line: LookupLine | null = LINE) {
     status: vi.fn(async () => "learning" as const),
     savedInfo: vi.fn(async () => ({ connections: 2, savedHere: true })),
   };
+  const phrases = {
+    index: vi.fn(async () =>
+      buildPhraseIndex([
+        { text: "Anna Bescheid sagen", gloss: "never" },
+        { text: "Essen sagen", gloss: "to say a meal; to announce dinner" },
+      ]),
+    ),
+  };
   const service = new WordLookupService(
     lookups as unknown as WordLookupRepository,
     dictionary as unknown as DictionaryRepository,
     vocabulary as unknown as VocabularyRepository,
+    phrases as unknown as PhrasesRepository,
   );
-  return { service, lookups, dictionary, vocabulary };
+  return { service, lookups, dictionary, vocabulary, phrases };
 }
 
 const ask = (i: number, index = 7) => ({ userId: "u1", videoId: VIDEO, index, i });
@@ -104,6 +116,7 @@ describe("WordLookupService", () => {
       entries: [entry("Essen", "noun", ["food; meal", "dinner"]), entry("essen", "verb", ["to eat"])],
       forms: [{ form: "Essens", pos: "noun", tags: ["genitive", "singular"] }],
       split: null,
+      phrase: null,
       ai: null,
       connections: 2,
       saved_here: true,
@@ -133,6 +146,7 @@ describe("WordLookupService", () => {
       ...LINE,
       words: LINE.words.slice(0, 3),
       nearbyWords: [{ i: 6, text: "an.", start_ms: 900, lemma: "anfangen", pos: "ADP", particle_of: 2 }],
+      nearbyLines: [{ index: 8, words: [{ i: 6, text: "an.", start_ms: 900, lemma: "anfangen", pos: "ADP", particle_of: 2 }] }],
     });
     expect(await service.lookup(ask(2))).toMatchObject({
       word: { i: 2, text: "fängt", pos: "VERB" },
@@ -164,4 +178,31 @@ describe("WordLookupService", () => {
     expect(await setup(null).service.lookup(ask(1))).toBeNull();
     expect(await setup().service.lookup(ask(99))).toBeNull();
   });
+
+  it("finds a verb phrase only with PHRASES_IN_LOOKUP on, with the gloss in the user's language when cached", async () => {
+    const { service, phrases, dictionary } = setup();
+    expect((await service.lookup(ask(1)))!.phrase).toBeNull();
+    expect(phrases.index).not.toHaveBeenCalled();
+    vi.stubEnv("PHRASES_IN_LOOKUP", "true");
+    try {
+      dictionary.glossTranslations.mockImplementation((async (_l: string, _t: string, keys: { word: string; pos: string; gloss: string }[]) =>
+        new Map(keys.filter((k) => k.word === "Essen sagen").map((k) => [glossKey(k), "оголосити вечерю"]))) as never);
+      expect((await service.lookup(ask(1)))!.phrase).toEqual({
+        text: "Essen sagen",
+        gloss: "оголосити вечерю",
+        gloss_language: "uk",
+        words: [
+          { line_index: 7, i: 1, text: "Essen" },
+          { line_index: 7, i: 4, text: "sagt" },
+        ],
+      });
+      expect(phrases.index).toHaveBeenCalledWith("de");
+      dictionary.glossTranslations.mockImplementation(async () => new Map());
+      expect((await service.lookup(ask(4)))!.phrase).toMatchObject({ gloss: "to say a meal", gloss_language: "en" });
+      expect((await service.lookup(ask(0)))!.phrase).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
+

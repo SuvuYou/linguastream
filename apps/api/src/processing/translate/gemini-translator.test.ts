@@ -30,6 +30,16 @@ describe("geminiTranslator", () => {
     });
   });
 
+  it("asks for exactly one model when the engine names it, and passes a rate limit on", async () => {
+    const generateText = vi.fn<TextGenerator["generateText"]>(async () => '["a", "b"]');
+    await geminiTranslator({ generateText }, "gemini-3.5-flash")(request);
+    expect(generateText.mock.calls[0]![1]).toMatchObject({ models: ["gemini-3.5-flash"] });
+    const limited = geminiTranslator({
+      generateText: vi.fn<TextGenerator["generateText"]>(async () => Promise.reject(new GeminiCallError("gemini-3.5-flash", 429, true, true))),
+    });
+    await expect(limited(request)).rejects.toMatchObject({ retryable: true, limited: true });
+  });
+
   it("reports an answer with the wrong number of lines", async () => {
     const generateText = vi.fn<TextGenerator["generateText"]>(async () => '["nur eins"]');
     await expect(geminiTranslator({ generateText })(request)).rejects.toEqual(new TranslationAnswerError(2, 1));

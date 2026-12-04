@@ -198,6 +198,20 @@ const SPLITS: Record<string, WordSplit> = {
   anfangen: { verb: "fangen", particle: "an", prefix: "an", base: "fangen" },
 };
 
+const PHRASES = [{ text: "ruhig sein", gloss: "to be quiet", lemmas: ["ruhig", "sein"] }];
+
+function phraseOf(line: Line, lemma: string): WordLookup["phrase"] {
+  const phrase = PHRASES.find((p) => p.lemmas.includes(lemma));
+  const words = phrase?.lemmas.map((l) => line.words.find((w) => w.lemma === l));
+  if (!phrase || !words || words.some((w) => !w)) return null;
+  return {
+    text: phrase.text,
+    gloss: phrase.gloss,
+    gloss_language: "en",
+    words: words.map((w) => ({ line_index: line.index, i: w!.i, text: w!.text })).sort((a, b) => a.i - b.i),
+  };
+}
+
 const MORPH: Record<string, string> = {
   fangen: "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin",
   "an,": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin",
@@ -392,6 +406,7 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
       entries: [],
       forms: [],
       split: null,
+      phrase: null,
       ai: null,
       connections: 0,
       saved_here: false,
@@ -408,6 +423,7 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
     entries: DICTIONARY[word.lemma]?.entries ?? [],
     forms: (FORMS_OF[word.lemma] ?? []).map((f) => ({ ...f, pos: DICTIONARY[word.lemma!]!.entries[0]!.pos })),
     split: SPLITS[word.lemma] ?? null,
+    phrase: phraseOf(line, word.lemma),
     ai: AI_WORDS[word.lemma] ?? null,
     connections: saved.get(word.lemma)?.size ?? 0,
     saved_here: saved.get(word.lemma)?.has(`${videoId}:${line.index}`) ?? false,

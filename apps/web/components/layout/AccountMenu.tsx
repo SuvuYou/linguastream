@@ -29,7 +29,7 @@ export default function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Account"
+        aria-label={`Account ${initials(user?.display_name, user?.email)}`}
         className="flex size-9 shrink-0 items-center justify-center rounded-full bg-raised-2 text-text-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[state=open]:text-foreground"
       >
         <span aria-hidden="true" className="text-[13px] font-semibold">{initials(user?.display_name, user?.email)}</span>

@@ -1,6 +1,14 @@
 "use client";
 
-import type { DictionaryEntry, SensePick, SetWordSense, WordLookup, WordSplit, WordStatus } from "@linguastream/contracts";
+import type {
+  DictionaryEntry,
+  SensePick,
+  SetWordSense,
+  WordLookup,
+  WordPhrase,
+  WordSplit,
+  WordStatus,
+} from "@linguastream/contracts";
 import { ChevronLeft, Pencil, X } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
@@ -14,6 +22,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useUpdateVocabularyWord } from "@/hooks/useVocabulary";
 import { editableSense, personalTranslation, senseRefFor, senseTranslation } from "@/lib/vocabulary/personal";
 import { formsView } from "@/lib/watch/forms";
+import { useSearchOverlay } from "@/lib/search/overlay-store";
 import { describeMorph, flagName, genderName } from "@/lib/watch/grammar";
 import { firstIpa, syllabified } from "@/lib/watch/headword";
 import { contextGloss, isPicked } from "@/lib/watch/sense";
@@ -47,6 +56,42 @@ function FoundAsOne({ split, language }: { split: WordSplit; language: string })
         <span lang={language}>{split.prefix}</span> <span className="text-text-3">(prefix)</span>
       </span>
     </p>
+  );
+}
+
+function PartOfPhrase({ phrase, language }: { phrase: WordPhrase; language: string }) {
+  const { setQuery, setScope, setOpen } = useSearchOverlay();
+  const mark = "rounded-xs bg-primary px-1 font-semibold text-primary-foreground";
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl bg-raised px-3 py-2.5 text-[13px]">
+      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-text-3">Part of the phrase</span>
+        <b lang={language}>{phrase.text}</b>
+        {phrase.gloss && <span lang={phrase.gloss_language ?? undefined}>— {phrase.gloss}</span>}
+      </p>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="text-text-3">Here:</span>
+        {phrase.words.map((word, k) => (
+          <span key={`${word.line_index}-${word.i}`} className="flex items-center gap-2">
+            {k > 0 && <span className="text-text-3">…</span>}
+            <span lang={language} className={mark}>
+              {word.text.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "")}
+            </span>
+          </span>
+        ))}
+      </p>
+      <Button
+        variant="link"
+        className="h-auto self-start p-0 text-[13px] text-accent-text"
+        onClick={() => {
+          setScope("original");
+          setQuery(phrase.text);
+          setOpen(true);
+        }}
+      >
+        Find in your library
+      </Button>
+    </div>
   );
 }
 
@@ -296,6 +341,7 @@ export default function WordDetails({
         )}
         <StatusPicker value={status} onChange={onStatusChange} />
         {lookup?.split && <FoundAsOne split={lookup.split} language={lookup.language} />}
+        {lookup?.phrase && <PartOfPhrase phrase={lookup.phrase} language={lookup.language} />}
       </div>
       {editing && lookup && personal ? (
         <div className="min-h-0 flex-1 overflow-auto p-4 pt-5">

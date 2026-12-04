@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
   Pagination,
+  PaginationButton,
   PaginationContent,
   PaginationItem,
-  PaginationNext,
-  PaginationPrevious,
 } from "@/components/ui/pagination";
 
 interface Props {
@@ -79,14 +79,13 @@ export default function PaginationControls({
     <Pagination>
       <PaginationContent>
         <PaginationItem>
-          <PaginationPrevious
-            text=""
+          <PaginationButton
+            aria-label="Go to previous page"
             onClick={() => setPage(page - 1)}
-            aria-disabled={page === 0}
-            className={
-              page === 0 ? "pointer-events-none opacity-50" : "cursor-pointer"
-            }
-          />
+            disabled={page === 0}
+          >
+            <ChevronLeftIcon />
+          </PaginationButton>
         </PaginationItem>
 
         <PaginationItem>
@@ -95,6 +94,7 @@ export default function PaginationControls({
 
             <Input
               type="number"
+              aria-label="Page number"
               min={1}
               max={pageCount}
               value={displayValue}
@@ -119,16 +119,13 @@ export default function PaginationControls({
         </PaginationItem>
 
         <PaginationItem>
-          <PaginationNext
-            text=""
+          <PaginationButton
+            aria-label="Go to next page"
             onClick={() => setPage(page + 1)}
-            aria-disabled={page >= pageCount - 1}
-            className={
-              page >= pageCount - 1
-                ? "pointer-events-none opacity-50"
-                : "cursor-pointer"
-            }
-          />
+            disabled={page >= pageCount - 1}
+          >
+            <ChevronRightIcon />
+          </PaginationButton>
         </PaginationItem>
       </PaginationContent>
     </Pagination>

@@ -1,10 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { DictionaryEntry, WordLookup, WordUses } from "@linguastream/contracts";
+import type { DictionaryEntry, WordLookup, WordPhrase, WordUses } from "@linguastream/contracts";
+import { matchPhrase } from "@linguastream/db";
 import { isCountedWord, vocabularyLemma } from "../processing/index/lemma-counts";
 import { VocabularyRepository } from "../vocabulary/vocabulary.repository";
 import { DictionaryRepository, glossKey } from "./dictionary.repository";
-import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "./word-pack";
-import { WordLookupRepository } from "./word-lookup.repository";
+import { glossKeyOf, packWord, pickEntry, shortGloss, type EntrySummary } from "./word-pack";
+import { PhrasesRepository } from "./phrases.repository";
+import { WordLookupRepository, type LookupLine } from "./word-lookup.repository";
 import { separableSplit } from "./separable";
 
 export interface LookupRequest {
@@ -31,7 +33,27 @@ export class WordLookupService {
     @Inject(WordLookupRepository) private readonly lookups: WordLookupRepository,
     @Inject(DictionaryRepository) private readonly dictionary: DictionaryRepository,
     @Inject(VocabularyRepository) private readonly vocabulary: VocabularyRepository,
+    @Inject(PhrasesRepository) private readonly phrases: PhrasesRepository,
   ) {}
+
+  private async phraseOf(line: LookupLine, index: number, i: number): Promise<WordPhrase | null> {
+    if (process.env.PHRASES_IN_LOOKUP !== "true") return null;
+    const lines = [{ index, words: line.words }, ...line.nearbyLines];
+    const found = matchPhrase(await this.phrases.index(line.language), { line_index: index, i }, lines);
+    if (!found) return null;
+    const gloss = found.gloss ? shortGloss(found.gloss) : null;
+    const key = { word: found.text, pos: "verb", gloss: gloss ?? "" };
+    const translated =
+      gloss && line.nativeLanguage !== "en"
+        ? (await this.dictionary.glossTranslations(line.language, line.nativeLanguage, [key])).get(glossKey(key))
+        : undefined;
+    return {
+      text: found.text,
+      gloss: translated ?? gloss,
+      gloss_language: translated ? line.nativeLanguage : gloss ? "en" : null,
+      words: found.words,
+    };
+  }
 
   async uses(userId: string, videoId: string, lemma: string): Promise<WordUses | null> {
     const lines = await this.lookups.linesWithLemma(userId, videoId, lemma);
@@ -79,6 +101,7 @@ export class WordLookupService {
         entries: [],
         forms: [],
         split: null,
+        phrase: null,
         ai: null,
         connections: 0,
         saved_here: false,
@@ -86,12 +109,13 @@ export class WordLookupService {
       };
     }
 
-    const [found, forms, status, ranks, saved] = await Promise.all([
+    const [found, forms, status, ranks, saved, phrase] = await Promise.all([
       this.dictionary.fullEntries(language, lemma),
       this.dictionary.forms(language, lemma),
       this.vocabulary.status(userId, language, lemma),
       this.dictionary.ranks(language, [lemma]),
       this.vocabulary.savedInfo(userId, language, lemma, line.lineId),
+      this.phraseOf(line, index, i),
     ]);
     const entries = [...found.filter((e) => e.word === lemma), ...found.filter((e) => e.word !== lemma)];
     const entry = pickEntry(lemma, entries.map(summaryOf));
@@ -124,6 +148,7 @@ export class WordLookupService {
       entries,
       forms,
       split: separable?.split ?? null,
+      phrase,
       ai,
       connections: saved.connections,
       saved_here: saved.savedHere,

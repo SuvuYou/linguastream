@@ -30,7 +30,7 @@ describe("TopNav", () => {
       ["Lists", "/dashboard/lists"],
       ["Review", "/dashboard/study"],
     ]);
-    expect(screen.getByRole("button", { name: "Account" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Account/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Search your videos/ })).toBeInTheDocument();
   });
 

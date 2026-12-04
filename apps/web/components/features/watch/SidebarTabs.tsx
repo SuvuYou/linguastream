@@ -26,6 +26,7 @@ export default function SidebarTabs({
           <TabsTrigger
             key={tab}
             value={tab}
+            aria-controls="watch-sidebar-panel"
             className="flex-none font-semibold text-text-2 hover:bg-raised data-active:hover:bg-tab-on"
           >
             {LABELS[tab]}
