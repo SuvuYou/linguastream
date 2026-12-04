@@ -24,6 +24,7 @@ describe("preferences contracts", () => {
       pause_while_reading: true,
       resume_on_leave: true,
       hide_controls_when_idle: false,
+      word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
     });
   });
 
@@ -135,6 +136,15 @@ describe("preferences contracts", () => {
     expect(mergePreferences(DEFAULT_PREFERENCES, { hide_controls_when_idle: true }).hide_controls_when_idle).toBe(true);
   });
 
+  it("changes one gesture at a time, and keeps hover to opening things", () => {
+    const next = mergePreferences(DEFAULT_PREFERENCES, { word_gestures: { click: "details" } });
+    expect(next.word_gestures).toEqual({ hover: "off", click: "details", right_click: "cycle", shift_click: "save" });
+    expect(body.safeParse({ word_gestures: { hover: "popup" } }).success).toBe(true);
+    expect(body.safeParse({ word_gestures: { hover: "save" } }).success).toBe(false);
+    expect(body.safeParse({ word_gestures: { double_click: "known" } }).success).toBe(false);
+    expect(body.safeParse({ word_gestures: {} }).success).toBe(false);
+  });
+
   it("rejects empty changes, unknown values and unknown keys", () => {
     expect(body.safeParse({}).success).toBe(false);
     expect(body.safeParse({ subtitle_visibility: {} }).success).toBe(false);
@@ -166,6 +176,7 @@ describe("preferences contracts", () => {
       pause_while_reading: true,
       resume_on_leave: true,
       hide_controls_when_idle: false,
+      word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

@@ -25,7 +25,7 @@ const LINE: Line = {
   words: [],
 };
 
-const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onCycle: vi.fn() };
+const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onGesture: vi.fn(() => true) };
 
 function renderLine(actions?: LineActions, reading?: ReadingPause) {
   return render(

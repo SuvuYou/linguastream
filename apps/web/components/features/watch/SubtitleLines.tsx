@@ -9,7 +9,7 @@ import type {
   WordColours,
 } from "@linguastream/contracts";
 import { Pause } from "lucide-react";
-import { Fragment, useMemo } from "react";
+import { Fragment, useEffect, useMemo, useRef } from "react";
 import type { ReadingPause } from "@/hooks/useReadingPause";
 import type { LineActions } from "@/hooks/useSavedLines";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,7 @@ import { subtitleStyle, wordInkVariables } from "@/lib/watch/subtitle-style";
 import { useClockValue, type PlaybackClock } from "@/lib/watch/playback-clock";
 import { currentWord, wordStarts } from "@/lib/watch/word-timing";
 import { dimmed, FOCUS_FADE, spokenClass } from "@/lib/watch/read-along";
+import { clickGesture, HOVER_DELAY_MS, isShiftEnter, type Gesture } from "@/lib/watch/gestures";
 import GrammarLine from "./GrammarLine";
 import LineToolbar from "./LineToolbar";
 import WordHoverTip from "./WordHoverTip";
@@ -33,8 +34,9 @@ export interface SubtitleWordActions {
   statuses: WordStatuses | undefined;
   selected: WordTarget | null;
   pausedForWord: boolean;
+  hoverOpens?: boolean;
   onSelect(target: WordTarget, element: HTMLElement): void;
-  onCycle(lemma: string): void;
+  onGesture(gesture: Gesture, target: WordTarget, element: HTMLElement): boolean;
 }
 
 function SpokenText({ text, style }: { text: string; style: ReadAlongStyle }) {
@@ -76,6 +78,8 @@ function SubtitleWords({
   tips: ReadonlyMap<string, string> | undefined;
   language: string;
 }) {
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
   if (line.words.length === 0) return line.text;
   const last = line.words.length - 1;
   return line.words.map((word, n) => {
@@ -98,27 +102,34 @@ function SubtitleWords({
     const selected =
       words.selected?.index === line.index &&
       (words.selected.i === word.i || words.selected.lemma === lemma);
+    const target = { index: line.index, i: word.i, lemma };
     return (
       <Fragment key={word.i}>
         <Fade style={readAlong} dim={dim}>
         {before}
-        <WordHoverTip word={core} text={tips?.get(lemma)} language={language} suppressed={selected}>
+        <WordHoverTip word={core} text={tips?.get(lemma)} language={language} suppressed={selected || words.hoverOpens}>
         <button
           type="button"
           data-word=""
           data-spoken={n === spoken ? "" : undefined}
           aria-haspopup="dialog"
           aria-expanded={selected}
-          onClick={(event) =>
-            words.onSelect(
-              { index: line.index, i: word.i, lemma },
-              event.currentTarget,
-            )
-          }
-          onContextMenu={(event) => {
+          onClick={(event) => words.onGesture(clickGesture(event), target, event.currentTarget)}
+          onKeyDown={(event) => {
+            if (!isShiftEnter(event)) return;
             event.preventDefault();
-            words.onCycle(lemma);
+            words.onGesture("shift_click", target, event.currentTarget);
           }}
+          onContextMenu={(event) => {
+            if (words.onGesture("right_click", target, event.currentTarget)) event.preventDefault();
+          }}
+          onPointerEnter={(event) => {
+            if (!words.hoverOpens || event.pointerType !== "mouse") return;
+            const element = event.currentTarget;
+            clearTimeout(hoverTimer.current);
+            hoverTimer.current = setTimeout(() => words.onGesture("hover", target, element), HOVER_DELAY_MS);
+          }}
+          onPointerLeave={() => clearTimeout(hoverTimer.current)}
           className={cn(
             "pointer-events-auto cursor-pointer rounded-xs px-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none",
             !chip && "-mx-1",

@@ -40,6 +40,7 @@ describe("PreferencesRepository (Postgres)", () => {
       pause_while_reading: true,
       resume_on_leave: true,
       hide_controls_when_idle: false,
+      word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
     });
     expect(await repo.read(b.id)).toEqual(DEFAULT_PREFERENCES);
   });

@@ -48,7 +48,7 @@ const SHOWN = { original: "show", translation: "show" } as const;
 const COLOURS = DEFAULT_PREFERENCES.word_colours;
 const STYLES = DEFAULT_PREFERENCES.subtitle_style;
 
-const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onCycle: vi.fn() };
+const words = { statuses: undefined, selected: null, pausedForWord: false, onSelect: vi.fn(), onGesture: vi.fn(() => true) };
 
 const spokenIn = (root: ParentNode) => [...root.querySelectorAll("[data-spoken]")].map((el) => el.textContent);
 

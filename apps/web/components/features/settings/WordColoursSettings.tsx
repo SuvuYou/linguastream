@@ -2,7 +2,10 @@
 
 import {
   DEFAULT_PREFERENCES,
+  HOVER_ACTIONS,
+  WORD_ACTIONS,
   type ReadAlongStyle,
+  type WordAction,
   type SpokenWordColour,
   type StatusColour,
   type WordColourMode,
@@ -18,6 +21,8 @@ import { COLOURED_STATUSES, SWATCH_COLOURS, textColour } from "@/lib/watch/colou
 import SwatchPicker from "./SwatchPicker";
 import { cn } from "@/lib/utils";
 import { dimmed, spokenClass } from "@/lib/watch/read-along";
+import { GESTURE_ROWS, WORD_ACTION_LABELS } from "@/lib/watch/gestures";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Status = (typeof COLOURED_STATUSES)[number];
 
@@ -285,6 +290,40 @@ export default function WordColoursSettings() {
           ))}
         </ul>
       </div>
+
+      <section aria-labelledby="gestures-title" className="flex flex-col gap-2">
+        <h3 id="gestures-title" className="text-[11px] font-semibold tracking-[0.06em] text-text-3 uppercase">
+          Gestures
+        </h3>
+        <div className="rounded-xl bg-raised">
+          {GESTURE_ROWS.map(({ gesture, label, description }) => (
+            <div
+              key={gesture}
+              className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border px-4 py-3 first:border-t-0"
+            >
+              <div className="flex min-w-0 flex-col">
+                <b className="text-sm font-semibold">{label}</b>
+                <span className="text-[13px] text-text-3">{description}</span>
+              </div>
+              <Select
+                value={preferences.word_gestures[gesture]}
+                onValueChange={(action) => save({ word_gestures: { [gesture]: action as WordAction } })}
+              >
+                <SelectTrigger aria-label={label} className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(gesture === "hover" ? HOVER_ACTIONS : WORD_ACTIONS).map((action) => (
+                    <SelectItem key={action} value={action}>
+                      {WORD_ACTION_LABELS[action]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }

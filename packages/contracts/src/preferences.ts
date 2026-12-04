@@ -43,6 +43,27 @@ export const SpokenWordColour = z.enum(["accent", ...WORD_SWATCHES]);
 
 export type SpokenWordColour = z.infer<typeof SpokenWordColour>;
 
+export const WORD_ACTIONS = ["off", "popup", "details", "cycle", "save", "known"] as const;
+
+export const WordAction = z.enum(WORD_ACTIONS);
+
+export type WordAction = z.infer<typeof WordAction>;
+
+export const HOVER_ACTIONS = ["off", "popup", "details"] as const;
+
+export const HoverAction = z.enum(HOVER_ACTIONS);
+
+export type HoverAction = z.infer<typeof HoverAction>;
+
+export const WordGestures = z.object({
+  hover: HoverAction,
+  click: WordAction,
+  right_click: WordAction,
+  shift_click: WordAction,
+});
+
+export type WordGestures = z.infer<typeof WordGestures>;
+
 export const ReadAlongStyle = z.enum(["underline", "highlighter", "fill", "focus"]);
 
 export type ReadAlongStyle = z.infer<typeof ReadAlongStyle>;
@@ -157,6 +178,7 @@ export const UserPreferences = z.object({
   pause_while_reading: z.boolean(),
   resume_on_leave: z.boolean(),
   hide_controls_when_idle: z.boolean(),
+  word_gestures: WordGestures,
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -205,6 +227,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   pause_while_reading: true,
   resume_on_leave: true,
   hide_controls_when_idle: false,
+  word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -278,6 +301,15 @@ export const PreferencesChange = z
     pause_while_reading: z.boolean().optional(),
     resume_on_leave: z.boolean().optional(),
     hide_controls_when_idle: z.boolean().optional(),
+    word_gestures: z
+      .strictObject({
+        hover: HoverAction.optional(),
+        click: WordAction.optional(),
+        right_click: WordAction.optional(),
+        shift_click: WordAction.optional(),
+      })
+      .refine(nonEmpty, { message: "Set at least one gesture" })
+      .optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -315,5 +347,6 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     pause_while_reading: change.pause_while_reading ?? current.pause_while_reading,
     resume_on_leave: change.resume_on_leave ?? current.resume_on_leave,
     hide_controls_when_idle: change.hide_controls_when_idle ?? current.hide_controls_when_idle,
+    word_gestures: { ...current.word_gestures, ...change.word_gestures },
   };
 }

@@ -125,6 +125,37 @@ describe("WordColoursSettings", () => {
     await waitFor(() => expect(screen.queryByRole("radiogroup", { name: "Highlight style" })).toBeNull());
   });
 
+  it("picks an action per gesture, with hover limited to opening things", async () => {
+    const user = userEvent.setup();
+    render(<WordColoursSettings />, { wrapper: createWrapper() });
+
+    const gestures = within(screen.getByRole("region", { name: "Gestures" }));
+    expect(gestures.getByRole("combobox", { name: "Hover" })).toHaveTextContent("Off");
+    expect(gestures.getByRole("combobox", { name: "Click" })).toHaveTextContent("Quick popup");
+    expect(gestures.getByRole("combobox", { name: "Right-click" })).toHaveTextContent("Cycle status");
+    expect(gestures.getByRole("combobox", { name: "Shift + click" })).toHaveTextContent("Save word");
+
+    await user.click(gestures.getByRole("combobox", { name: "Hover" }));
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Off", "Quick popup", "Full details"]);
+    await user.click(screen.getByRole("option", { name: "Quick popup" }));
+
+    await user.click(gestures.getByRole("combobox", { name: "Click" }));
+    expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual([
+      "Off",
+      "Quick popup",
+      "Full details",
+      "Cycle status",
+      "Save word",
+      "Mark known",
+    ]);
+    await user.click(screen.getByRole("option", { name: "Full details" }));
+
+    await waitFor(() =>
+      expect(api.changes).toEqual([{ word_gestures: { hover: "popup" } }, { word_gestures: { click: "details" } }]),
+    );
+    await waitFor(() => expect(gestures.getByRole("combobox", { name: "Click" })).toHaveTextContent("Full details"));
+  });
+
   it("puts the colours back and says so when saving fails", async () => {
     api.fail = true;
     const user = userEvent.setup();

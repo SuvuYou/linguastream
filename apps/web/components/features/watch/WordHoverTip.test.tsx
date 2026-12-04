@@ -32,7 +32,7 @@ const actions = (selected: { index: number; i: number; lemma: string } | null = 
   selected,
   pausedForWord: false,
   onSelect: vi.fn(),
-  onCycle: vi.fn(),
+  onGesture: vi.fn(() => true),
 });
 
 function renderSubtitles(tips: ReadonlyMap<string, string> | undefined, selected = actions()) {

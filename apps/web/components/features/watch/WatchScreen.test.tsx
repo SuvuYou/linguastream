@@ -1007,6 +1007,72 @@ describe("WatchScreen", () => {
       });
     });
 
+    describe("gestures", () => {
+      const gestures = (word_gestures: Partial<UserPreferences["word_gestures"]>) => {
+        api.preferences = {
+          ...DEFAULT_PREFERENCES,
+          word_gestures: { ...DEFAULT_PREFERENCES.word_gestures, ...word_gestures },
+        };
+      };
+
+      it("saves the word on Shift+click by default, and keeps click and right-click as before", async () => {
+        await renderLine();
+        const user = userEvent.setup();
+        await user.keyboard("{Shift>}");
+        await user.click(await word("Hafen"));
+        await user.keyboard("{/Shift}");
+        expect(await screen.findByText('Saved "Hafen"')).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: "Word: Hafen" })).toBeNull();
+
+        fireEvent.contextMenu(await word("ruhig"));
+        await waitFor(() => expect(api.statusChanges.at(-1)).toMatchObject({ lemma: "ruhig" }));
+        await user.click(await word("Hafen"));
+        expect(await screen.findByRole("dialog", { name: "Word: Hafen" })).toBeInTheDocument();
+      });
+
+      it("follows the chosen actions, from the mouse and the keyboard", async () => {
+        gestures({ click: "details", right_click: "off", shift_click: "known" });
+        await renderLine();
+        const user = userEvent.setup();
+
+        expect(fireEvent.contextMenu(await word("Hafen"))).toBe(true);
+        expect(api.statusChanges).toEqual([]);
+
+        (await word("Hafen")).focus();
+        await user.keyboard("{Shift>}{Enter}{/Shift}");
+        await waitFor(() => expect(api.statusChanges).toEqual([{ language: "de", lemma: "Hafen", status: "known" }]));
+
+        await user.click(await word("ruhig"));
+        const details = within(await screen.findByRole("complementary", { name: "Word details" }));
+        expect(details.getByRole("heading", { level: 2, name: "ruhig" })).toBeInTheDocument();
+        expect(screen.queryByRole("dialog", { name: "Word: ruhig" })).toBeNull();
+      });
+
+      it("does nothing on a click set to Off, and cycles the status when click is set to it", async () => {
+        gestures({ click: "off", shift_click: "cycle" });
+        await renderLine();
+        const user = userEvent.setup();
+        await user.click(await word("Hafen"));
+        expect(screen.queryByRole("dialog", { name: "Word: Hafen" })).toBeNull();
+        await user.keyboard("{Shift>}");
+        await user.click(await word("Hafen"));
+        await user.keyboard("{/Shift}");
+        await waitFor(() => expect(api.statusChanges).toEqual([{ language: "de", lemma: "Hafen", status: "learning" }]));
+      });
+
+      it("opens the quick popup on hover without pausing, and hides the hover translation", async () => {
+        gestures({ hover: "popup" });
+        api.preferences = { ...api.preferences, pause_while_reading: false };
+        const fake = await renderLine();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "Play (Space)" }));
+        await user.hover(await word("Hafen"));
+        expect(await screen.findByRole("dialog", { name: "Word: Hafen" }, { timeout: 2000 })).toBeInTheDocument();
+        expect(fake.player.pause).not.toHaveBeenCalled();
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+    });
+
     it("translates subtitle words on hover unless the setting is off", async () => {
       const user = userEvent.setup();
       await renderLine();

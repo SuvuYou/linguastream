@@ -274,6 +274,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     state === "ready",
     player,
     shownTab === "words" ? "Words" : shownTab === "saved" ? "Saved" : "Transcript",
+    preferences.word_gestures,
   );
   const allTranslations = useWordTranslations(video.id, state === "ready");
   const translations = preferences.hover_translation ? allTranslations : undefined;

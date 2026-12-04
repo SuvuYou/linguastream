@@ -1,5 +1,7 @@
 import {
   DEFAULT_PREFERENCES,
+  HoverAction,
+  WordAction,
   LineEnd,
   mergePreferences,
   ReadAlongStyle,
@@ -15,6 +17,7 @@ import {
   type StatusColour,
   type UserPreferences,
   type WordColours,
+  type WordGestures,
 } from "@linguastream/contracts";
 
 function pick<T>(schema: { safeParse(value: unknown): { success: boolean; data?: T } }, value: unknown, fallback: T): T {
@@ -43,6 +46,17 @@ function wordColours(value: unknown): WordColours {
     learning: statusColour(raw.learning, defaults.learning),
     known: statusColour(raw.known, defaults.known),
     ignored: statusColour(raw.ignored, defaults.ignored),
+  };
+}
+
+function wordGestures(value: unknown): WordGestures {
+  const raw = objectOf(value);
+  const defaults = DEFAULT_PREFERENCES.word_gestures;
+  return {
+    hover: pick(HoverAction, raw.hover, defaults.hover),
+    click: pick(WordAction, raw.click, defaults.click),
+    right_click: pick(WordAction, raw.right_click, defaults.right_click),
+    shift_click: pick(WordAction, raw.shift_click, defaults.shift_click),
   };
 }
 
@@ -87,6 +101,7 @@ export function preferencesOf(stored: unknown): UserPreferences {
       typeof raw.hide_controls_when_idle === "boolean"
         ? raw.hide_controls_when_idle
         : DEFAULT_PREFERENCES.hide_controls_when_idle,
+    word_gestures: wordGestures(raw.word_gestures),
   };
 }
 

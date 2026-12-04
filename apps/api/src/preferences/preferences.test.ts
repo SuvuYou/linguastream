@@ -20,6 +20,7 @@ describe("preferences", () => {
       pause_while_reading: true,
       resume_on_leave: true,
       hide_controls_when_idle: false,
+      word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
     });
   });
 
@@ -42,6 +43,12 @@ describe("preferences", () => {
     expect(preferencesOf({ read_along_style: "bold" }).read_along_style).toBe("underline");
     expect(preferencesOf({ hide_controls_when_idle: true }).hide_controls_when_idle).toBe(true);
     expect(preferencesOf({ hide_controls_when_idle: "yes" }).hide_controls_when_idle).toBe(false);
+    expect(preferencesOf({ word_gestures: { click: "details", hover: "save", shift_click: "fly" } }).word_gestures).toEqual({
+      hover: "off",
+      click: "details",
+      right_click: "cycle",
+      shift_click: "save",
+    });
   });
 
   it("reads the pause-while-reading switches, defaulting to on", () => {
@@ -53,6 +60,7 @@ describe("preferences", () => {
       pause_while_reading: true,
       resume_on_leave: true,
       hide_controls_when_idle: false,
+      word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
     });
   });
 
@@ -107,6 +115,7 @@ describe("preferences", () => {
       pause_while_reading: true,
       resume_on_leave: true,
       hide_controls_when_idle: false,
+      word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
     });
   });
 

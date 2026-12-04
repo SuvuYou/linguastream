@@ -14,7 +14,8 @@ import {
   statusOf,
   type WordTarget,
 } from "@/lib/watch/words";
-import type { VideoDetail, WordStatus } from "@linguastream/contracts";
+import { DEFAULT_PREFERENCES, type VideoDetail, type WordGestures, type WordStatus } from "@linguastream/contracts";
+import type { Gesture } from "@/lib/watch/gestures";
 import WordDetails from "./WordDetails";
 import WordPopup from "./WordPopup";
 
@@ -23,6 +24,7 @@ export function useWordPopup(
   ready: boolean,
   player: { playing: boolean; toggle(): void; seek(ms: number): void },
   backLabel?: string,
+  gestures: WordGestures = DEFAULT_PREFERENCES.word_gestures,
 ) {
   const statuses = useWordStatuses(video.id, ready);
   const [target, setTarget] = useState<WordTarget | null>(null);
@@ -60,13 +62,13 @@ export function useWordPopup(
   );
 
   const select = useCallback(
-    (next: WordTarget, element: HTMLElement) => {
+    (next: WordTarget, element: HTMLElement, pause = true) => {
       if (target && target.index === next.index && target.i === next.i) {
-        if (!detailsOpen) close(true);
+        if (!detailsOpen && pause) close(true);
         return;
       }
       anchorRef.current = element;
-      if (playing) {
+      if (playing && pause) {
         setPausedForWord(true);
         toggle();
       }
@@ -92,6 +94,21 @@ export function useWordPopup(
     (lemma: string) =>
       setStatus(lemma, nextStatus(statusOf(statuses, lemma) ?? "unknown")),
     [setStatus, statuses],
+  );
+
+  const { mutate: saveTarget } = saveWord;
+  const gesture = useCallback(
+    (kind: Gesture, next: WordTarget, element: HTMLElement) => {
+      const action = gestures[kind];
+      if (action === "off") return false;
+      if (action === "popup") select(next, element, kind !== "hover");
+      else if (action === "details") openDetails(next);
+      else if (action === "cycle") cycle(next.lemma);
+      else if (action === "known") setStatus(next.lemma, "known");
+      else saveTarget(next);
+      return true;
+    },
+    [gestures, select, openDetails, cycle, setStatus, saveTarget],
   );
 
   const status = target
@@ -127,8 +144,9 @@ export function useWordPopup(
       statuses,
       selected: target,
       pausedForWord,
+      hoverOpens: gestures.hover !== "off",
       onSelect: select,
-      onCycle: cycle,
+      onGesture: gesture,
     },
     popup: (
       <>
