@@ -36,6 +36,7 @@ const LINE: LookupLine = {
     { i: 7, text: "Anna", start_ms: 0, lemma: "Anna", pos: "PROPN" },
     { i: 8, text: "Beste", start_ms: 0, lemma: "Beste", pos: "NOUN" },
   ],
+  nearbyWords: [],
 };
 
 const ENTRIES: Record<string, DictionaryEntry[]> = {

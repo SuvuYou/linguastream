@@ -68,7 +68,27 @@ describe("WordLookupRepository (Postgres)", () => {
       text: "Der Hund.",
       translation: "Собака.",
       words: [{ i: 0, text: "Hund", start_ms: 0, lemma: "Hund", pos: "NOUN" }],
+      nearbyWords: [],
     });
+  });
+
+  it("carries the words of the lines before and after", async () => {
+    const { user, video, track } = await setup();
+    const { track: ready } = await track("ready", new Date(), "Wir fangen");
+    const words = (i: number, text: string) => [{ i, text, start_ms: i * 100 }];
+    await db.line.createMany({
+      data: [1, 2, 3].map((index) => ({
+        trackId: ready.id,
+        index,
+        startMs: index * 1000,
+        endMs: index * 1000 + 900,
+        text: `w${index}`,
+        rawText: `w${index}`,
+        words: words(index, `w${index}`),
+      })),
+    });
+    expect((await repo.line(user.id, video.id, 2))?.nearbyWords).toEqual([...words(1, "w1"), ...words(3, "w3")]);
+    expect((await repo.line(user.id, video.id, 0))?.nearbyWords).toEqual(words(1, "w1"));
   });
 
   it("leaves out an unfinished translation and finds nothing for others, missing lines or no ready track", async () => {

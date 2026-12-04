@@ -23,6 +23,7 @@ const RESULT: WordLookup = {
   gloss_language: "en",
   entries: [],
   forms: [{ form: "Hunde", pos: "noun", tags: ["nominative", "plural"] }],
+  split: null,
   ai: null,
   connections: 0,
   saved_here: false,

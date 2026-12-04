@@ -1,6 +1,6 @@
 "use client";
 
-import type { DictionaryEntry, SensePick, SetWordSense, WordLookup, WordStatus } from "@linguastream/contracts";
+import type { DictionaryEntry, SensePick, SetWordSense, WordLookup, WordSplit, WordStatus } from "@linguastream/contracts";
 import { ChevronLeft, Pencil, X } from "lucide-react";
 import { Tabs } from "radix-ui";
 import { useState } from "react";
@@ -26,6 +26,27 @@ function Badge({ children, accent }: { children: React.ReactNode; accent?: boole
     <span className={`rounded-[calc(7px*var(--r))] bg-raised-2 px-2 py-1 text-xs ${accent ? "text-accent-text" : ""}`}>
       {children}
     </span>
+  );
+}
+
+function FoundAsOne({ split, language }: { split: WordSplit; language: string }) {
+  const mark = "rounded-xs bg-primary px-1 font-semibold text-primary-foreground";
+  return (
+    <p className="flex flex-wrap items-center gap-2 rounded-xl bg-raised px-3 py-2.5 text-[13px]">
+      <span className="text-text-3">Found as one verb:</span>
+      <span lang={language} className={mark}>
+        {split.verb}
+      </span>
+      <span className="text-text-3">…</span>
+      <span lang={language} className={mark}>
+        {split.particle}
+      </span>
+      <span className="text-text-3">=</span>
+      <span>
+        <span lang={language}>{split.base}</span> <span className="text-text-3">(verb)</span> +{" "}
+        <span lang={language}>{split.prefix}</span> <span className="text-text-3">(prefix)</span>
+      </span>
+    </p>
   );
 }
 
@@ -274,6 +295,7 @@ export default function WordDetails({
           <MeaningLine lookup={lookup} pick={sense.pick} onEdit={() => setEditing(true)} />
         )}
         <StatusPicker value={status} onChange={onStatusChange} />
+        {lookup?.split && <FoundAsOne split={lookup.split} language={lookup.language} />}
       </div>
       {editing && lookup && personal ? (
         <div className="min-h-0 flex-1 overflow-auto p-4 pt-5">

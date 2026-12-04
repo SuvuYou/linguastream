@@ -160,6 +160,15 @@ export const PersonalMeaning = z.object({
 
 export type PersonalMeaning = z.infer<typeof PersonalMeaning>;
 
+export const WordSplit = z.object({
+  verb: z.string(),
+  particle: z.string(),
+  prefix: z.string(),
+  base: z.string(),
+});
+
+export type WordSplit = z.infer<typeof WordSplit>;
+
 export const WordLookup = z.object({
   video_id: z.uuid(),
   line_index: z.number().int().nonnegative(),
@@ -179,6 +188,7 @@ export const WordLookup = z.object({
   gloss_language: z.string().nullable(),
   entries: z.array(DictionaryEntry),
   forms: z.array(WordForm),
+  split: WordSplit.nullable(),
   ai: AiWordEntry.nullable(),
   connections: z.number().int().nonnegative(),
   saved_here: z.boolean(),

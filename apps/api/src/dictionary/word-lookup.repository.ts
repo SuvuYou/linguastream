@@ -13,6 +13,7 @@ export interface LookupLine {
   text: string;
   translation: string | null;
   words: StoredWord[];
+  nearbyWords: StoredWord[];
 }
 
 export interface UseLine {
@@ -53,8 +54,9 @@ export class WordLookupRepository {
         language: true,
         video: { select: { youtubeVideoId: true, title: true, user: { select: { nativeLanguage: true } } } },
         lines: {
-          where: { index },
+          where: { index: { in: [index - 1, index, index + 1] } },
           select: {
+            index: true,
             id: true,
             startMs: true,
             endMs: true,
@@ -68,7 +70,7 @@ export class WordLookupRepository {
         },
       },
     });
-    const line = track?.lines[0];
+    const line = track?.lines.find((l) => l.index === index);
     if (!track || !line) return null;
     const nativeLanguage = track.video.user.nativeLanguage;
     return {
@@ -82,6 +84,9 @@ export class WordLookupRepository {
       text: line.text,
       translation: line.translations.find((t) => t.translation.language === nativeLanguage)?.text ?? null,
       words: (line.words as unknown as StoredWord[] | null) ?? [],
+      nearbyWords: track.lines
+        .filter((l) => l.index !== index)
+        .flatMap((l) => (l.words as unknown as StoredWord[] | null) ?? []),
     };
   }
 }

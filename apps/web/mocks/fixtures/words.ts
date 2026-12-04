@@ -7,6 +7,7 @@ import type {
   WordEtymology,
   WordForm,
   WordRelations,
+  WordSplit,
   Line,
   PackWord,
   PersonalMeaning,
@@ -190,6 +191,10 @@ const FORMS_OF: Record<string, WordForm[]> = {
     form("Häfen", "accusative", "definite", "plural"),
     form("Häfchen", "diminutive", "neuter"),
   ],
+};
+
+const SPLITS: Record<string, WordSplit> = {
+  anfangen: { verb: "fangen", particle: "an", prefix: "an", base: "fangen" },
 };
 
 const MORPH: Record<string, string> = {
@@ -385,6 +390,7 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
       gloss_language: null,
       entries: [],
       forms: [],
+      split: null,
       ai: null,
       connections: 0,
       saved_here: false,
@@ -400,6 +406,7 @@ export function mockWordLookup(videoId: string, line: Line, i: number): WordLook
     gloss_language: packed.gloss_language,
     entries: DICTIONARY[word.lemma]?.entries ?? [],
     forms: (FORMS_OF[word.lemma] ?? []).map((f) => ({ ...f, pos: DICTIONARY[word.lemma!]!.entries[0]!.pos })),
+    split: SPLITS[word.lemma] ?? null,
     ai: AI_WORDS[word.lemma] ?? null,
     connections: saved.get(word.lemma)?.size ?? 0,
     saved_here: saved.get(word.lemma)?.has(`${videoId}:${line.index}`) ?? false,

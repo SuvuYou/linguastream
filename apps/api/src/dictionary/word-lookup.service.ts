@@ -5,6 +5,7 @@ import { VocabularyRepository } from "../vocabulary/vocabulary.repository";
 import { DictionaryRepository, glossKey } from "./dictionary.repository";
 import { glossKeyOf, packWord, pickEntry, type EntrySummary } from "./word-pack";
 import { WordLookupRepository } from "./word-lookup.repository";
+import { separableSplit } from "./separable";
 
 export interface LookupRequest {
   userId: string;
@@ -57,11 +58,13 @@ export class WordLookupService {
     if (!line || !word) return null;
     const { language, nativeLanguage } = line;
     const lemma = vocabularyLemma(word);
+    const separable = separableSplit(word, line.words, line.nearbyWords);
+    const described = separable && word.particle_of !== undefined ? separable.verb : word;
     const base = {
       video_id: videoId,
       line_index: index,
       line: { text: line.text, translation: line.translation },
-      word: { i, text: word.text, pos: word.pos ?? null, morph: word.morph ?? null },
+      word: { i, text: word.text, pos: described.pos ?? null, morph: described.morph ?? null },
       language,
       native_language: nativeLanguage,
     };
@@ -75,6 +78,7 @@ export class WordLookupService {
         gloss_language: null,
         entries: [],
         forms: [],
+        split: null,
         ai: null,
         connections: 0,
         saved_here: false,
@@ -119,6 +123,7 @@ export class WordLookupService {
       gloss_language: packed.gloss_language,
       entries,
       forms,
+      split: separable?.split ?? null,
       ai,
       connections: saved.connections,
       saved_here: saved.savedHere,

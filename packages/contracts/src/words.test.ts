@@ -83,6 +83,7 @@ describe("word lookup contract", () => {
       { form: "Hunde", pos: "noun", tags: ["nominative", "plural"] },
       { form: "Hundes", pos: "noun", tags: ["genitive", "singular"] },
     ],
+    split: null,
     ai: null,
     connections: 2,
     saved_here: false,

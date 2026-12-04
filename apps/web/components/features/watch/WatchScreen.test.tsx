@@ -1033,6 +1033,9 @@ describe("WatchScreen", () => {
       expect(details.getByRole("heading", { level: 2, name: "anfangen" })).toBeInTheDocument();
       expect(details.getByText("separable")).toBeInTheDocument();
       expect(details.getByText("here: 1st person · plural · present · indicative")).toBeInTheDocument();
+      expect(details.getByText("Found as one verb:").parentElement).toHaveTextContent(
+        "Found as one verb:fangen…an=fangen (verb) + an (prefix)",
+      );
       expect(details.getByText("to begin, to start")).toBeInTheDocument();
       expect(details.getByText("Der Film fängt um acht an.")).toHaveAttribute("lang", "de");
 
@@ -1054,6 +1057,7 @@ describe("WatchScreen", () => {
       await user.click(await word("Hafen"));
       const next = within(await screen.findByRole("complementary", { name: "Word details" }));
       expect(await next.findByRole("heading", { level: 2, name: "Hafen" })).toBeInTheDocument();
+      expect(next.queryByText("Found as one verb:")).toBeNull();
       await user.click(next.getByRole("tab", { name: "Forms" }));
       const declension = within(next.getByRole("region", { name: "Declension" }));
       expect(declension.getByText("In this sentence").parentElement).toHaveTextContent("dem HafenIn this sentence");

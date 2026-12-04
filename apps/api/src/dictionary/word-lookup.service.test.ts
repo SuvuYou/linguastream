@@ -32,11 +32,12 @@ const LINE: LookupLine = {
   words: [
     { i: 0, text: "Das", start_ms: 0, lemma: "der", pos: "DET" },
     { i: 1, text: "Essen", start_ms: 100, lemma: "Essen", pos: "NOUN", morph: "Case=Nom|Gender=Neut|Number=Sing" },
-    { i: 2, text: "fängt", start_ms: 200, lemma: "anfangen", pos: "VERB" },
+    { i: 2, text: "fängt", start_ms: 200, lemma: "anfangen", pos: "VERB", morph: "Number=Sing|Person=3|Tense=Pres" },
     { i: 3, text: "an,", start_ms: 300, lemma: "anfangen", pos: "ADP", particle_of: 2 },
     { i: 4, text: "sagt", start_ms: 400, lemma: "sagen", pos: "VERB" },
     { i: 5, text: "Anna.", start_ms: 500, lemma: "Anna", pos: "PROPN" },
   ],
+  nearbyWords: [],
 };
 
 function setup(line: LookupLine | null = LINE) {
@@ -102,6 +103,7 @@ describe("WordLookupService", () => {
       gloss_language: "uk",
       entries: [entry("Essen", "noun", ["food; meal", "dinner"]), entry("essen", "verb", ["to eat"])],
       forms: [{ form: "Essens", pos: "noun", tags: ["genitive", "singular"] }],
+      split: null,
       ai: null,
       connections: 2,
       saved_here: true,
@@ -110,12 +112,13 @@ describe("WordLookupService", () => {
     expect(dictionary.aiWords).not.toHaveBeenCalled();
   });
 
-  it("gives a verb's particle the verb's word, and an AI entry when the dictionary has none", async () => {
+  it("gives a verb's particle the verb's lemma and analysis, the split, and an AI entry when the dictionary has none", async () => {
     const { service, dictionary } = setup();
     const result = await service.lookup(ask(3));
     expect(result).toMatchObject({
       lemma: "anfangen",
-      word: { i: 3, text: "an,", pos: "ADP", morph: null },
+      word: { i: 3, text: "an,", pos: "VERB", morph: "Number=Sing|Person=3|Tense=Pres" },
+      split: { verb: "fängt", particle: "an", prefix: "an", base: "fangen" },
       entries: [],
       ai: { gloss: "починати" },
       gloss: "починати",
@@ -123,6 +126,18 @@ describe("WordLookupService", () => {
       rank: null,
     });
     expect(dictionary.glossTranslations).not.toHaveBeenCalled();
+  });
+
+  it("finds the split from the verb too, with the particle in the next line", async () => {
+    const { service } = setup({
+      ...LINE,
+      words: LINE.words.slice(0, 3),
+      nearbyWords: [{ i: 6, text: "an.", start_ms: 900, lemma: "anfangen", pos: "ADP", particle_of: 2 }],
+    });
+    expect(await service.lookup(ask(2))).toMatchObject({
+      word: { i: 2, text: "fängt", pos: "VERB" },
+      split: { verb: "fängt", particle: "an", prefix: "an", base: "fangen" },
+    });
   });
 
   it("looks nothing up for names and keeps the line", async () => {
