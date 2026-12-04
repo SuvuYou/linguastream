@@ -29,7 +29,7 @@ export default function WordHeader({
           ) : (
             <Skeleton className="h-8 w-40" />
           )}
-          {pos && <span className="rounded-sm bg-white/8 px-1.5 py-0.5 text-[11px] text-text-2">{pos}</span>}
+          {pos && <span className="rounded-sm bg-foreground/8 px-1.5 py-0.5 text-[11px] text-text-2">{pos}</span>}
           {word && <span className="text-xs text-text-2">{STATUS_LABELS[word.status]}</span>}
         </span>
         <span className="text-sm text-text-3">

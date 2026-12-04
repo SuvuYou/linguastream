@@ -26,7 +26,7 @@ const toggleGroupItemVariants = cva(
         segmented:
           "h-[30px] gap-1.5 rounded-sm px-3 text-[13px] text-text-2 hover:text-foreground data-[state=on]:bg-raised-2 data-[state=on]:font-semibold data-[state=on]:text-foreground",
         option:
-          "min-h-16 flex-1 flex-col gap-1.5 rounded-lg border border-white/8 bg-white/4 px-3 py-2 text-[13px] text-text-2 hover:border-white/15 hover:text-foreground data-[state=on]:border-primary/45 data-[state=on]:bg-primary/18 data-[state=on]:font-semibold data-[state=on]:text-accent-text",
+          "min-h-16 flex-1 flex-col gap-1.5 rounded-lg border border-foreground/8 bg-foreground/4 px-3 py-2 text-[13px] text-text-2 hover:border-foreground/15 hover:text-foreground data-[state=on]:border-primary/45 data-[state=on]:bg-primary/18 data-[state=on]:font-semibold data-[state=on]:text-accent-text",
       },
     },
     defaultVariants: {

@@ -8,6 +8,7 @@ import { listsHandlers } from "./lists";
 import { placementHandlers } from "./placement";
 import { preferencesHandlers } from "./preferences";
 import { processingHandlers } from "./processing";
+import { usageHandlers } from "./usage";
 import { userHandlers } from "./user";
 import { watchHandlers } from "./watch";
 import { reviewHandlers } from "./review";
@@ -18,6 +19,7 @@ import { wordsHandlers } from "./words";
 
 export const handlerGroups: Record<string, RequestHandler[]> = {
   user: userHandlers,
+  usage: usageHandlers,
   definition: definitionHandlers,
   extension: extensionHandlers,
   watch: watchHandlers,

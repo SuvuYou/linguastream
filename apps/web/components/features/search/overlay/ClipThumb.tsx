@@ -27,7 +27,7 @@ export default function ClipThumb({ clip, onPreview }: { clip: SearchClip; onPre
         />
       )}
       <Play aria-hidden="true" className="relative size-4 fill-white text-white drop-shadow" />
-      <span className="absolute right-1 bottom-1 rounded-xs bg-black/70 px-1 font-mono text-[10px]">
+      <span className="dark absolute right-1 bottom-1 rounded-xs bg-black/70 px-1 font-mono text-[10px]">
         {formatTime(clip.start_ms)}
       </span>
     </Button>

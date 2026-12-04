@@ -20,7 +20,7 @@ export default function VideoStage({
   return (
     <div
       className={cn(
-        "@container relative mx-auto aspect-video w-full overflow-hidden rounded-3xl bg-inset [view-transition-name:watch-video] @max-[600px]:max-w-none @max-[600px]:rounded-none",
+        "dark @container relative mx-auto aspect-video w-full overflow-hidden rounded-3xl bg-inset [view-transition-name:watch-video] @max-[600px]:max-w-none @max-[600px]:rounded-none",
         theater && "shadow-[0_30px_80px_rgba(0,0,0,0.5)]",
       )}
     >

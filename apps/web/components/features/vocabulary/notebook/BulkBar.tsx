@@ -43,7 +43,7 @@ export default function BulkBar({
     <div
       role="toolbar"
       aria-label="Actions for selected words"
-      className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-white/12 bg-popup py-2 pr-2.5 pl-4 text-sm whitespace-nowrap shadow-[0_18px_50px_rgba(0,0,0,0.55)] backdrop-blur-[18px] max-[560px]:bottom-3 max-[560px]:max-w-[calc(100vw-1.5rem)] max-[560px]:overflow-x-auto"
+      className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1.5 rounded-2xl border border-foreground/12 bg-popup py-2 pr-2.5 pl-4 text-sm whitespace-nowrap shadow-[0_18px_50px_rgba(0,0,0,0.55)] backdrop-blur-[18px] max-[560px]:bottom-3 max-[560px]:max-w-[calc(100vw-1.5rem)] max-[560px]:overflow-x-auto"
     >
       <b aria-live="polite">{ids.length} selected</b>
       <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-border" />

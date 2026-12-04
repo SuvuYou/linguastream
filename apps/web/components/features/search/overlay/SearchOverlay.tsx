@@ -29,7 +29,7 @@ export default function SearchOverlay() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="top-[72px] flex w-[min(720px,calc(100%-2rem))] max-w-none translate-y-0 flex-col gap-0 overflow-hidden rounded-[20px] border-white/10 bg-popup p-0 sm:max-w-none"
+        className="top-[72px] flex w-[min(720px,calc(100%-2rem))] max-w-none translate-y-0 flex-col gap-0 overflow-hidden rounded-[20px] border-foreground/10 bg-popup p-0 sm:max-w-none"
       >
         <DialogTitle className="sr-only">Search your videos</DialogTitle>
         <DialogDescription className="sr-only">Find a word or phrase in your videos and open it at that line.</DialogDescription>

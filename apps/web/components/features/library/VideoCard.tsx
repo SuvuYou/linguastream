@@ -28,7 +28,7 @@ function StatusOverlay({ state }: { state: CardState }) {
   if (state.kind === "ready") return null;
   if (state.kind === "failed")
     return (
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/70 px-4 pb-8 text-center">
+      <div className="dark absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/70 px-4 pb-8 text-center">
         <CircleAlert aria-hidden="true" className="size-5 text-destructive" />
         <span className="text-[13px] font-semibold">Couldn&apos;t prepare</span>
         <span className="line-clamp-2 text-xs text-text-2">
@@ -37,7 +37,7 @@ function StatusOverlay({ state }: { state: CardState }) {
       </div>
     );
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60">
+    <div className="dark absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/60">
       <LoaderCircle
         aria-hidden="true"
         className="size-6 animate-spin text-primary motion-reduce:animate-none"
@@ -58,7 +58,7 @@ function CoverageBar({ coverage }: { coverage: Coverage }) {
   const width = (n: number) => `${(n / total) * 100}%`;
   return (
     <>
-      <span className="absolute bottom-2.5 left-2 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
+      <span className="dark absolute bottom-2.5 left-2 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
         {percent}% known
       </span>
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 flex h-1 gap-px">
@@ -134,7 +134,7 @@ export default function VideoCard({
           <StatusOverlay state={state} />
           {state.kind === "ready" && video.coverage && <CoverageBar coverage={video.coverage} />}
           {state.kind === "ready" && video.duration_ms !== null && (
-            <span className="absolute right-2 bottom-2.5 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
+            <span className="dark absolute right-2 bottom-2.5 rounded-sm bg-black/75 px-1.5 py-0.5 font-mono text-xs">
               {formatTime(video.duration_ms)}
             </span>
           )}

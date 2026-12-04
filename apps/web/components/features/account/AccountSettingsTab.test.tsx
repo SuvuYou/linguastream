@@ -6,6 +6,8 @@ import { createWrapper } from "@/helpers/tests/providers";
 import { mockUser } from "@/mocks/fixtures/user";
 import AccountScreen from "./AccountScreen";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Account page tabs", () => {

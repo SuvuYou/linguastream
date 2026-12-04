@@ -91,7 +91,7 @@ function ListForm({ list, onDone }: { list?: WordList; onDone(): void }) {
               value={colour}
               aria-label={COLOUR_NAMES[colour]}
               style={{ background: colour }}
-              className="size-[30px] min-h-0 flex-none rounded-md border-2 border-transparent p-0 hover:border-white/40 data-[state=on]:border-foreground data-[state=on]:bg-[unset]"
+              className="size-[30px] min-h-0 flex-none rounded-md border-2 border-transparent p-0 hover:border-foreground/40 data-[state=on]:border-foreground data-[state=on]:bg-[unset]"
             />
           ))}
         </ToggleGroup>

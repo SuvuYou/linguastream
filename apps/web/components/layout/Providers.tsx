@@ -1,6 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "next-themes";
 import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { isMockingEnabled } from "@/mocks/config";
@@ -28,11 +29,15 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   const [mocksReady, setMocksReady] = useState(() => !isMockingEnabled());
   const onMocksReady = useCallback(() => setMocksReady(true), []);
 
-  if (!mocksReady) return <MockServiceWorker onReady={onMocksReady} />;
-
   return (
-    <TooltipProvider>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    </TooltipProvider>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+      {mocksReady ? (
+        <TooltipProvider>
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        </TooltipProvider>
+      ) : (
+        <MockServiceWorker onReady={onMocksReady} />
+      )}
+    </ThemeProvider>
   );
 }

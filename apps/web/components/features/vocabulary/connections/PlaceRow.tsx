@@ -45,7 +45,7 @@ export default function PlaceRow({
         <span className="mt-1 flex flex-wrap items-center gap-2.5 text-xs text-text-3">
           <span className="font-mono">{formatTime(place.start_ms)}</span>
           {place.meaning?.gloss && (
-            <span className="rounded-sm bg-white/8 px-1.5 py-0.5 text-[11px] text-text-2">meaning: {place.meaning.gloss}</span>
+            <span className="rounded-sm bg-foreground/8 px-1.5 py-0.5 text-[11px] text-text-2">meaning: {place.meaning.gloss}</span>
           )}
         </span>
       </span>

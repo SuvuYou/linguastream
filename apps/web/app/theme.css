@@ -1,4 +1,6 @@
-:root {
+:root,
+.dark {
+  color-scheme: dark;
   --r: 1;
 
   --background: #141416;
@@ -88,3 +90,74 @@
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 }
+
+.dark,
+.light {
+  color: var(--foreground);
+}
+
+.light {
+  color-scheme: light;
+
+  --background: #f6f6f8;
+  --foreground: #18181b;
+
+  --card: #ffffff;
+  --card-foreground: #18181b;
+
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+
+  --primary: #2f6fa8;
+  --primary-foreground: #ffffff;
+
+  --secondary: #e9e9ed;
+  --secondary-foreground: #18181b;
+
+  --muted: #efeff2;
+  --muted-foreground: #5d5d68;
+
+  --accent: #e9e9ed;
+  --accent-foreground: #18181b;
+
+  --destructive: #c4302b;
+  --destructive-foreground: #ffffff;
+
+  --warning: #a8550f;
+  --warning-foreground: #ffffff;
+
+  --border: #e0e0e5;
+  --input: #d6d6dc;
+  --ring: #2f6fa8;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #2f6fa8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9e9ed;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #e0e0e5;
+  --sidebar-ring: #2f6fa8;
+
+  --panel: #ffffff;
+  --raised: #f2f2f5;
+  --raised-2: #e7e7ec;
+  --inset: #ececf0;
+  --text-2: #484852;
+  --text-3: #63636e;
+  --control-off: #c2c2ca;
+
+  --unknown-text: #a83a24;
+  --learning-text: #7d5a00;
+  --known-text: #1d6f3f;
+  --ignored-text: #5d5d68;
+
+  --accent-text: #2a6399;
+  --popup: color-mix(in srgb, #ffffff 94%, transparent);
+
+  --shadow-tip: 0 8px 20px rgb(20 20 30 / 0.12);
+  --shadow-float: 0 14px 34px rgb(20 20 30 / 0.14);
+  --shadow-panel: 0 20px 50px rgb(20 20 30 / 0.16);
+  --shadow-dialog: 0 24px 64px rgb(20 20 30 / 0.2);
+}
+

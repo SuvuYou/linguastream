@@ -40,7 +40,7 @@ function DrawerBody({ word, onClose }: { word: NotebookWord; onClose(): void }) 
       <SheetHeader className="p-0">
         <SheetTitle className="flex items-baseline gap-2 text-xl">
           <span lang="de">{word.lemma}</span>
-          {word.pos && <span className="rounded-sm bg-white/8 px-1.5 py-0.5 text-[11px] font-normal text-text-2">{word.pos}</span>}
+          {word.pos && <span className="rounded-sm bg-foreground/8 px-1.5 py-0.5 text-[11px] font-normal text-text-2">{word.pos}</span>}
         </SheetTitle>
         <SheetDescription>Edit the word&apos;s status, your translation and your note.</SheetDescription>
       </SheetHeader>

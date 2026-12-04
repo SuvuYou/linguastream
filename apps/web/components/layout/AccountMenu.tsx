@@ -2,8 +2,6 @@
 
 import { LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useUser } from "@/hooks/useUser";
 
 export function initials(name: string | null | undefined, email: string | undefined) {
@@ -24,21 +23,8 @@ export function initials(name: string | null | undefined, email: string | undefi
 }
 
 export default function AccountMenu() {
-  const router = useRouter();
   const { data: user } = useUser();
-  const [signingOut, startTransition] = useTransition();
-
-  const handleSignOut = () =>
-    startTransition(async () => {
-      const [{ signOut }, { auth }] = await Promise.all([
-        import("firebase/auth"),
-        import("@/lib/initializations/firebase/firebase"),
-      ]);
-      await signOut(auth);
-      await fetch("/api/auth/session", { method: "DELETE" });
-      router.push("/auth/signin");
-      router.refresh();
-    });
+  const { signOut: handleSignOut, signingOut } = useSignOut();
 
   return (
     <DropdownMenu>

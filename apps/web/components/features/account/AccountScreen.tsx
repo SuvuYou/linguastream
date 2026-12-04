@@ -8,6 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useUser } from "@/hooks/useUser";
 import { formatCount } from "@/lib/onboarding/placement";
+import DataSection from "./DataSection";
+import ProfileCard from "./ProfileCard";
+import ThemeRow from "./ThemeRow";
+import UsageSection from "./UsageSection";
 
 const LANGUAGE_NAMES: Record<string, string> = { de: "German", en: "English", uk: "Ukrainian" };
 
@@ -42,8 +46,10 @@ export default function AccountScreen() {
           <TabsTrigger value="account">Account</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
-        <TabsContent value="account">
+        <TabsContent value="account" className="flex flex-col gap-6">
           <Profile user={user} isError={isError} />
+          <UsageSection />
+          {user && <DataSection email={user.email} />}
         </TabsContent>
         <TabsContent value="settings">
           <WordColoursSettings />
@@ -58,6 +64,7 @@ function Profile({ user, isError }: { user: CurrentUser | undefined; isError: bo
     <>
       {user ? (
         <div className="rounded-xl bg-raised">
+          <ProfileCard user={user} />
           <Row
             title="Languages"
             detail={`Learning ${nameOf(user.learning_language)}, translations in ${nameOf(user.native_language)}`}
@@ -78,6 +85,7 @@ function Profile({ user, isError }: { user: CurrentUser | undefined; isError: bo
             }
             href={`/onboarding/level?${BACK}`}
           />
+          <ThemeRow />
         </div>
       ) : isError ? (
         <p role="alert" className="text-sm text-text-2">

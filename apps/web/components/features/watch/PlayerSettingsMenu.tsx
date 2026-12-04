@@ -67,7 +67,7 @@ export default function PlayerSettingsMenu({
           <Settings className="size-5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" sideOffset={10} aria-label="Player settings" className="w-[340px] gap-3 rounded-[20px] p-3">
+      <PopoverContent side="top" align="end" sideOffset={10} aria-label="Player settings" className="dark w-[340px] gap-3 rounded-[20px] p-3">
         <Caption>
           When a line ends
           <Kbd className="ml-auto">R</Kbd>

@@ -10,7 +10,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-raised-2 text-foreground [a]:hover:bg-raised-2/80",
-        secondary: "bg-white/8 text-text-2 [a]:hover:bg-white/12",
+        secondary: "bg-foreground/8 text-text-2 [a]:hover:bg-foreground/12",
         accent: "bg-primary/14 text-accent-text [a]:hover:bg-primary/20",
         solid: "bg-primary font-semibold text-primary-foreground",
         destructive:
