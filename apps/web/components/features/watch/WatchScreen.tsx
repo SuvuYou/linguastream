@@ -12,6 +12,7 @@ import { useLineEnd } from "@/hooks/useLineEnd";
 import { useLineWindows } from "@/hooks/useLineWindows";
 import { useReadingPause } from "@/hooks/useReadingPause";
 import { useIdleControls } from "@/hooks/useIdleControls";
+import { useFullscreen } from "@/hooks/useFullscreen";
 import { useLineActions } from "@/hooks/useSavedLines";
 import { usePreferences, useUpdatePreferences } from "@/hooks/usePreferences";
 import { useWordColourVariables } from "@/hooks/useWordColourVariables";
@@ -53,6 +54,7 @@ const LINE_KEYS: Record<string, keyof LineTargets> = {
 };
 
 const NORMAL_WIDTH = "calc((100dvh - 11rem) * 16 / 9)";
+const FULLSCREEN_WIDTH = "calc(100dvh * 16 / 9)";
 
 const THEATER_GLOW = {
   backgroundImage: "radial-gradient(60% 55% at 50% 38%, var(--a14) 0%, transparent 70%)",
@@ -64,6 +66,7 @@ function Layout({
   controls,
   side,
   theater = false,
+  fullscreen = false,
   sideHidden = false,
   theaterWidth,
   controlsRef,
@@ -72,22 +75,55 @@ function Layout({
   header: React.ReactNode;
   stage: React.ReactNode;
   controls?: React.ReactNode;
-  controlsRef?: React.Ref<HTMLDivElement>;
+  controlsRef?: React.RefObject<HTMLDivElement | null>;
   controlsIdle?: boolean;
   side: React.ReactNode;
   theater?: boolean;
+  fullscreen?: boolean;
   sideHidden?: boolean;
   theaterWidth?: string;
 }) {
-  const width = { maxWidth: theater && theaterWidth ? theaterWidth : NORMAL_WIDTH };
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    const bar = controlsRef?.current;
+    if (!fullscreen || !root || !bar) return;
+    const measure = () => root.style.setProperty("--controls-h", `${bar.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--controls-h");
+    };
+  }, [fullscreen, controlsRef]);
+
+  const width = fullscreen
+    ? { maxWidth: FULLSCREEN_WIDTH }
+    : { maxWidth: theater && theaterWidth ? theaterWidth : NORMAL_WIDTH };
   return (
-    <div className="@container h-dvh bg-background text-foreground" style={theater ? THEATER_GLOW : undefined}>
+    <div
+      ref={rootRef}
+      data-fullscreen={fullscreen || undefined}
+      className={cn("@container h-dvh text-foreground", fullscreen ? "bg-black" : "bg-background")}
+      style={theater && !fullscreen ? THEATER_GLOW : undefined}
+    >
       <div className="flex h-full flex-col">
-        {header}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 px-5 pb-4 @min-[960px]:flex-row @max-[600px]:gap-0 @max-[600px]:px-0 @max-[600px]:pb-0">
+        {!fullscreen && header}
+        <div
+          className={
+            fullscreen
+              ? "flex min-h-0 flex-1 flex-row"
+              : "flex min-h-0 flex-1 flex-col gap-4 px-5 pb-4 @min-[960px]:flex-row @max-[600px]:gap-0 @max-[600px]:px-0 @max-[600px]:pb-0"
+          }
+        >
           <section
             aria-label="Video"
-            className="flex min-w-0 shrink-0 flex-col gap-3 @min-[960px]:flex-1 @max-[600px]:gap-0"
+            className={
+              fullscreen
+                ? "relative flex min-w-0 flex-1 flex-col justify-center"
+                : "flex min-w-0 shrink-0 flex-col gap-3 @min-[960px]:flex-1 @max-[600px]:gap-0"
+            }
           >
             <div
               className={cn(
@@ -106,9 +142,10 @@ function Layout({
                 className={cn(
                   "mx-auto w-full transition-opacity duration-200 [view-transition-name:watch-controls] motion-reduce:transition-none @max-[600px]:max-w-none!",
                   theater && "@min-[960px]:mt-auto",
+                  fullscreen && "dark absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-4 pt-12 pb-3",
                   controlsIdle && "opacity-0",
                 )}
-                style={width}
+                style={fullscreen ? undefined : width}
               >
                 {controls}
               </div>
@@ -293,7 +330,9 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     [savedLineActions, breakdown, toggleBreakdown],
   );
   const loopFrom = useCallback((line: Line) => setLoop((current) => nextLoop(current, line)), []);
-  const idleControls = useIdleControls(preferences.hide_controls_when_idle && player.playing);
+  const fullscreen = useFullscreen();
+  const staged = theater && !fullscreen.active;
+  const idleControls = useIdleControls((preferences.hide_controls_when_idle || fullscreen.active) && player.playing);
   const reading = useReadingPause(player, {
     enabled: preferences.pause_while_reading && player.status === "ready",
     resume: preferences.resume_on_leave,
@@ -318,6 +357,7 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
     },
     { code: "KeyR", enabled: player.status === "ready", run: cycleLineEnd },
     { code: "KeyT", run: toggleTheater },
+    { code: "KeyF", enabled: fullscreen.supported, run: fullscreen.toggle },
     { code: "KeyG", enabled: navigable, run: () => toggleBreakdown() },
     { code: "Escape", enabled: breakdown !== null, ignoreWithin: "[role=dialog]", run: () => setBreakdown(null) },
     ...Object.entries(LINE_KEYS).map(([code, target]) => ({
@@ -400,10 +440,22 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       }
       stage={
         <>
-          <VideoStage hostRef={hostRef} status={player.status} theater={theater} onToggle={toggle}>
-            {!theater && subtitles("overlay")}
+          <VideoStage hostRef={hostRef} status={player.status} theater={staged} fullscreen={fullscreen.active} onToggle={toggle}>
+            {!staged && (
+              <div
+                data-subtitle-lift=""
+                className="pointer-events-none absolute inset-0 transition-transform duration-200 motion-reduce:transition-none"
+                style={
+                  fullscreen.active && !idleControls.idle
+                    ? { transform: "translateY(calc(-1 * var(--controls-h, 0px)))" }
+                    : undefined
+                }
+              >
+                {subtitles("overlay")}
+              </div>
+            )}
           </VideoStage>
-          {theater && (
+          {staged && (
             <div
               data-subtitle-slot=""
               className="shrink-0 transition-transform duration-200 [view-transition-name:watch-subtitles] motion-reduce:transition-none"
@@ -427,7 +479,8 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
           loop={loop}
           onClearLoop={() => setLoop(null)}
           theater={theater}
-          onTheater={toggleTheater}
+          onTheater={fullscreen.active ? undefined : toggleTheater}
+          fullscreen={fullscreen.supported ? { active: fullscreen.active, onToggle: fullscreen.toggle } : undefined}
           subtitles={{
             visibility,
             language: video.language,
@@ -477,8 +530,9 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
         />
         ))
       }
-      theater={theater}
-      sideHidden={theater && !details}
+      theater={staged}
+      fullscreen={fullscreen.active}
+      sideHidden={(theater || fullscreen.active) && !details}
       theaterWidth={theaterWidth}
       controlsRef={idleControls.barRef}
       controlsIdle={idleControls.idle}

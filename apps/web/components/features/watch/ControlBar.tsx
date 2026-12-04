@@ -2,6 +2,8 @@
 
 import type { Line, LineEnd, SubtitleVisibility } from "@linguastream/contracts";
 import {
+  Maximize,
+  Minimize,
   Pause,
   Play,
   RotateCcw,
@@ -94,6 +96,7 @@ export default function ControlBar({
   onClearLoop,
   theater = false,
   onTheater,
+  fullscreen,
   subtitles,
 }: {
   player: VideoPlayerControls;
@@ -107,6 +110,7 @@ export default function ControlBar({
   onClearLoop?(): void;
   theater?: boolean;
   onTheater?(): void;
+  fullscreen?: { active: boolean; onToggle(): void };
   subtitles: {
     visibility: SubtitleVisibility;
     language: string;
@@ -215,6 +219,19 @@ export default function ControlBar({
         disabled={!ready}
         triggerClassName={iconButton}
       />
+      {fullscreen && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={fullscreen.onToggle}
+          aria-label={fullscreen.active ? "Exit fullscreen (F)" : "Fullscreen (F)"}
+          aria-keyshortcuts="F"
+          aria-pressed={fullscreen.active}
+          className={iconButton}
+        >
+          {fullscreen.active ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
+        </Button>
+      )}
     </div>
   );
 }

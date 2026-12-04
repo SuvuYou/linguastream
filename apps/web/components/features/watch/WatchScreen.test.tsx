@@ -946,6 +946,63 @@ describe("WatchScreen", () => {
       return fake;
     }
 
+    describe("fullscreen", () => {
+      let fullscreenElement: Element | null = null;
+
+      beforeEach(() => {
+        fullscreenElement = null;
+        Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => true });
+        Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullscreenElement });
+        document.documentElement.requestFullscreen = vi.fn(async () => {
+          fullscreenElement = document.documentElement;
+          document.dispatchEvent(new Event("fullscreenchange"));
+        });
+        document.exitFullscreen = vi.fn(async () => {
+          fullscreenElement = null;
+          document.dispatchEvent(new Event("fullscreenchange"));
+        });
+      });
+
+      afterEach(() => {
+        Reflect.deleteProperty(document, "fullscreenEnabled");
+        Reflect.deleteProperty(document, "fullscreenElement");
+      });
+
+      it("puts the page in fullscreen with the video filling it, keeps the word popup, and leaves with F", async () => {
+        await renderLine();
+        const user = userEvent.setup();
+        await user.click(screen.getByRole("button", { name: "Fullscreen (F)" }));
+
+        expect(document.documentElement.requestFullscreen).toHaveBeenCalled();
+        await waitFor(() => expect(document.querySelector("[data-fullscreen]")).toBeInTheDocument());
+        expect(screen.getByRole("button", { name: "Exit fullscreen (F)" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.queryByRole("link", { name: /Back to library/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Theater mode (T)" })).toBeNull();
+        expect(document.querySelector("[data-sidebar]")).toHaveAttribute("inert");
+        expect(document.querySelector("[data-controls]")).toHaveClass("absolute", "bottom-0");
+        expect(document.querySelector("[data-subtitle-lift]")).toHaveStyle({
+          transform: "translateY(calc(-1 * var(--controls-h, 0px)))",
+        });
+
+        await user.click(await word("Hafen"));
+        expect(await screen.findByRole("dialog", { name: "Word: Hafen" })).toBeInTheDocument();
+        await user.keyboard("{Escape}");
+        await waitFor(() => expect(screen.queryByRole("dialog", { name: "Word: Hafen" })).toBeNull());
+
+        await user.keyboard("f");
+        expect(document.exitFullscreen).toHaveBeenCalled();
+        await waitFor(() => expect(document.querySelector("[data-fullscreen]")).toBeNull());
+        expect(screen.getByRole("link", { name: /Back to library/ })).toBeInTheDocument();
+        expect((document.querySelector("[data-subtitle-lift]") as HTMLElement).style.transform).toBe("");
+      });
+
+      it("has no fullscreen button where the page can't go fullscreen", async () => {
+        Object.defineProperty(document, "fullscreenEnabled", { configurable: true, get: () => false });
+        await renderLine();
+        expect(screen.queryByRole("button", { name: "Fullscreen (F)" })).toBeNull();
+      });
+    });
+
     it("translates subtitle words on hover unless the setting is off", async () => {
       const user = userEvent.setup();
       await renderLine();
