@@ -1,4 +1,4 @@
-import { DEFAULT_PREFERENCES } from "@linguastream/contracts";
+import { DEFAULT_CARD_LAYOUT, DEFAULT_PREFERENCES } from "@linguastream/contracts";
 import { applyChange, preferencesOf } from "./preferences";
 
 const COLOURS = DEFAULT_PREFERENCES.word_colours;
@@ -21,6 +21,7 @@ describe("preferences", () => {
       resume_on_leave: true,
       hide_controls_when_idle: false,
       word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+      card_layout: DEFAULT_CARD_LAYOUT,
     });
   });
 
@@ -49,6 +50,9 @@ describe("preferences", () => {
       right_click: "cycle",
       shift_click: "save",
     });
+    expect(preferencesOf({ card_layout: [{ section: "clip", shown: false }] }).card_layout).toEqual(DEFAULT_CARD_LAYOUT);
+    const reversed = [...DEFAULT_CARD_LAYOUT].reverse();
+    expect(preferencesOf({ card_layout: reversed }).card_layout).toEqual(reversed);
   });
 
   it("reads the pause-while-reading switches, defaulting to on", () => {
@@ -61,6 +65,7 @@ describe("preferences", () => {
       resume_on_leave: true,
       hide_controls_when_idle: false,
       word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+      card_layout: DEFAULT_CARD_LAYOUT,
     });
   });
 
@@ -116,6 +121,7 @@ describe("preferences", () => {
       resume_on_leave: true,
       hide_controls_when_idle: false,
       word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+      card_layout: DEFAULT_CARD_LAYOUT,
     });
   });
 

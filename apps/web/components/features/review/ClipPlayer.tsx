@@ -4,6 +4,7 @@ import type { ReviewConnection } from "@linguastream/contracts";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import PlayerCover from "@/components/features/watch/PlayerCover";
 import { useVideoPlayer } from "@/hooks/useVideoPlayer";
 import { createPlaybackClock } from "@/lib/watch/playback-clock";
 import { formatTime } from "@/lib/watch/lines";
@@ -44,6 +45,9 @@ export default function ClipPlayer({
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-inset">
       <div ref={hostRef} className="pointer-events-none absolute inset-0 [&_iframe]:size-full" />
+      {player.status !== "error" && (
+        <PlayerCover youtubeVideoId={clip.youtube_video_id} started={player.started} buffering={ready && player.buffering} />
+      )}
       {player.status === "error" && (
         <p className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-text-3">
           This clip can&apos;t play here.

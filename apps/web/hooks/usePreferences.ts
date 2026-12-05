@@ -43,11 +43,13 @@ export function useUpdatePreferences() {
     onError: (_error, change, context) => {
       queryClient.setQueryData(KEY, context?.previous);
       toast.error(
-        change.word_colours
-          ? "Couldn't save the word colours"
-          : change.line_end
-            ? "Couldn't save the player setting"
-            : "Couldn't save the subtitle setting",
+        change.card_layout
+          ? "Couldn't save the card layout"
+          : change.word_colours
+            ? "Couldn't save the word colours"
+            : change.line_end
+              ? "Couldn't save the player setting"
+              : "Couldn't save the subtitle setting",
       );
     },
     onSuccess: (saved) => {

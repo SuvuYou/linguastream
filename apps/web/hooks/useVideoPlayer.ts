@@ -11,6 +11,7 @@ import {
 } from "react";
 import type { PlaybackClock } from "@/lib/watch/playback-clock";
 import {
+  preloadYouTube,
   youtubePlayerFactory,
   type VideoPlayer,
   type VideoPlayerFactory,
@@ -33,6 +34,8 @@ export type PlayerStatus = "loading" | "ready" | "error";
 export interface VideoPlayerControls {
   status: PlayerStatus;
   playing: boolean;
+  buffering: boolean;
+  started: boolean;
   durationMs: number | null;
   rate: number;
   volume: number;
@@ -56,10 +59,16 @@ export function useVideoPlayer(
   const pendingSeekRef = useRef<PendingSeek | null>(null);
   const [status, setStatus] = useState<PlayerStatus>("loading");
   const [playing, setPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [started, setStarted] = useState(false);
   const [durationMs, setDurationMs] = useState<number | null>(null);
   const [rate, setRateState] = useState(readSpeed);
   const [volume, setVolumeState] = useState(100);
   const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    if (factory === youtubePlayerFactory) preloadYouTube();
+  }, [factory]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -81,7 +90,13 @@ export function useVideoPlayer(
           setDurationMs(seconds > 0 ? Math.round(seconds * 1000) : null);
           setStatus("ready");
         },
-        onPlayingChange: (isPlaying) => !disposed && setPlaying(isPlaying),
+        onPlayingChange: (isPlaying) => {
+          if (disposed) return;
+          setPlaying(isPlaying);
+          setBuffering(false);
+          if (isPlaying) setStarted(true);
+        },
+        onBuffering: (isBuffering) => !disposed && setBuffering(isBuffering),
         onError: () => !disposed && setStatus("error"),
       },
     )
@@ -126,7 +141,10 @@ export function useVideoPlayer(
     const player = playerRef.current;
     if (!player || status !== "ready") return;
     if (playing) player.pause();
-    else player.play();
+    else {
+      setBuffering(true);
+      player.play();
+    }
   }, [playing, status]);
 
   const seek = useCallback(
@@ -155,7 +173,10 @@ export function useVideoPlayer(
       };
       player.seekTo(ms / 1000);
       clock.jump(ms);
-      if (!playing) player.play();
+      if (!playing) {
+        setBuffering(true);
+        player.play();
+      }
     },
     [clock, playing, status],
   );
@@ -191,6 +212,8 @@ export function useVideoPlayer(
   return {
     status,
     playing,
+    buffering,
+    started,
     durationMs,
     rate,
     volume,

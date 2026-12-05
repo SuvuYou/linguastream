@@ -1,11 +1,13 @@
 "use client";
 
-import type { PersonalMeaning, ReviewCard } from "@linguastream/contracts";
+import { DEFAULT_CARD_LAYOUT, type CardLayout, type CardSection, type PersonalMeaning, type ReviewCard } from "@linguastream/contracts";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import MarkedSentence from "@/components/features/vocabulary/MarkedSentence";
 import type { Direction } from "@/lib/review/intervals";
+import { shownOn } from "@/lib/review/layout";
 import { personalTranslation, senseRefFor, senseTranslation } from "@/lib/vocabulary/personal";
+import { formatTime } from "@/lib/watch/lines";
 import { isPicked } from "@/lib/watch/sense";
 import { splitToken } from "@/lib/watch/words";
 import ClipPlayer from "./ClipPlayer";
@@ -66,7 +68,36 @@ export function meaningOf(card: ReviewCard) {
   return yoursOf(card)?.text ?? card.gloss ?? card.ai?.gloss ?? null;
 }
 
-export function CardFront({ card, direction }: { card: ReviewCard; direction: Direction }) {
+const ARTICLES: Record<string, string> = { m: "der", f: "die", n: "das" };
+
+function GrammarBadges({ card }: { card: ReviewCard }) {
+  const entry = card.entries[0];
+  const pos = entry?.pos ?? card.ai?.pos;
+  const gender = entry?.gender ?? card.ai?.gender;
+  const badges = [pos, gender && ARTICLES[gender], entry?.plural && `pl. ${entry.plural}`].filter(Boolean);
+  if (badges.length === 0) return null;
+  return (
+    <div data-section="grammar" className="flex flex-wrap gap-1.5">
+      {badges.map((badge) => (
+        <span key={badge} className="rounded-xs bg-raised px-1.5 py-0.5 text-[11px] text-text-2">
+          {badge}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function CardFront({
+  card,
+  direction,
+  layout = DEFAULT_CARD_LAYOUT,
+  still = false,
+}: {
+  card: ReviewCard;
+  direction: Direction;
+  layout?: CardLayout;
+  still?: boolean;
+}) {
   if (direction === "meaning")
     return (
       <div className="flex flex-col gap-4">
@@ -75,11 +106,29 @@ export function CardFront({ card, direction }: { card: ReviewCard; direction: Di
         <span className="text-[13px] text-text-3">Which word is it?</span>
       </div>
     );
+  const parts = shownOn(layout, "front").flatMap((section) => {
+    if (section === "clip" && card.front)
+      return [
+        still ? (
+          <div
+            key="clip"
+            data-section="clip"
+            className="flex aspect-video items-center justify-center rounded-xl bg-inset font-mono text-xs text-text-3"
+          >
+            Clip · {formatTime(card.front.start_ms)}–{formatTime(card.front.end_ms)}
+          </div>
+        ) : (
+          <ClipPlayer key={`clip-${card.front.id}`} clip={card.front} />
+        ),
+      ];
+    if (section === "sentence" && (card.front || exampleOf(card)))
+      return [<Sentence key="sentence" card={card} hideWord={false} />];
+    return [];
+  });
   return (
     <div className="flex flex-col gap-4">
-      {card.front && <ClipPlayer key={card.front.id} clip={card.front} />}
-      {card.front || exampleOf(card) ? (
-        <Sentence card={card} hideWord={false} />
+      {parts.length > 0 ? (
+        parts
       ) : (
         <p lang={card.word.language} className="text-3xl font-bold">
           {card.word.lemma}
@@ -90,16 +139,48 @@ export function CardFront({ card, direction }: { card: ReviewCard; direction: Di
   );
 }
 
-export function CardBack({ card, direction }: { card: ReviewCard; direction: Direction }) {
-  const pos = card.entries[0]?.pos ?? card.ai?.pos;
+function BackSection({ card, direction, section }: { card: ReviewCard; direction: Direction; section: CardSection }) {
+  if (section === "grammar") return <GrammarBadges card={card} />;
+  if (section === "translation")
+    return card.front?.translation && direction === "word" ? (
+      <p data-section="translation" lang={card.native_language} className="text-base text-text-2">
+        {card.front.translation}
+      </p>
+    ) : null;
+  if (section === "note")
+    return card.word.note ? (
+      <p data-section="note" className="rounded-lg bg-raised px-4 py-3 text-sm text-text-2">
+        {card.word.note}
+      </p>
+    ) : null;
+  if (section === "example") {
+    const example = card.front ? exampleOf(card) : null;
+    return example ? (
+      <p data-section="example" className="text-sm leading-[1.45]">
+        <span lang={card.word.language}>{example.example}</span>
+        {example.example_en && <span className="text-text-3"> — {example.example_en}</span>}
+        <span className="ml-2 text-xs text-text-3">Dictionary example</span>
+      </p>
+    ) : null;
+  }
+  if (section === "meanings") return <Meanings card={card} />;
+  return null;
+}
+
+export function CardBack({
+  card,
+  direction,
+  layout = DEFAULT_CARD_LAYOUT,
+}: {
+  card: ReviewCard;
+  direction: Direction;
+  layout?: CardLayout;
+}) {
   return (
     <div className="flex flex-col gap-3 border-t border-border pt-4">
-      <div className="flex flex-wrap items-baseline gap-2.5">
-        <b lang={card.word.language} className="text-[30px] leading-tight">
-          {card.word.lemma}
-        </b>
-        {pos && <span className="rounded-xs bg-raised px-1.5 py-0.5 text-[11px] text-text-2">{pos}</span>}
-      </div>
+      <b lang={card.word.language} className="text-[30px] leading-tight">
+        {card.word.lemma}
+      </b>
       {direction === "meaning" && card.front && <Sentence card={card} hideWord={false} />}
       {meaningOf(card) && (
         <p className="text-lg">
@@ -107,13 +188,18 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
           {yoursOf(card) && <span className="ml-2 text-xs text-text-3">your translation</span>}
         </p>
       )}
-      {card.front?.translation && direction === "word" && (
-        <p lang={card.native_language} className="text-base text-text-2">
-          {card.front.translation}
-        </p>
-      )}
-      {card.word.note && <p className="rounded-lg bg-raised px-4 py-3 text-sm text-text-2">{card.word.note}</p>}
-      <ol className="flex flex-col gap-2">
+      {shownOn(layout, "back").map((section) => (
+        <BackSection key={section} card={card} direction={direction} section={section} />
+      ))}
+      <CardLinks card={card} />
+    </div>
+  );
+}
+
+function Meanings({ card }: { card: ReviewCard }) {
+  return (
+    <>
+      <ol data-section="meanings" className="flex flex-col gap-2">
         {card.entries.flatMap((entry, e) =>
           entry.senses.map((sense, s) => {
             const here = isPicked(card.front?.meaning, entry.word, entry.pos, s);
@@ -160,6 +246,13 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
           {card.ai.parts.join(" + ")} · written by AI
         </p>
       )}
+    </>
+  );
+}
+
+function CardLinks({ card }: { card: ReviewCard }) {
+  return (
+    <>
       {(card.front?.video_id || card.connections > 0 || card.known_hint) && (
         <div className="flex flex-wrap items-center gap-3 text-[13px] text-text-3">
           {card.front?.video_id && (
@@ -178,6 +271,6 @@ export function CardBack({ card, direction }: { card: ReviewCard; direction: Dir
           <KnownHint card={card} />
         </div>
       )}
-    </div>
+    </>
   );
 }

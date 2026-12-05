@@ -74,7 +74,7 @@ function setup() {
       <Harness clock={clock} />
     </VideoPlayerFactoryContext.Provider>,
   );
-  return { state, player, clock, result, view };
+  return { state, player, clock, result, view, events: () => events! };
 }
 
 describe("useVideoPlayer", () => {
@@ -85,6 +85,25 @@ describe("useVideoPlayer", () => {
       "tabindex",
       "-1",
     );
+  });
+
+  it("shows buffering from the moment play is pressed until the video plays, and remembers it started", async () => {
+    const { player, result, events } = setup();
+    await waitFor(() => expect(result.current!.status).toBe("ready"));
+    expect(result.current).toMatchObject({ buffering: false, started: false });
+    vi.mocked(player.play).mockImplementation(() => {});
+
+    act(() => result.current!.toggle());
+    expect(result.current).toMatchObject({ buffering: true, playing: false, started: false });
+    act(() => events().onBuffering?.(true));
+    expect(result.current!.buffering).toBe(true);
+    act(() => events().onPlayingChange(true));
+    expect(result.current).toMatchObject({ buffering: false, playing: true, started: true });
+
+    act(() => events().onBuffering?.(true));
+    expect(result.current!.buffering).toBe(true);
+    act(() => events().onPlayingChange(false));
+    expect(result.current).toMatchObject({ buffering: false, playing: false, started: true });
   });
 
   it("starts at the remembered speed and remembers a new one", async () => {

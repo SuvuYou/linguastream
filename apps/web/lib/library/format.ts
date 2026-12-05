@@ -28,3 +28,7 @@ export function addedLabel(addedAt: string, now = new Date()): string {
     return `added ${added.toLocaleDateString("en", { day: "numeric", month: "short" })}`;
   return `added ${added.toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" })}`;
 }
+
+export function posterUrl(youtubeVideoId: string): string {
+  return `https://i.ytimg.com/vi/${encodeURIComponent(youtubeVideoId)}/hqdefault.jpg`;
+}

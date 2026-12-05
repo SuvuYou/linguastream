@@ -441,7 +441,16 @@ function Watch({ video, startMs, word }: { video: VideoDetail; startMs: number; 
       }
       stage={
         <>
-          <VideoStage hostRef={hostRef} status={player.status} theater={staged} fullscreen={fullscreen.active} onToggle={toggle}>
+          <VideoStage
+            hostRef={hostRef}
+            status={player.status}
+            youtubeVideoId={video.youtube_video_id}
+            started={player.started}
+            buffering={player.buffering}
+            theater={staged}
+            fullscreen={fullscreen.active}
+            onToggle={toggle}
+          >
             {!staged && (
               <div
                 data-subtitle-lift=""

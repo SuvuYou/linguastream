@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CardLayout } from "./card-layout.js";
 import { defineRoute } from "./route.js";
 
 export const LIST_MAX = 50;
@@ -22,6 +23,7 @@ export const WordList = z.object({
   words: z.number().int().nonnegative(),
   due: z.number().int().nonnegative(),
   created_at: z.iso.datetime(),
+  card_layout: CardLayout.nullable(),
 });
 
 export type WordList = z.infer<typeof WordList>;
@@ -45,6 +47,7 @@ export const UpdateList = z
     description: ListDescription.nullable().optional(),
     icon: ListIcon.optional(),
     color: ListColour.optional(),
+    card_layout: CardLayout.nullable().optional(),
   })
   .refine((change) => Object.values(change).some((value) => value !== undefined), { message: "Change at least one field" });
 

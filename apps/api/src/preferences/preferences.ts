@@ -1,4 +1,5 @@
 import {
+  cardLayoutOf,
   DEFAULT_PREFERENCES,
   HoverAction,
   WordAction,
@@ -102,6 +103,7 @@ export function preferencesOf(stored: unknown): UserPreferences {
         ? raw.hide_controls_when_idle
         : DEFAULT_PREFERENCES.hide_controls_when_idle,
     word_gestures: wordGestures(raw.word_gestures),
+    card_layout: cardLayoutOf(raw.card_layout) ?? DEFAULT_PREFERENCES.card_layout,
   };
 }
 

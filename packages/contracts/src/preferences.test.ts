@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_CARD_LAYOUT } from "./card-layout.js";
 import { DEFAULT_PREFERENCES, UserPreferences, mergePreferences, updatePreferencesRoute } from "./preferences.js";
 
 const body = updatePreferencesRoute.body!;
@@ -25,6 +26,7 @@ describe("preferences contracts", () => {
       resume_on_leave: true,
       hide_controls_when_idle: false,
       word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+      card_layout: DEFAULT_CARD_LAYOUT,
     });
   });
 
@@ -145,6 +147,12 @@ describe("preferences contracts", () => {
     expect(body.safeParse({ word_gestures: {} }).success).toBe(false);
   });
 
+  it("replaces the default card layout as a whole", () => {
+    const layout = [...DEFAULT_CARD_LAYOUT].reverse().map((row) => ({ ...row, shown: true }));
+    expect(mergePreferences(DEFAULT_PREFERENCES, { card_layout: layout }).card_layout).toEqual(layout);
+    expect(body.safeParse({ card_layout: layout.slice(1) }).success).toBe(false);
+  });
+
   it("rejects empty changes, unknown values and unknown keys", () => {
     expect(body.safeParse({}).success).toBe(false);
     expect(body.safeParse({ subtitle_visibility: {} }).success).toBe(false);
@@ -177,6 +185,7 @@ describe("preferences contracts", () => {
       resume_on_leave: true,
       hide_controls_when_idle: false,
       word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+      card_layout: DEFAULT_CARD_LAYOUT,
     });
     expect(DEFAULT_PREFERENCES.word_colours.known.on).toBe(false);
   });

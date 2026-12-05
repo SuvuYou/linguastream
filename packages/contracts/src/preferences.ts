@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CardLayout, DEFAULT_CARD_LAYOUT } from "./card-layout.js";
 import { defineRoute } from "./route.js";
 
 export const TrackVisibility = z.enum(["show", "blur", "hide"]);
@@ -179,6 +180,7 @@ export const UserPreferences = z.object({
   resume_on_leave: z.boolean(),
   hide_controls_when_idle: z.boolean(),
   word_gestures: WordGestures,
+  card_layout: CardLayout,
 });
 
 export type UserPreferences = z.infer<typeof UserPreferences>;
@@ -228,6 +230,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   resume_on_leave: true,
   hide_controls_when_idle: false,
   word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+  card_layout: DEFAULT_CARD_LAYOUT,
 };
 
 export const getPreferencesRoute = defineRoute({
@@ -310,6 +313,7 @@ export const PreferencesChange = z
       })
       .refine(nonEmpty, { message: "Set at least one gesture" })
       .optional(),
+    card_layout: CardLayout.optional(),
   })
   .refine(nonEmpty, { message: "Change at least one setting" });
 
@@ -348,5 +352,6 @@ export function mergePreferences(current: UserPreferences, change: PreferencesCh
     resume_on_leave: change.resume_on_leave ?? current.resume_on_leave,
     hide_controls_when_idle: change.hide_controls_when_idle ?? current.hide_controls_when_idle,
     word_gestures: { ...current.word_gestures, ...change.word_gestures },
+    card_layout: change.card_layout ?? current.card_layout,
   };
 }

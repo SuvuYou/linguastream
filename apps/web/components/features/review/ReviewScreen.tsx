@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReviewCard, ReviewRating } from "@linguastream/contracts";
+import type { CardLayout, ReviewCard, ReviewRating } from "@linguastream/contracts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, RotateCcw } from "lucide-react";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLists } from "@/hooks/useLists";
+import { usePreferences } from "@/hooks/usePreferences";
 import { reviewQueueKey, useDueTomorrow, useGradeCard, useReviewQueue, useUndoGrade } from "@/hooks/useReview";
 import { ApiRequestError } from "@/lib/api/client";
 import {
@@ -168,7 +169,17 @@ function Summary({
   );
 }
 
-function PracticeRound({ cards, direction, onEnd }: { cards: ReviewCard[]; direction: Direction; onEnd(): void }) {
+function PracticeRound({
+  cards,
+  direction,
+  layout,
+  onEnd,
+}: {
+  cards: ReviewCard[];
+  direction: Direction;
+  layout: CardLayout;
+  onEnd(): void;
+}) {
   const [position, setPosition] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const card = cards[position];
@@ -205,8 +216,8 @@ function PracticeRound({ cards, direction, onEnd }: { cards: ReviewCard[]; direc
         don&apos;t change the schedule
       </p>
       <article aria-label={`Practice card ${position + 1}`} className="flex flex-col gap-4 rounded-2xl bg-panel p-5">
-        <CardFront key={`practice-${card.card_id}`} card={card} direction={direction} />
-        {revealed && <CardBack card={card} direction={direction} />}
+        <CardFront key={`practice-${card.card_id}`} card={card} direction={direction} layout={layout} />
+        {revealed && <CardBack card={card} direction={direction} layout={layout} />}
       </article>
       <div className="flex justify-center gap-2">
         {revealed ? (
@@ -230,7 +241,10 @@ export default function ReviewScreen({ listId }: { listId?: string }) {
   const queryClient = useQueryClient();
   const queue = useReviewQueue(listId);
   const lists = useLists(Boolean(listId));
-  const listName = listId ? lists.data?.lists.find((list) => list.id === listId)?.name : undefined;
+  const list = listId ? lists.data?.lists.find((l) => l.id === listId) : undefined;
+  const listName = list?.name;
+  const preferences = usePreferences();
+  const layout = list?.card_layout ?? preferences.card_layout;
   const listMissing = queue.error instanceof ApiRequestError && queue.error.status === 404;
   const grade = useGradeCard();
   const undo = useUndoGrade();
@@ -350,7 +364,7 @@ export default function ReviewScreen({ listId }: { listId?: string }) {
           <Skeleton className="h-7 w-2/3" />
         </div>
       ) : !card && practice ? (
-        <PracticeRound cards={practice} direction={direction} onEnd={() => setPractice(null)} />
+        <PracticeRound cards={practice} direction={direction} layout={layout} onEnd={() => setPractice(null)} />
       ) : !card ? (
         <Summary answers={answers} onUndo={undoLast} undoing={undo.isPending} listId={listId} onPractice={setPractice} />
       ) : (
@@ -363,11 +377,18 @@ export default function ReviewScreen({ listId }: { listId?: string }) {
           )}
           <article aria-label={`Card ${answers.length + 1}`} className="flex flex-col gap-4 rounded-2xl bg-panel p-5">
             {editing ? (
-              <CardEditor card={card} onSaved={saveEdits} onCancel={() => setEditing(false)} />
+              <CardEditor
+                card={card}
+                direction={direction}
+                layout={layout}
+                list={list}
+                onSaved={saveEdits}
+                onCancel={() => setEditing(false)}
+              />
             ) : (
               <>
-                <CardFront key={`front-${card.card_id}`} card={card} direction={direction} />
-                {revealed && <CardBack card={card} direction={direction} />}
+                <CardFront key={`front-${card.card_id}`} card={card} direction={direction} layout={layout} />
+                {revealed && <CardBack card={card} direction={direction} layout={layout} />}
               </>
             )}
           </article>

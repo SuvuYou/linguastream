@@ -7,10 +7,17 @@ import { VideoPlayerFactoryContext } from "@/hooks/useVideoPlayer";
 import type { VideoPlayer, VideoPlayerFactory } from "@/lib/watch/video-player";
 import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, mockUpcoming, resetMockReview } from "@/mocks/fixtures/review";
 import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
-import { mockLists, resetMockLists } from "@/mocks/fixtures/lists";
+import { DEFAULT_PREFERENCES, mergePreferences, type UserPreferences } from "@linguastream/contracts";
+import { mockLists, mockUpdateList, resetMockLists } from "@/mocks/fixtures/lists";
 import ReviewScreen from "./ReviewScreen";
 
-const calls: { grades: unknown[]; undos: string[]; edits: unknown[] } = { grades: [], undos: [], edits: [] };
+const calls: { grades: unknown[]; undos: string[]; edits: unknown[]; layouts: unknown[] } = {
+  grades: [],
+  undos: [],
+  edits: [],
+  layouts: [],
+};
+let preferences: UserPreferences = DEFAULT_PREFERENCES;
 const api = { empty: false, queries: [] as string[], upcoming: [] as string[], emptyAfterGrades: Infinity };
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -41,6 +48,8 @@ beforeEach(() => {
   calls.grades = [];
   calls.undos = [];
   calls.edits = [];
+  calls.layouts = [];
+  preferences = DEFAULT_PREFERENCES;
   api.empty = false;
   api.queries = [];
   api.upcoming = [];
@@ -52,6 +61,20 @@ beforeEach(() => {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), "http://localhost");
       if (url.pathname === "/api/lists") return json(mockLists());
+      const listPatch = /^\/api\/lists\/([^/]+)$/.exec(url.pathname);
+      if (listPatch && init?.method === "PATCH") {
+        const body = JSON.parse(String(init.body));
+        calls.layouts.push({ list: listPatch[1], ...body });
+        return json(mockUpdateList(listPatch[1]!, body));
+      }
+      if (url.pathname === "/api/preferences") {
+        if (init?.method === "PATCH") {
+          const body = JSON.parse(String(init.body));
+          calls.layouts.push({ preferences: true, ...body });
+          preferences = mergePreferences(preferences, body);
+        }
+        return json(preferences);
+      }
       if (url.pathname === "/api/review/upcoming") {
         api.upcoming.push(url.search);
         return json(mockUpcoming());
@@ -210,6 +233,50 @@ describe("ReviewScreen", () => {
     expect(card().queryByRole("form")).toBeNull();
     expect(card().getByText("Hafen", { selector: "mark" })).toBeInTheDocument();
     expect(calls.edits).toEqual([]);
+  });
+
+  it("edits the layout of the list being reviewed, with a live preview, and goes back to the default", async () => {
+    const [kitchen] = mockLists().lists.slice(1);
+    renderReview(kitchen!.id);
+    const user = userEvent.setup();
+    await screen.findByRole("article", { name: "Card 1" });
+    await user.click(screen.getByRole("button", { name: /Edit card/ }));
+    const layout = within(await card().findByRole("region", { name: "Card layout" }));
+    const preview = card().getByRole("region", { name: "Preview" });
+    expect(layout.getByText(/Applies to every card in/)).toHaveTextContent(`Applies to every card in ${kitchen!.name} (your default layout).`);
+    expect(preview.querySelector("[data-section='translation']")).not.toBeNull();
+
+    await user.click(layout.getByRole("switch", { name: "Show Translation of the sentence" }));
+    await waitFor(() => expect(preview.querySelector("[data-section='translation']")).toBeNull());
+    await user.click(layout.getByRole("button", { name: "Move All meanings up" }));
+    await waitFor(() => expect(calls.layouts).toHaveLength(2));
+    expect(calls.layouts[1]).toMatchObject({ list: kitchen!.id });
+    const saved = (calls.layouts[1] as { card_layout: { section: string; shown: boolean }[] }).card_layout;
+    expect(saved.map((row) => row.section)).toEqual(["clip", "sentence", "grammar", "translation", "meanings", "note", "example"]);
+    expect(saved.find((row) => row.section === "translation")!.shown).toBe(false);
+
+    await user.click(await layout.findByRole("button", { name: "Use the default layout" }));
+    await waitFor(() => expect(calls.layouts.at(-1)).toEqual({ list: kitchen!.id, card_layout: null }));
+    await waitFor(() => expect(preview.querySelector("[data-section='translation']")).not.toBeNull());
+  });
+
+  it("edits the default layout outside a list, and the card follows it", async () => {
+    renderReview();
+    const user = userEvent.setup();
+    await screen.findByRole("article", { name: "Card 1" });
+    await user.click(screen.getByRole("button", { name: /Edit card/ }));
+    const layout = within(await card().findByRole("region", { name: "Card layout" }));
+    expect(layout.getByText("Your default: applies to cards outside a list.")).toBeInTheDocument();
+    expect(layout.queryByRole("button", { name: "Use the default layout" })).toBeNull();
+    await user.click(layout.getByRole("switch", { name: "Show Grammar badges" }));
+    await waitFor(() => expect(calls.layouts).toEqual([expect.objectContaining({ preferences: true })]));
+
+    const form = within(card().getByRole("form", { name: "Edit word" }));
+    await user.click(form.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("heading", { name: "Review" }));
+    await user.keyboard(" ");
+    expect(card().getAllByText("harbour, port").length).toBeGreaterThan(0);
+    expect(screen.getByRole("article").querySelector("[data-section='grammar']")).toBeNull();
   });
 
   it("says when nothing is due", async () => {

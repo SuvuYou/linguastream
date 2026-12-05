@@ -23,5 +23,7 @@ describe("list contracts", () => {
   it("changes at least one field", () => {
     expect(UpdateList.safeParse({}).success).toBe(false);
     expect(UpdateList.parse({ description: null })).toEqual({ description: null });
+    expect(UpdateList.parse({ card_layout: null })).toEqual({ card_layout: null });
+    expect(UpdateList.safeParse({ card_layout: [{ section: "clip", shown: false }] }).success).toBe(false);
   });
 });

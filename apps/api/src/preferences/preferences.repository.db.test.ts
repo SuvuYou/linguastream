@@ -1,5 +1,5 @@
 import { db } from "@linguastream/db";
-import { DEFAULT_PREFERENCES } from "@linguastream/contracts";
+import { DEFAULT_CARD_LAYOUT, DEFAULT_PREFERENCES } from "@linguastream/contracts";
 import { PreferencesRepository } from "./preferences.repository";
 
 const repo = new PreferencesRepository();
@@ -41,6 +41,7 @@ describe("PreferencesRepository (Postgres)", () => {
       resume_on_leave: true,
       hide_controls_when_idle: false,
       word_gestures: { hover: "off", click: "popup", right_click: "cycle", shift_click: "save" },
+      card_layout: DEFAULT_CARD_LAYOUT,
     });
     expect(await repo.read(b.id)).toEqual(DEFAULT_PREFERENCES);
   });

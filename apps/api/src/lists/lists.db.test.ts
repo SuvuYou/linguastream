@@ -1,5 +1,5 @@
 import { ConflictException, NotFoundException } from "@nestjs/common";
-import { LIST_MAX } from "@linguastream/contracts";
+import { DEFAULT_CARD_LAYOUT, LIST_MAX } from "@linguastream/contracts";
 import { db } from "@linguastream/db";
 import { ListsRepository } from "./lists.repository";
 import { ListsService } from "./lists.service";
@@ -81,5 +81,15 @@ describe("ListsService (Postgres)", () => {
     const u = await user();
     await db.deck.create({ data: { userId: u.id, name: "ältere", color: "#123456" } });
     expect((await service.all(u.id))[0]).toMatchObject({ icon: "Ä", color: "#83BAE7" });
+  });
+  it("stores a card layout per list and goes back to the default with null", async () => {
+    const u = await user();
+    const list = await service.create(u.id, { name: "Küche", color: "#83BAE7" });
+    expect(list.card_layout).toBeNull();
+    const layout = [...DEFAULT_CARD_LAYOUT].reverse().map((row) => ({ ...row, shown: row.section !== "note" }));
+    expect((await service.update(u.id, list.id, { card_layout: layout })).card_layout).toEqual(layout);
+    expect((await service.all(u.id))[0]!.card_layout).toEqual(layout);
+    expect((await service.update(u.id, list.id, { name: "Kochen" })).card_layout).toEqual(layout);
+    expect((await service.update(u.id, list.id, { card_layout: null })).card_layout).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { db } from "@linguastream/db";
+import { db, Prisma } from "@linguastream/db";
 import { dueByList } from "./lists.sql";
 
 export interface ListRow {
@@ -8,6 +8,7 @@ export interface ListRow {
   description: string | null;
   icon: string | null;
   color: string | null;
+  cardLayout: unknown;
   createdAt: Date;
   _count: { words: number };
 }
@@ -17,6 +18,7 @@ export interface ListFields {
   description?: string | null;
   icon?: string;
   color?: string;
+  cardLayout?: Prisma.InputJsonValue | typeof Prisma.DbNull;
 }
 
 const SELECT = {
@@ -25,6 +27,7 @@ const SELECT = {
   description: true,
   icon: true,
   color: true,
+  cardLayout: true,
   createdAt: true,
   _count: { select: { words: true } },
 } as const;

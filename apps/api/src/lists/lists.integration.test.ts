@@ -14,6 +14,7 @@ const ROW: WordList = {
   words: 3,
   due: 1,
   created_at: "2026-12-04T12:00:00.000Z",
+  card_layout: null,
 };
 
 describe("/api/lists", () => {

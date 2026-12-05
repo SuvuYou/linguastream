@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import {
+  cardLayoutOf,
   LIST_COLOURS,
   LIST_MAX,
   ListColour,
@@ -8,6 +9,7 @@ import {
   type UpdateList,
   type WordList,
 } from "@linguastream/contracts";
+import { Prisma } from "@linguastream/db";
 import { CLOCK, type Clock } from "../usage/spend-limiter";
 import { ListsRepository, type ListRow } from "./lists.repository";
 
@@ -27,6 +29,7 @@ function toList(row: ListRow, due: number): WordList {
     words: row._count.words,
     due,
     created_at: row.createdAt.toISOString(),
+    card_layout: cardLayoutOf(row.cardLayout),
   };
 }
 
@@ -59,9 +62,11 @@ export class ListsService {
     const current = await this.lists.find(userId, listId);
     if (!current) throw notFound();
     if (change.name !== undefined && (await this.lists.nameTaken(userId, change.name, listId))) throw nameTaken();
+    const { card_layout, ...fields } = change;
     const row = await this.lists.update(listId, {
-      ...change,
+      ...fields,
       ...(change.description !== undefined && { description: change.description || null }),
+      ...(card_layout !== undefined && { cardLayout: card_layout ?? Prisma.DbNull }),
     });
     const due = await this.lists.due(userId, this.now());
     return toList(row, due.get(listId) ?? 0);

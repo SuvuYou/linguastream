@@ -3,10 +3,14 @@
 import type { RefObject } from "react";
 import type { PlayerStatus } from "@/hooks/useVideoPlayer";
 import { cn } from "@/lib/utils";
+import PlayerCover from "./PlayerCover";
 
 export default function VideoStage({
   hostRef,
   status,
+  youtubeVideoId,
+  started = false,
+  buffering = false,
   theater = false,
   fullscreen = false,
   onToggle,
@@ -14,6 +18,9 @@ export default function VideoStage({
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
   status: PlayerStatus;
+  youtubeVideoId: string;
+  started?: boolean;
+  buffering?: boolean;
   theater?: boolean;
   fullscreen?: boolean;
   onToggle(): void;
@@ -32,11 +39,8 @@ export default function VideoStage({
         onClick={onToggle}
         className="absolute inset-0 [&_iframe]:pointer-events-none [&_iframe]:size-full"
       />
-      {status === "loading" && (
-        <div
-          className="absolute inset-0 animate-pulse bg-raised"
-          aria-hidden="true"
-        />
+      {status !== "error" && (
+        <PlayerCover youtubeVideoId={youtubeVideoId} started={started} buffering={status === "ready" && buffering} />
       )}
       {status === "error" && (
         <div

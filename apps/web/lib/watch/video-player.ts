@@ -1,3 +1,5 @@
+import { preconnect } from "react-dom";
+
 declare global {
   interface Window {
     YT: typeof YT;
@@ -25,6 +27,7 @@ export interface VideoPlayer {
 export interface VideoPlayerEvents {
   onReady(): void;
   onPlayingChange(playing: boolean): void;
+  onBuffering?(buffering: boolean): void;
   onError(code: number): void;
 }
 
@@ -70,6 +73,13 @@ function loadYouTubeApi(): Promise<void> {
   return apiReady;
 }
 
+const YOUTUBE_HOSTS = ["https://www.youtube.com", "https://i.ytimg.com", "https://www.google.com"];
+
+export function preloadYouTube() {
+  for (const host of YOUTUBE_HOSTS) preconnect(host);
+  void loadYouTubeApi();
+}
+
 export const youtubePlayerFactory: VideoPlayerFactory = async (
   host,
   { youtubeVideoId, startSeconds },
@@ -92,7 +102,8 @@ export const youtubePlayerFactory: VideoPlayerFactory = async (
     events: {
       onReady: () => events.onReady(),
       onStateChange: (event) => {
-        const { PLAYING, PAUSED, ENDED } = window.YT.PlayerState;
+        const { PLAYING, PAUSED, ENDED, BUFFERING } = window.YT.PlayerState;
+        events.onBuffering?.(event.data === BUFFERING);
         if (event.data === PLAYING) events.onPlayingChange(true);
         else if (event.data === PAUSED || event.data === ENDED)
           events.onPlayingChange(false);

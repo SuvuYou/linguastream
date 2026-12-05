@@ -12,7 +12,7 @@ const SEEDS: [description: string | null, words: number, due: number][] = [
 const seed = (): WordList[] =>
   MOCK_NOTEBOOK_LISTS.map((ref, k) => {
     const [description, words, due] = SEEDS[k]!;
-    return { id: ref.id, name: ref.name, description, icon: ref.icon!, color: ref.color as WordList["color"], words, due, created_at: CREATED };
+    return { id: ref.id, name: ref.name, description, icon: ref.icon!, color: ref.color as WordList["color"], words, due, created_at: CREATED, card_layout: null };
   });
 
 let lists = seed();
@@ -53,6 +53,7 @@ export function mockCreateList(input: CreateList): WordList {
     words: 0,
     due: 0,
     created_at: new Date().toISOString(),
+    card_layout: null,
   };
   lists = [...lists, list];
   return list;
@@ -68,6 +69,7 @@ export function mockUpdateList(listId: string, change: UpdateList): WordList | u
     ...(change.description !== undefined && { description: change.description?.trim() || null }),
     ...(change.icon !== undefined && { icon: change.icon }),
     ...(change.color !== undefined && { color: change.color }),
+    ...(change.card_layout !== undefined && { card_layout: change.card_layout }),
   };
   lists = lists.map((l) => (l.id === listId ? updated : l));
   return updated;
