@@ -31,3 +31,5 @@ export function missedCards(answers: readonly SessionAnswer[]): ReviewCard[] {
 }
 
 export const timeSpent = (answers: readonly SessionAnswer[]) => answers.reduce((sum, a) => sum + a.durationMs, 0);
+
+export const ratingCounts = (answers: readonly SessionAnswer[]) => ([1, 2, 3, 4] as const).map((rating) => answers.filter((a) => a.rating === rating).length);

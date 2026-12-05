@@ -1,6 +1,10 @@
 "use client";
 
-import type { PersonalMeaning, ReviewConnection, UpdateVocabularyWord } from "@linguastream/contracts";
+import type {
+  PersonalMeaning,
+  ReviewConnection,
+  UpdateVocabularyWord,
+} from "@linguastream/contracts";
 import { WORD_NOTE_MAX, WORD_TRANSLATION_MAX } from "@linguastream/contracts";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +12,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { formatTime } from "@/lib/watch/lines";
 import type { EditableSense } from "@/lib/vocabulary/personal";
@@ -24,17 +34,41 @@ const RANDOM = "random";
 function changes(
   personal: PersonalMeaning,
   sense: EditableSense | null,
-  values: { allMeanings: boolean; senseText: string; wordText: string; note: string; front: string },
+  values: {
+    allMeanings: boolean;
+    senseText: string;
+    wordText: string;
+    note: string;
+    front: string;
+  },
   front: FrontChoice | null,
 ): UpdateVocabularyWord {
   const body: UpdateVocabularyWord = {};
-  const current = sense && personal.sense_translations.find((t) => sameSense(t, sense.ref));
-  if (sense && !values.allMeanings && values.senseText.trim() !== (current?.text ?? ""))
-    body.sense_translation = { ...sense.ref, gloss: sense.gloss, text: values.senseText.trim() || null };
-  if ((!sense || values.allMeanings) && values.wordText.trim() !== (personal.own_translation ?? ""))
+  const current =
+    sense && personal.sense_translations.find((t) => sameSense(t, sense.ref));
+  if (
+    sense &&
+    !values.allMeanings &&
+    values.senseText.trim() !== (current?.text ?? "")
+  )
+    body.sense_translation = {
+      ...sense.ref,
+      gloss: sense.gloss,
+      text: values.senseText.trim() || null,
+    };
+
+  if (
+    (!sense || values.allMeanings) &&
+    values.wordText.trim() !== (personal.own_translation ?? "")
+  )
     body.own_translation = values.wordText.trim() || null;
-  if (values.note.trim() !== (personal.note ?? "")) body.note = values.note.trim() || null;
-  if (front && values.front !== (front.selected ?? RANDOM)) body.front_connection_id = values.front === RANDOM ? null : values.front;
+
+  if (values.note.trim() !== (personal.note ?? ""))
+    body.note = values.note.trim() || null;
+
+  if (front && values.front !== (front.selected ?? RANDOM))
+    body.front_connection_id = values.front === RANDOM ? null : values.front;
+
   return body;
 }
 
@@ -58,8 +92,11 @@ export default function WordEditForm({
   onCancel(): void;
 }) {
   const id = useId();
-  const existing = sense && personal.sense_translations.find((t) => sameSense(t, sense.ref));
-  const [allMeanings, setAllMeanings] = useState(!sense || (!existing && personal.own_translation !== null));
+  const existing =
+    sense && personal.sense_translations.find((t) => sameSense(t, sense.ref));
+  const [allMeanings, setAllMeanings] = useState(
+    !sense || (!existing && personal.own_translation !== null),
+  );
   const [senseText, setSenseText] = useState(existing?.text ?? "");
   const [wordText, setWordText] = useState(personal.own_translation ?? "");
   const [note, setNote] = useState(personal.note ?? "");
@@ -68,10 +105,17 @@ export default function WordEditForm({
   const editingSense = sense !== null && !allMeanings;
   const text = editingSense ? senseText : wordText;
   const setText = editingSense ? setSenseText : setWordText;
-  const reference = editingSense ? sense.gloss : (dictionaryGloss ?? sense?.gloss ?? null);
+  const reference = editingSense
+    ? sense.gloss
+    : (dictionaryGloss ?? sense?.gloss ?? null);
 
   const submit = () => {
-    const body = changes(personal, sense, { allMeanings, senseText, wordText, note, front: frontId }, front ?? null);
+    const body = changes(
+      personal,
+      sense,
+      { allMeanings, senseText, wordText, note, front: frontId },
+      front ?? null,
+    );
     if (Object.keys(body).length === 0) onCancel();
     else onSave(body);
   };
@@ -116,16 +160,24 @@ export default function WordEditForm({
         <span className="flex flex-wrap items-center gap-x-2 text-xs text-text-3">
           {reference && <span>Dictionary: {reference}</span>}
           {text && (
-            <Button variant="link" onClick={() => setText("")} className="h-auto p-0 text-xs text-accent-text">
+            <Button
+              variant="link"
+              onClick={() => setText("")}
+              className="h-auto p-0 text-xs text-accent-text"
+            >
               Reset to dictionary
             </Button>
           )}
         </span>
         {sense && (
           <Label className="pt-1 leading-normal">
-            <Checkbox checked={allMeanings} onCheckedChange={(checked) => setAllMeanings(checked === true)} />
+            <Checkbox
+              checked={allMeanings}
+              onCheckedChange={(checked) => setAllMeanings(checked === true)}
+            />
             <span>
-              Use for all meanings of <span lang={language}>{sense.ref.entry_word}</span>
+              Use for all meanings of{" "}
+              <span lang={language}>{sense.ref.entry_word}</span>
             </span>
           </Label>
         )}
@@ -154,7 +206,9 @@ export default function WordEditForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={RANDOM}>Random from the {front.places.length} saved places</SelectItem>
+              <SelectItem value={RANDOM}>
+                Random from the {front.places.length} saved places
+              </SelectItem>
               {front.places.map((place) => (
                 <SelectItem key={place.id} value={place.id}>
                   Always: {place.video_title} · {formatTime(place.start_ms)}

@@ -1,6 +1,6 @@
 import type { ReviewCard } from "@linguastream/contracts";
 import { describe, expect, it } from "vitest";
-import { endOfTomorrow, formatDuration, missedCards, timeSpent, type SessionAnswer } from "./summary";
+import { endOfTomorrow, formatDuration, missedCards, ratingCounts, timeSpent, type SessionAnswer } from "./summary";
 
 const card = (id: string) => ({ card_id: id }) as ReviewCard;
 
@@ -28,5 +28,6 @@ describe("session summary", () => {
     ];
     expect(missedCards(answers).map((c) => c.card_id)).toEqual(["b", "c"]);
     expect(timeSpent(answers)).toBe(13_000);
+    expect(ratingCounts(answers)).toEqual([3, 0, 1, 0]);
   });
 });

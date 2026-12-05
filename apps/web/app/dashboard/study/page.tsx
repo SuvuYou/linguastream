@@ -1,8 +1,13 @@
 import { z } from "zod";
-import ReviewScreen from "@/components/features/review/ReviewScreen";
+import ReviewComponent from "@/components/features/review/Review";
 
-export default async function Review({ searchParams }: { searchParams: Promise<{ list?: string | string[] }> }) {
+export default async function Review({
+  searchParams,
+}: {
+  searchParams: Promise<{ list?: string | string[] }>;
+}) {
   const { list } = await searchParams;
   const listId = z.uuid().safeParse(list);
-  return <ReviewScreen listId={listId.success ? listId.data : undefined} />;
+
+  return <ReviewComponent listId={listId.success ? listId.data : undefined} />;
 }

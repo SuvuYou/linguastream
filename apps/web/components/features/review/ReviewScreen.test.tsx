@@ -9,7 +9,7 @@ import { MOCK_REVIEW_CARDS, mockGrade, mockReviewQueue, mockUndo, mockUpcoming, 
 import { mockUpdateVocabularyWord, mockVocabularyWord, resetMockVocabulary } from "@/mocks/fixtures/vocabulary";
 import { DEFAULT_PREFERENCES, mergePreferences, type UserPreferences } from "@linguastream/contracts";
 import { mockLists, mockUpdateList, resetMockLists } from "@/mocks/fixtures/lists";
-import ReviewScreen from "./ReviewScreen";
+import Review from "./Review";
 
 const calls: { grades: unknown[]; undos: string[]; edits: unknown[]; layouts: unknown[] } = {
   grades: [],
@@ -120,7 +120,7 @@ function renderReview(listId?: string) {
   render(
     <VideoPlayerFactoryContext.Provider value={fake.factory}>
       <Wrapper>
-        <ReviewScreen listId={listId} />
+        <Review listId={listId} />
       </Wrapper>
     </VideoPlayerFactoryContext.Provider>,
   );
@@ -129,7 +129,7 @@ function renderReview(listId?: string) {
 
 const card = () => within(screen.getByRole("article"));
 
-describe("ReviewScreen", () => {
+describe("Review", () => {
   it("shows the clip and marked word, reveals the meanings and grades with the keyboard", async () => {
     const fake = renderReview();
     const user = userEvent.setup();
@@ -193,7 +193,7 @@ describe("ReviewScreen", () => {
     await user.click(screen.getByRole("heading", { name: "Review" }));
     await user.keyboard("e");
 
-    const form = within(await card().findByRole("form", { name: "Edit word" }));
+    const form = within(await screen.findByRole("form", { name: "Edit word" }));
     expect(form.getByText(/meaning 1: harbour, port/)).toBeInTheDocument();
     await user.type(form.getByRole("textbox", { name: /Your translation/ }), "port");
     await user.keyboard("3");
@@ -228,9 +228,10 @@ describe("ReviewScreen", () => {
     const user = userEvent.setup();
     await screen.findByRole("article", { name: "Card 1" });
     await user.click(screen.getByRole("button", { name: /Edit card/ }));
-    const form = within(await card().findByRole("form", { name: "Edit word" }));
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Edit card · Hafen");
+    const form = within(await screen.findByRole("form", { name: "Edit word" }));
     await user.click(form.getByRole("button", { name: "Cancel" }));
-    expect(card().queryByRole("form")).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
     expect(card().getByText("Hafen", { selector: "mark" })).toBeInTheDocument();
     expect(calls.edits).toEqual([]);
   });
@@ -241,8 +242,8 @@ describe("ReviewScreen", () => {
     const user = userEvent.setup();
     await screen.findByRole("article", { name: "Card 1" });
     await user.click(screen.getByRole("button", { name: /Edit card/ }));
-    const layout = within(await card().findByRole("region", { name: "Card layout" }));
-    const preview = card().getByRole("region", { name: "Preview" });
+    const layout = within(await screen.findByRole("region", { name: "Card layout" }));
+    const preview = screen.getByRole("region", { name: "Preview" });
     expect(layout.getByText(/Applies to every card in/)).toHaveTextContent(`Applies to every card in ${kitchen!.name} (your default layout).`);
     expect(preview.querySelector("[data-section='translation']")).not.toBeNull();
 
@@ -265,18 +266,37 @@ describe("ReviewScreen", () => {
     const user = userEvent.setup();
     await screen.findByRole("article", { name: "Card 1" });
     await user.click(screen.getByRole("button", { name: /Edit card/ }));
-    const layout = within(await card().findByRole("region", { name: "Card layout" }));
+    const layout = within(await screen.findByRole("region", { name: "Card layout" }));
     expect(layout.getByText("Your default: applies to cards outside a list.")).toBeInTheDocument();
     expect(layout.queryByRole("button", { name: "Use the default layout" })).toBeNull();
     await user.click(layout.getByRole("switch", { name: "Show Grammar badges" }));
     await waitFor(() => expect(calls.layouts).toEqual([expect.objectContaining({ preferences: true })]));
 
-    const form = within(card().getByRole("form", { name: "Edit word" }));
-    await user.click(form.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Back to review" }));
     await user.click(screen.getByRole("heading", { name: "Review" }));
     await user.keyboard(" ");
     expect(card().getAllByText("harbour, port").length).toBeGreaterThan(0);
     expect(screen.getByRole("article").querySelector("[data-section='grammar']")).toBeNull();
+  });
+
+  it("comes back from the editor to the same card, answer still shown, with the session intact", async () => {
+    renderReview();
+    const user = userEvent.setup();
+    await screen.findByRole("article", { name: "Card 1" });
+    await user.click(screen.getByRole("heading", { name: "Review" }));
+    await user.keyboard(" ");
+    await user.keyboard("3");
+    await screen.findByRole("article", { name: "Card 2" });
+    await user.keyboard(" ");
+    await user.keyboard("e");
+    expect(await screen.findByRole("form", { name: "Edit word" })).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "Card 2" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Back to review" }));
+    expect(await screen.findByRole("article", { name: "Card 2" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "How well did you know it?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Undo last answer/ })).toBeInTheDocument();
+    expect(calls.grades).toHaveLength(1);
   });
 
   it("says when nothing is due", async () => {
