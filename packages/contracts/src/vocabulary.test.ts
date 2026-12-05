@@ -98,6 +98,12 @@ describe("notebook contracts", () => {
     });
   });
 
+  it("takes one part of speech, gender and verb feature", () => {
+    expect(query.parse({ pos: "noun", gender: "f" })).toMatchObject({ pos: "noun", gender: "f" });
+    expect(query.parse({ pos: "verb", verb: "sein" })).toMatchObject({ pos: "verb", verb: "sein" });
+    expect(query.parse({ pos: "other" }).pos).toBe("other");
+  });
+
   it("rejects bad filters", () => {
     for (const bad of [
       { status: "mastered" },
@@ -109,6 +115,9 @@ describe("notebook contracts", () => {
       { sort: "random" },
       { saved: "maybe" },
       { page: "-1" },
+      { pos: "pronoun" },
+      { gender: "masculine" },
+      { verb: "strong" },
     ])
       expect(query.safeParse(bad).success).toBe(false);
   });

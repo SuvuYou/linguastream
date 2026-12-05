@@ -89,7 +89,7 @@ export class VocabularyRepository {
       },
     });
     if (!word) return { connections: 0, savedHere: false, personal: null };
-    const here = await db.connection.count({ where: { lineId, wordId: word.id } });
+    const here = await db.connection.count({ where: { wordId: word.id, OR: [{ lineId }, { nextLineId: lineId }] } });
     return {
       connections: word._count.connections,
       savedHere: here > 0,
@@ -190,6 +190,7 @@ export interface SaveInput {
   connection: {
     videoId: string;
     lineId: string;
+    nextLineId?: string | null;
     youtubeVideoId: string;
     videoTitle: string;
     startMs: number;

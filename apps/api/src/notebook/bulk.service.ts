@@ -1,6 +1,6 @@
+import { connectionWords } from "../vocabulary/connection-words";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type { ApiError, BulkWordAction, BulkWordsResult } from "@linguastream/contracts";
-import type { StoredWord } from "../processing/analyse/analyse";
 import { wordMarks } from "../search/marks";
 import { ankiFile, type AnkiNote } from "./anki";
 import { BulkRepository, type ExportWordRow } from "./bulk.repository";
@@ -48,7 +48,7 @@ export class BulkService {
       const row = byId.get(id);
       if (!row) return [];
       const connection = row.card?.frontConnection ?? row.connections[0] ?? null;
-      const lineWords = ((connection?.line?.words as StoredWord[] | null) ?? []).filter((w) => w.particle_of === undefined);
+      const lineWords = connection ? connectionWords(connection) : [];
       return [
         {
           word: row.lemma,

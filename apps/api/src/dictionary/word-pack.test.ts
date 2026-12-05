@@ -33,6 +33,15 @@ describe("pickEntry", () => {
     expect(pickEntry("ESSEN", [verb2, noun])).toBe(noun);
     expect(pickEntry("Hund", [])).toBeNull();
   });
+
+  it("never matches a lowercase word to a noun entry, while a capitalised word may fall back to lowercase", () => {
+    const gute = entry({ word: "Gute", pos: "noun", senseCount: 2 });
+    expect(pickEntry("gute", [gute])).toBeNull();
+    expect(pickEntry("gute", [gute, entry({ word: "Gute", pos: "name" })])).toBeNull();
+    const aber = entry({ word: "aber", pos: "conj" });
+    expect(pickEntry("Aber", [aber])).toBe(aber);
+    expect(pickEntry("überhaupt", [entry({ word: "Überhaupt", pos: "noun" })])).toBeNull();
+  });
 });
 
 describe("packWord", () => {

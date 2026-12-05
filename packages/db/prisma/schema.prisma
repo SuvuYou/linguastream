@@ -105,6 +105,7 @@ model Line {
   track        Track             @relation(fields: [trackId], references: [id], onDelete: Cascade)
   translations LineTranslation[]
   connections  Connection[]
+  nextOf       Connection[]      @relation("ConnectionNextLine")
   savedLines   SavedLine[]
 
   @@unique([trackId, index])
@@ -215,6 +216,7 @@ model Connection {
   wordId         String   @map("word_id") @db.Uuid
   videoId        String?  @map("video_id") @db.Uuid
   lineId         String?  @map("line_id") @db.Uuid
+  nextLineId     String?  @map("next_line_id") @db.Uuid
   youtubeVideoId String   @map("youtube_video_id")
   videoTitle     String   @map("video_title")
   startMs        Int      @map("start_ms")
@@ -226,10 +228,11 @@ model Connection {
   grammar        Json     @default("{}")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  word    VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
-  video   Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)
-  line    Line?          @relation(fields: [lineId], references: [id], onDelete: SetNull)
-  frontOf Card[]
+  word     VocabularyWord @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  video    Video?         @relation(fields: [videoId], references: [id], onDelete: SetNull)
+  line     Line?          @relation(fields: [lineId], references: [id], onDelete: SetNull)
+  nextLine Line?          @relation("ConnectionNextLine", fields: [nextLineId], references: [id], onDelete: SetNull)
+  frontOf  Card[]
 
   @@index([wordId])
   @@index([videoId])

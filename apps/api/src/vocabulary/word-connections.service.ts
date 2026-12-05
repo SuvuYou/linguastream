@@ -1,3 +1,4 @@
+import { connectionWords } from "./connection-words";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   SensePick,
@@ -7,7 +8,6 @@ import {
   type WordConnectionVideo,
   type WordConnections,
 } from "@linguastream/contracts";
-import type { StoredWord } from "../processing/analyse/analyse";
 import { wordMarks } from "../search/marks";
 import { WordConnectionsRepository, type ConnectionRow } from "./word-connections.repository";
 
@@ -21,7 +21,7 @@ function meaningOf(value: unknown): WordConnection["meaning"] {
 }
 
 function toConnection(row: ConnectionRow, lemma: string): WordConnection {
-  const words = ((row.line?.words as StoredWord[] | null) ?? []).filter((w) => w.particle_of === undefined);
+  const words = connectionWords(row);
   return {
     id: row.id,
     start_ms: row.startMs,

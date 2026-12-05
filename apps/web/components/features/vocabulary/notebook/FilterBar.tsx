@@ -3,7 +3,13 @@ import { Eye, EyeOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { rangeLabel } from "@/components/ui/date-range-picker";
 import { Toggle } from "@/components/ui/toggle";
-import type { NotebookFilters } from "@/lib/vocabulary/notebook";
+import {
+  GENDER_FILTER_LABELS,
+  grammarPatch,
+  POS_FILTER_LABELS,
+  VERB_FILTER_LABELS,
+  type NotebookFilters,
+} from "@/lib/vocabulary/notebook";
 import { useNotebookPrefs } from "@/lib/vocabulary/notebook-store";
 import FiltersPopover from "./FiltersPopover";
 import VideoThumb from "./VideoThumb";
@@ -75,6 +81,15 @@ export default function FilterBar({
           label={dates}
           onRemove={() => onChange({ from: null, to: null })}
         />
+      )}
+      {filters.pos && (
+        <Chip label={POS_FILTER_LABELS[filters.pos]} onRemove={() => onChange(grammarPatch(filters, { pos: null }))} />
+      )}
+      {filters.gender && (
+        <Chip label={GENDER_FILTER_LABELS[filters.gender]} onRemove={() => onChange(grammarPatch(filters, { gender: null }))} />
+      )}
+      {filters.verb && (
+        <Chip label={VERB_FILTER_LABELS[filters.verb]} onRemove={() => onChange(grammarPatch(filters, { verb: null }))} />
       )}
 
       <Toggle

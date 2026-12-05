@@ -82,6 +82,13 @@ describe("NotebookService", () => {
     expect(page.counts).toEqual({ all: 5, unknown: 0, learning: 5, known: 0, ignored: 0 });
   });
 
+  it("passes the grammar filters to the page and the counts", async () => {
+    const { service, repository } = setup("uk");
+    await service.list("u1", { sort: "newest", page: 0, pos: "noun", gender: "f" });
+    expect(repository.page).toHaveBeenCalledWith(expect.objectContaining({ pos: "noun", gender: "f", verb: undefined }));
+    expect(repository.counts).toHaveBeenCalledWith(expect.objectContaining({ pos: "noun", gender: "f" }));
+  });
+
   it("skips gloss translations for English speakers", async () => {
     const { service, dictionary } = setup("en");
     const page = await service.list("u1", { sort: "newest", page: 0 });

@@ -1,5 +1,6 @@
-import type { NotebookSort, WordStatus } from "@linguastream/contracts";
+import type { GrammarGender, GrammarPos, NotebookSort, VerbFeature, WordStatus } from "@linguastream/contracts";
 import { Prisma } from "@linguastream/db";
+import { NOUN_POS } from "../dictionary/word-pack";
 
 export interface NotebookFilters {
   userId: string;
@@ -10,6 +11,9 @@ export interface NotebookFilters {
   q?: string;
   from?: string;
   to?: string;
+  pos?: GrammarPos;
+  gender?: GrammarGender;
+  verb?: VerbFeature;
 }
 
 export interface NotebookPageInput extends NotebookFilters {
@@ -26,7 +30,52 @@ export interface NotebookRow {
 
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-function vocabulary({ userId, video, list, saved, q, from, to }: NotebookFilters) {
+const MAIN_POS = ["noun", "verb", "adj", "adv"];
+
+const VERB_FLAG: Record<VerbFeature, string> = { separable: "separable", reflexive: "reflexive", sein: "aux-sein" };
+
+function posCondition(column: Prisma.Sql, pos: GrammarPos) {
+  return pos === "other"
+    ? Prisma.sql`(${column} IS NULL OR ${column} <> ALL(${MAIN_POS}::text[]))`
+    : Prisma.sql`${column} = ${pos}`;
+}
+
+function usableEntry(alias: string): Prisma.Sql {
+  const de = Prisma.raw(alias);
+  return Prisma.sql`${de}.language = w.language AND ${de}.word_lower = lower(w.lemma) AND (
+      ${de}.word = w.lemma
+      OR (
+        NOT EXISTS (SELECT 1 FROM dictionary_entries dc WHERE dc.language = w.language AND dc.word = w.lemma)
+        AND NOT (w.lemma ~ '^[[:lower:]]' AND ${de}.pos = ANY(${NOUN_POS}::text[]))
+      ))`;
+}
+
+function grammar({ pos, gender, verb }: NotebookFilters): Prisma.Sql | null {
+  if (!pos && !gender && !verb) return null;
+  const entry: Prisma.Sql[] = [usableEntry("de")];
+  const ai: Prisma.Sql[] = [Prisma.sql`a.language = w.language`, Prisma.sql`a.lemma = w.lemma`];
+  if (pos) {
+    entry.push(posCondition(Prisma.sql`de.pos`, pos));
+    ai.push(posCondition(Prisma.sql`a.pos`, pos));
+  }
+  if (gender) {
+    entry.push(Prisma.sql`de.gender = ${gender}`);
+    ai.push(Prisma.sql`a.gender = ${gender}`);
+  }
+  if (verb) {
+    entry.push(Prisma.sql`de.pos = 'verb'`, Prisma.sql`${VERB_FLAG[verb]} = ANY(de.flags)`);
+    ai.push(Prisma.sql`FALSE`);
+  }
+  return Prisma.sql`(
+    EXISTS (SELECT 1 FROM dictionary_entries de WHERE ${Prisma.join(entry, " AND ")})
+    OR (
+      NOT EXISTS (SELECT 1 FROM dictionary_entries dx WHERE ${usableEntry("dx")})
+      AND EXISTS (SELECT 1 FROM ai_word_entries a WHERE ${Prisma.join(ai, " AND ")})
+    ))`;
+}
+
+function vocabulary(filters: NotebookFilters) {
+  const { userId, video, list, saved, q, from, to } = filters;
   const conditions = [
     Prisma.sql`w.user_id = ${userId}::uuid`,
     Prisma.sql`w.added_at IS NOT NULL`,
@@ -54,6 +103,8 @@ function vocabulary({ userId, video, list, saved, q, from, to }: NotebookFilters
   }
   if (from) conditions.push(Prisma.sql`w.added_at >= ${from}::date`);
   if (to) conditions.push(Prisma.sql`w.added_at < ${to}::date + 1`);
+  const grammatical = grammar(filters);
+  if (grammatical) conditions.push(grammatical);
   return Prisma.sql`
     SELECT w.id, w.lemma, w.status, w.added_at, lf.rank
     FROM vocabulary_words w

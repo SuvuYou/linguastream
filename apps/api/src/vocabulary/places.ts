@@ -1,3 +1,4 @@
+import { CONNECTION_LINES, connectionWords } from "./connection-words";
 import {
   SensePick,
   SenseTranslation,
@@ -5,7 +6,6 @@ import {
   type ReviewConnection,
   type SenseRef,
 } from "@linguastream/contracts";
-import type { StoredWord } from "../processing/analyse/analyse";
 import { vocabularyLemma } from "../processing/index/lemma-counts";
 
 export const PLACE_SELECT = {
@@ -19,7 +19,7 @@ export const PLACE_SELECT = {
   translation: true,
   pos: true,
   meaning: true,
-  line: { select: { words: true } },
+  ...CONNECTION_LINES,
 } as const;
 
 export interface PlaceRow {
@@ -34,10 +34,11 @@ export interface PlaceRow {
   pos: string | null;
   meaning: unknown;
   line: { words: unknown } | null;
+  nextLine?: { words: unknown } | null;
 }
 
 export function toPlace(row: PlaceRow, lemma: string): ReviewConnection {
-  const words = (row.line?.words as StoredWord[] | null) ?? [];
+  const words = connectionWords(row, { particles: true });
   return {
     id: row.id,
     video_id: row.videoId,

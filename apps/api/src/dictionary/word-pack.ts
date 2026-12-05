@@ -25,12 +25,21 @@ export function shortGloss(gloss: string): string {
   return cut || gloss.trim();
 }
 
+export const NOUN_POS = ["noun", "name"];
+
+export const startsLowercase = (word: string) => /^\p{Ll}/u.test(word);
+
 export function pickEntry(lemma: string, entries: EntrySummary[]): EntrySummary | null {
   const best = (list: EntrySummary[]) =>
     list.reduce<EntrySummary | null>((top, e) => (!top || e.senseCount > top.senseCount ? e : top), null);
+  const lower = startsLowercase(lemma);
   return (
     best(entries.filter((e) => e.word === lemma)) ??
-    best(entries.filter((e) => e.word.toLowerCase() === lemma.toLowerCase()))
+    best(
+      entries.filter(
+        (e) => e.word.toLowerCase() === lemma.toLowerCase() && !(lower && NOUN_POS.includes(e.pos)),
+      ),
+    )
   );
 }
 

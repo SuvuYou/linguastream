@@ -8,9 +8,12 @@ import { waitForServices } from "./startup/wait-for-services";
 
 async function bootstrap() {
   await waitForServices();
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
   configureApp(app);
 
   await app.listen(process.env.PORT ?? 3001);
 }
+
 void bootstrap();

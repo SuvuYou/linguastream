@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { VocabularyRepository } from "../vocabulary/vocabulary.repository";
 import type { LookupLine, WordLookupRepository } from "./word-lookup.repository";
-import { WordSaveService, grammarOf } from "./word-save.service";
+import { WordSaveService, grammarOf, splitPartner } from "./word-save.service";
 
 const VIDEO = "0190f3c2-7d1a-7c00-8a00-000000000001";
 
@@ -51,6 +51,7 @@ describe("WordSaveService", () => {
       connection: {
         videoId: VIDEO,
         lineId: "line-7",
+        nextLineId: null,
         youtubeVideoId: "yt-1",
         videoTitle: "Ein Tag",
         startMs: 7000,
@@ -71,6 +72,77 @@ describe("WordSaveService", () => {
     expect(await service.save(ask(4))).toBeNull();
     expect(await service.save(ask(9))).toBeNull();
     expect(await setup(null).service.save(ask(1))).toBeNull();
+  });
+
+  describe("a separable verb split over two lines", () => {
+    const PREVIOUS = {
+      index: 6,
+      lineId: "line-6",
+      startMs: 5000,
+      endMs: 7000,
+      text: "Ich bin da echt",
+      translation: "Я там справді",
+      words: [
+        { i: 10, text: "Ich", start_ms: 0, lemma: "ich", pos: "PRON" },
+        { i: 11, text: "fiel", start_ms: 100, lemma: "hinfallen", pos: "VERB" },
+      ],
+    };
+    const NEXT = { ...PREVIOUS, index: 8, lineId: "line-8", startMs: 9000, endMs: 11000, text: "Hallo.", translation: "Привіт.", words: [] };
+    const SPLIT: LookupLine = {
+      ...LINE,
+      text: "hin. Das kann also nicht das Beste sein.",
+      translation: "Отже, це не найкраще.",
+      words: [{ i: 12, text: "hin.", start_ms: 0, lemma: "hinfallen", pos: "ADP", particle_of: 11 }],
+      nearbyLines: [PREVIOUS, NEXT],
+    };
+
+    it("saves both lines from the particle: joined sentence and translation, clip over both", async () => {
+      const { service, vocabulary } = setup(SPLIT);
+      await service.save(ask(12));
+      expect(vocabulary.save).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({
+          lemma: "hinfallen",
+          connection: expect.objectContaining({
+            lineId: "line-6",
+            nextLineId: "line-7",
+            startMs: 5000,
+            endMs: 9000,
+            sentence: "Ich bin da echt hin. Das kann also nicht das Beste sein.",
+            translation: "Я там справді Отже, це не найкраще.",
+          }),
+        }),
+      );
+    });
+
+    it("saves both lines from the verb, with no translation when one line has none", async () => {
+      const verbLine: LookupLine = {
+        ...LINE,
+        index: 6,
+        lineId: "line-6",
+        startMs: 5000,
+        endMs: 7000,
+        text: PREVIOUS.text,
+        translation: PREVIOUS.translation,
+        words: PREVIOUS.words,
+        nearbyLines: [{ ...SPLIT, index: 7, lineId: "line-7", startMs: 7000, endMs: 9000, translation: null }],
+      } as LookupLine;
+      const { service, vocabulary } = setup(verbLine);
+      await service.save({ ...ask(11), index: 6 });
+      expect(vocabulary.save).toHaveBeenCalledWith(
+        "u1",
+        expect.objectContaining({
+          connection: expect.objectContaining({ lineId: "line-6", nextLineId: "line-7", endMs: 9000, translation: null }),
+        }),
+      );
+    });
+
+    it("finds the partner line only for a split verb", () => {
+      expect(splitPartner(SPLIT.words[0]!, SPLIT.nearbyLines)?.lineId).toBe("line-6");
+      expect(splitPartner(PREVIOUS.words[1]!, [{ ...NEXT, words: SPLIT.words }])?.lineId).toBe("line-8");
+      expect(splitPartner(LINE.words[1]!, [PREVIOUS, NEXT])).toBeNull();
+      expect(splitPartner(LINE.words[0]!, [PREVIOUS])).toBeNull();
+    });
   });
 
   it("reads spaCy morphology into an object", () => {

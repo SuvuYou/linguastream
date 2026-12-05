@@ -2,10 +2,13 @@ import {
   NOTEBOOK_PAGE_SIZE,
   type BulkWordAction,
   type BulkWordsResult,
+  type GrammarGender,
+  type GrammarPos,
   type NotebookListRef,
   type NotebookPage,
   type NotebookSort,
   type NotebookWord,
+  type VerbFeature,
   type WordStatus,
 } from "@linguastream/contracts";
 
@@ -36,6 +39,32 @@ const SEEDS: Seed[] = [
   ["abschmecken", "to season to taste", "ignored", 15_400, "Zum Schluss ", ".", COOKING, 610_000, 1, [KITCHEN, VERBS]],
 ];
 
+const GRAMMAR: Record<string, { pos: string; gender?: string; flags?: string[] }> = {
+  unbedingt: { pos: "adv" },
+  Franzbrötchen: { pos: "noun", gender: "n" },
+  anfangen: { pos: "verb", flags: ["separable"] },
+  Ahnung: { pos: "noun", gender: "f" },
+  umrühren: { pos: "verb", flags: ["separable"] },
+  Hafen: { pos: "noun", gender: "m" },
+  Zimtschnecke: { pos: "noun", gender: "f" },
+  ruhig: { pos: "adj" },
+  Teig: { pos: "noun", gender: "m" },
+  abschmecken: { pos: "verb", flags: ["separable"] },
+};
+
+const SEED_OF = new Map<string, string>();
+
+function fitsGrammar(wordId: string, { pos, gender, verb }: Pick<MockNotebookQuery, "pos" | "gender" | "verb">): boolean {
+  const grammar = GRAMMAR[SEED_OF.get(wordId) ?? ""];
+  if (!pos && !gender && !verb) return true;
+  if (!grammar) return false;
+  const main = ["noun", "verb", "adj", "adv"];
+  if (pos && (pos === "other" ? main.includes(grammar.pos) : grammar.pos !== pos)) return false;
+  if (gender && grammar.gender !== gender) return false;
+  const flag = verb === "sein" ? "aux-sein" : verb;
+  return !flag || (grammar.pos === "verb" && (grammar.flags ?? []).includes(flag));
+}
+
 const WORDS: NotebookWord[] = SEEDS.flatMap((seed, k) => {
   const [lemma, gloss, status, rank, before, after, video, ms, places, lists, own] = seed;
   const base = (n: number, suffix = ""): NotebookWord => ({
@@ -60,7 +89,9 @@ const WORDS: NotebookWord[] = SEEDS.flatMap((seed, k) => {
     },
     lists,
   });
-  return [base(0), base(1, "chen"), base(2, "e")];
+  const made = [base(0), base(1, "chen"), base(2, "e")];
+  for (const word of made) SEED_OF.set(word.word_id, lemma);
+  return made;
 });
 
 let deleted = new Set<string>();
@@ -125,11 +156,27 @@ export interface MockNotebookQuery {
   q?: string;
   from?: string;
   to?: string;
+  pos?: GrammarPos;
+  gender?: GrammarGender;
+  verb?: VerbFeature;
   sort?: NotebookSort;
   page?: number;
 }
 
-export function mockNotebook({ status, video, list, saved, q, from, to, sort = "newest", page = 0 }: MockNotebookQuery): NotebookPage {
+export function mockNotebook({
+  status,
+  video,
+  list,
+  saved,
+  q,
+  from,
+  to,
+  pos,
+  gender,
+  verb,
+  sort = "newest",
+  page = 0,
+}: MockNotebookQuery): NotebookPage {
   const text = q?.trim().toLowerCase();
   const words = WORDS.filter((w) => !deleted.has(w.word_id)).map(current);
   const filtered = words.filter(
@@ -139,7 +186,8 @@ export function mockNotebook({ status, video, list, saved, q, from, to, sort = "
       (!list || w.lists.some((l) => l.id === list)) &&
       (!text || w.lemma.toLowerCase().includes(text) || (w.gloss_own && w.gloss?.toLowerCase().includes(text))) &&
       (!from || w.added_at.slice(0, 10) >= from) &&
-      (!to || w.added_at.slice(0, 10) <= to),
+      (!to || w.added_at.slice(0, 10) <= to) &&
+      fitsGrammar(w.word_id, { pos, gender, verb }),
   );
   const shown = filtered
     .filter((w) => !status || w.status === status)

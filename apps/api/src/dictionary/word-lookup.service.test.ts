@@ -146,7 +146,17 @@ describe("WordLookupService", () => {
       ...LINE,
       words: LINE.words.slice(0, 3),
       nearbyWords: [{ i: 6, text: "an.", start_ms: 900, lemma: "anfangen", pos: "ADP", particle_of: 2 }],
-      nearbyLines: [{ index: 8, words: [{ i: 6, text: "an.", start_ms: 900, lemma: "anfangen", pos: "ADP", particle_of: 2 }] }],
+      nearbyLines: [
+        {
+          index: 8,
+          lineId: "line-8",
+          startMs: 9000,
+          endMs: 10000,
+          text: "an.",
+          translation: null,
+          words: [{ i: 6, text: "an.", start_ms: 900, lemma: "anfangen", pos: "ADP", particle_of: 2 }],
+        },
+      ],
     });
     expect(await service.lookup(ask(2))).toMatchObject({
       word: { i: 2, text: "fängt", pos: "VERB" },

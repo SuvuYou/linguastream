@@ -132,6 +132,24 @@ describe("VocabularyRepository (Postgres)", () => {
       });
     });
 
+    it("stores a connection over two lines, saved once and 'saved here' on both lines", async () => {
+      const a = await user();
+      const verbLine = await line(a.id, 5);
+      const particleLine = await line(a.id, 6);
+      const joined = { ...verbLine, nextLineId: particleLine.lineId, endMs: particleLine.endMs, sentence: "Zeile 5 Zeile 6" };
+      await repo.save(a.id, { language: "de", lemma: "hinfallen", connection: joined });
+      expect(await repo.save(a.id, { language: "de", lemma: "hinfallen", connection: joined })).toMatchObject({
+        connections: 1,
+        already_saved: true,
+      });
+      const stored = await db.connection.findFirstOrThrow({ where: { word: { userId: a.id } } });
+      expect(stored).toMatchObject({ lineId: verbLine.lineId, nextLineId: particleLine.lineId, startMs: 5000, endMs: 6900 });
+      expect((await repo.savedInfo(a.id, "de", "hinfallen", verbLine.lineId)).savedHere).toBe(true);
+      expect((await repo.savedInfo(a.id, "de", "hinfallen", particleLine.lineId)).savedHere).toBe(true);
+      const other = await line(a.id, 7);
+      expect((await repo.savedInfo(a.id, "de", "hinfallen", other.lineId)).savedHere).toBe(false);
+    });
+
     it("records when a word entered the vocabulary: the first save or own status, never moved later", async () => {
       const a = await user();
       const conn = await line(a.id, 0);

@@ -1,3 +1,4 @@
+import { CONNECTION_LINES } from "./connection-words";
 import { Injectable } from "@nestjs/common";
 import { db } from "@linguastream/db";
 
@@ -23,7 +24,7 @@ export class SavedWordsRepository {
         startMs: true,
         sentence: true,
         meaning: true,
-        line: { select: { words: true } },
+        ...CONNECTION_LINES,
         word: { select: { id: true, lemma: true, ownTranslation: true } },
       },
     });

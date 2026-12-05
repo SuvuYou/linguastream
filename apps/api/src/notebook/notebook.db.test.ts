@@ -174,4 +174,44 @@ describe("NotebookService (Postgres)", () => {
     expect(await lemmas(u.id, { video: theirVideo.id })).toEqual([]);
     expect((await service.list(u.id, q())).lists).toEqual([]);
   });
+  it("filters by grammar on one dictionary entry with the word's own capitals, or on the AI entry of a word the dictionary lacks", async () => {
+    const u = await user();
+    const entry = (word: string, pos: string, extra: { gender?: string; flags?: string[] } = {}) =>
+      db.dictionaryEntry.create({
+        data: { language: "de", word, wordLower: word.toLowerCase(), pos, senses: [{ gloss: word }], senseCount: 1, ...extra },
+      });
+    await entry("Hafen", "noun", { gender: "m" });
+    await entry("Brücke", "noun", { gender: "f" });
+    await entry("anfangen", "verb", { flags: ["separable"] });
+    await entry("laufen", "verb", { flags: ["aux-sein"] });
+    await entry("ruhig", "adj");
+    await entry("Essen", "noun", { gender: "n" });
+    await entry("essen", "verb");
+    await entry("Sein", "noun", { gender: "n" });
+    await entry("sein", "verb", { flags: ["aux-sein"] });
+    await entry("Nachhinein", "noun", { gender: "n" });
+    await entry("Gute", "noun", { gender: "n" });
+    await entry("aber", "conj");
+    await db.aiWordEntry.create({ data: { language: "de", lemma: "Fischbrötchen", targetLanguage: "en", pos: "noun", gender: "n" } });
+    for (const lemma of ["Hafen", "Brücke", "anfangen", "laufen", "ruhig", "essen", "sein", "nachhinein", "gute", "aber", "Fischbrötchen"])
+      await word(u.id, lemma, { status: lemma === "Brücke" ? "known" : "learning" });
+    const other = await user();
+    await word(other.id, "Brücke");
+
+    const lemmas = async (over: Partial<NotebookQuery>) =>
+      (await service.list(u.id, q({ sort: "az", ...over }))).items.map((item) => item.lemma);
+
+    expect(await lemmas({ pos: "noun" })).toEqual(["Brücke", "Fischbrötchen", "Hafen"]);
+    expect(await lemmas({ pos: "noun", gender: "n" })).toEqual(["Fischbrötchen"]);
+    expect(await lemmas({ pos: "verb", gender: "n" })).toEqual([]);
+    expect(await lemmas({ pos: "verb" })).toEqual(["anfangen", "essen", "laufen", "sein"]);
+    expect(await lemmas({ verb: "separable" })).toEqual(["anfangen"]);
+    expect(await lemmas({ verb: "sein" })).toEqual(["laufen", "sein"]);
+    expect(await lemmas({ pos: "adj" })).toEqual(["ruhig"]);
+    expect(await lemmas({ pos: "other" })).toEqual(["aber"]);
+
+    const page = await service.list(u.id, q({ pos: "noun", gender: "f" }));
+    expect(page.total).toBe(1);
+    expect(page.counts).toMatchObject({ all: 1, known: 1, learning: 0 });
+  });
 });

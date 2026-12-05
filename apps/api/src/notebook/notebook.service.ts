@@ -1,14 +1,17 @@
+import { connectionWords } from "../vocabulary/connection-words";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   NOTEBOOK_PAGE_SIZE,
+  type GrammarGender,
+  type GrammarPos,
   type NotebookPage,
   type NotebookSort,
   type NotebookWord,
+  type VerbFeature,
   type WordStatus,
 } from "@linguastream/contracts";
 import { DictionaryRepository, glossKey } from "../dictionary/dictionary.repository";
 import { glossKeyOf, pickEntry, shortGloss } from "../dictionary/word-pack";
-import type { StoredWord } from "../processing/analyse/analyse";
 import { wordMarks } from "../search/marks";
 import { NotebookRepository, type NotebookWordRow } from "./notebook.repository";
 
@@ -20,6 +23,9 @@ export interface NotebookQuery {
   q?: string;
   from?: string;
   to?: string;
+  pos?: GrammarPos;
+  gender?: GrammarGender;
+  verb?: VerbFeature;
   sort: NotebookSort;
   page: number;
 }
@@ -51,6 +57,9 @@ export class NotebookService {
       q: query.q || undefined,
       from: query.from,
       to: query.to,
+      pos: query.pos,
+      gender: query.gender,
+      verb: query.verb,
     };
     const [rows, counts, vocabularyTotal, lists, video] = await Promise.all([
       this.repository.page({
@@ -134,7 +143,7 @@ export class NotebookService {
 
 function toItem(word: NotebookWordRow, rank: number | null, meaning: Meaning): NotebookWord {
   const latest = word.connections[0];
-  const lineWords = ((latest?.line?.words as StoredWord[] | null) ?? []).filter((w) => w.particle_of === undefined);
+  const lineWords = latest ? connectionWords(latest) : [];
   return {
     word_id: word.id,
     lemma: word.lemma,

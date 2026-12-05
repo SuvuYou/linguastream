@@ -1,3 +1,4 @@
+import { CONNECTION_LINES } from "../vocabulary/connection-words";
 import { Injectable } from "@nestjs/common";
 import { db } from "@linguastream/db";
 import type { WordStatus } from "@linguastream/contracts";
@@ -68,7 +69,7 @@ export class NotebookRepository {
             videoTitle: true,
             startMs: true,
             sentence: true,
-            line: { select: { words: true } },
+            ...CONNECTION_LINES,
           },
         },
         decks: {

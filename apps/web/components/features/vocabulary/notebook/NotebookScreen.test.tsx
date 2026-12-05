@@ -234,6 +234,33 @@ describe("NotebookScreen", () => {
     expect(nav.search).toMatch(/^from=.+&to=.+$/);
   });
 
+  it("filters by grammar in the popover, shows chips and keeps the choices consistent", async () => {
+    const user = renderScreen();
+    await screen.findByRole("button", { name: "Filters" });
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    const filters = within(await screen.findByRole("dialog", { name: "Filters" }));
+    const grammar = within(filters.getByRole("group", { name: "Grammar" }));
+
+    await user.click(grammar.getByRole("combobox", { name: "Gender" }));
+    await user.click(await screen.findByRole("option", { name: "die" }));
+    expect(nav.search).toBe("pos=noun&gender=f");
+    await waitFor(() => expect(lastList()).toContain("pos=noun&gender=f"));
+    await waitFor(() => expect(rows()).toHaveLength(6));
+    expect(rows().every((row) => /Ahnung|Zimtschnecke/.test(row.textContent ?? ""))).toBe(true);
+    expect(grammar.getByRole("combobox", { name: "Part of speech" })).toHaveTextContent("Noun");
+
+    await user.click(grammar.getByRole("combobox", { name: "Verb" }));
+    await user.click(await screen.findByRole("option", { name: "Separable" }));
+    expect(nav.search).toBe("pos=verb&verb=separable");
+    await user.keyboard("{Escape}");
+
+    expect(screen.getByRole("button", { name: "Remove filter: Verbs" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove filter: Separable verbs" }));
+    expect(nav.search).toBe("pos=verb");
+    await user.click(screen.getByRole("button", { name: "Remove filter: Verbs" }));
+    expect(nav.search).toBe("");
+  });
+
   it("hides meanings until a row is hovered, and remembers it", async () => {
     const user = renderScreen();
     await screen.findByRole("list", { name: "Words" });

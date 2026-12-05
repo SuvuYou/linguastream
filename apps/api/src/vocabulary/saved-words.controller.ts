@@ -1,3 +1,4 @@
+import { connectionWords } from "./connection-words";
 import { Controller, Get, Inject, NotFoundException } from "@nestjs/common";
 import {
   SensePick,
@@ -9,7 +10,6 @@ import {
 import type { AuthUser } from "../auth/auth-user";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { ValidParams } from "../http/valid-input.decorators";
-import type { StoredWord } from "../processing/analyse/analyse";
 import { wordMarks } from "../search/marks";
 import { SavedWordsRepository } from "./saved-words.repository";
 
@@ -29,7 +29,7 @@ export class SavedWordsController {
     const words = rows.flatMap((row) => {
       if (seen.has(row.word.id)) return [];
       seen.add(row.word.id);
-      const lineWords = ((row.line?.words as StoredWord[] | null) ?? []).filter((w) => w.particle_of === undefined);
+      const lineWords = connectionWords(row);
       const meaning = SensePick.safeParse(row.meaning);
       return [
         {

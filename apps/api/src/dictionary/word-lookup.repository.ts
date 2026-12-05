@@ -2,6 +2,16 @@ import { Injectable } from "@nestjs/common";
 import { db } from "@linguastream/db";
 import type { StoredWord } from "../processing/analyse/analyse";
 
+export interface NearbyLine {
+  index: number;
+  lineId: string;
+  startMs: number;
+  endMs: number;
+  text: string;
+  translation: string | null;
+  words: StoredWord[];
+}
+
 export interface LookupLine {
   lineId: string;
   startMs: number;
@@ -14,7 +24,7 @@ export interface LookupLine {
   translation: string | null;
   words: StoredWord[];
   nearbyWords: StoredWord[];
-  nearbyLines: { index: number; words: StoredWord[] }[];
+  nearbyLines: NearbyLine[];
 }
 
 export interface UseLine {
@@ -90,7 +100,15 @@ export class WordLookupRepository {
         .flatMap((l) => (l.words as unknown as StoredWord[] | null) ?? []),
       nearbyLines: track.lines
         .filter((l) => l.index !== index)
-        .map((l) => ({ index: l.index, words: (l.words as unknown as StoredWord[] | null) ?? [] })),
+        .map((l) => ({
+          index: l.index,
+          lineId: l.id,
+          startMs: l.startMs,
+          endMs: l.endMs,
+          text: l.text,
+          translation: l.translations.find((t) => t.translation.language === nativeLanguage)?.text ?? null,
+          words: (l.words as unknown as StoredWord[] | null) ?? [],
+        })),
     };
   }
 }

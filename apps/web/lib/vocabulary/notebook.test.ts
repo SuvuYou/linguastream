@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasNarrowingFilters, readFilters, writeFilters } from "./notebook";
+import { grammarPatch, hasNarrowingFilters, readFilters, writeFilters } from "./notebook";
 
 const ID = "0190f3c2-7d1a-7c00-8e00-000000000001";
 
@@ -13,6 +13,9 @@ describe("notebook URL state", () => {
       q: "",
       from: null,
       to: null,
+      pos: null,
+      gender: null,
+      verb: null,
       sort: "newest",
       page: 0,
     });
@@ -25,5 +28,34 @@ describe("notebook URL state", () => {
     expect(writeFilters(readFilters(new URLSearchParams("")))).toBe("");
     expect(hasNarrowingFilters(filters)).toBe(true);
     expect(hasNarrowingFilters({ ...readFilters(new URLSearchParams("sort=az&page=2")) })).toBe(false);
+  });
+
+  it("round-trips grammar filters, a gender implying nouns and a verb feature implying verbs", () => {
+    expect(readFilters(new URLSearchParams("gender=f"))).toMatchObject({ pos: "noun", gender: "f", verb: null });
+    expect(readFilters(new URLSearchParams("pos=adj&verb=sein"))).toMatchObject({ pos: "verb", gender: null, verb: "sein" });
+    expect(readFilters(new URLSearchParams("pos=pronoun&gender=x"))).toMatchObject({ pos: null, gender: null, verb: null });
+    const filters = readFilters(new URLSearchParams("pos=noun&gender=n"));
+    expect(writeFilters(filters)).toBe("pos=noun&gender=n");
+    expect(hasNarrowingFilters(filters)).toBe(true);
+  });
+});
+
+describe("grammar filter couplings", () => {
+  const none = { pos: null, gender: null, verb: null };
+
+  it("sets the part of speech a gender or verb feature belongs to", () => {
+    expect(grammarPatch(none, { gender: "m" })).toEqual({ pos: "noun", gender: "m", verb: null });
+    expect(grammarPatch({ pos: "noun", gender: "m", verb: null }, { verb: "separable" })).toEqual({
+      pos: "verb",
+      gender: null,
+      verb: "separable",
+    });
+  });
+
+  it("clears what no longer fits when the part of speech changes, and keeps what does", () => {
+    expect(grammarPatch({ pos: "noun", gender: "f", verb: null }, { pos: "adj" })).toEqual({ pos: "adj", gender: null, verb: null });
+    expect(grammarPatch({ pos: "verb", gender: null, verb: "sein" }, { pos: null })).toEqual(none);
+    expect(grammarPatch({ pos: "noun", gender: "f", verb: null }, { pos: "noun" })).toEqual({ pos: "noun", gender: "f", verb: null });
+    expect(grammarPatch({ pos: "noun", gender: "f", verb: null }, { gender: null })).toEqual({ pos: "noun", gender: null, verb: null });
   });
 });

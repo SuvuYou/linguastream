@@ -1,3 +1,4 @@
+import { CONNECTION_LINES } from "../vocabulary/connection-words";
 import { Injectable } from "@nestjs/common";
 import { db } from "@linguastream/db";
 import type { WordStatus } from "@linguastream/contracts";
@@ -28,7 +29,7 @@ const CONNECTION = {
   startMs: true,
   sentence: true,
   translation: true,
-  line: { select: { words: true } },
+  ...CONNECTION_LINES,
 } as const;
 
 @Injectable()

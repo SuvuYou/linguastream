@@ -10,6 +10,7 @@
     "start": "node dist/main",
     "start:worker": "node dist/worker",
     "reanalyse:dry-run": "nest build && node dist/reanalyse-dry-run",
+    "repair:split-connections": "nest build && node dist/repair-split-connections",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

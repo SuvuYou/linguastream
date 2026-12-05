@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GrammarGender } from "./grammar.js";
 import { ReviewConnection } from "./review.js";
 import { TextRange } from "./search.js";
 import { defineRoute } from "./route.js";
@@ -125,6 +126,14 @@ export const deleteVocabularyWordRoute = defineRoute({
 
 export const NotebookSort = z.enum(["newest", "frequent", "az"]);
 
+export const GrammarPos = z.enum(["noun", "verb", "adj", "adv", "other"]);
+
+export type GrammarPos = z.infer<typeof GrammarPos>;
+
+export const VerbFeature = z.enum(["separable", "reflexive", "sein"]);
+
+export type VerbFeature = z.infer<typeof VerbFeature>;
+
 export type NotebookSort = z.infer<typeof NotebookSort>;
 
 export const NotebookListRef = z.object({
@@ -205,6 +214,9 @@ export const listVocabularyRoute = defineRoute({
       q: z.string().trim().max(NOTEBOOK_QUERY_MAX).optional(),
       from: z.iso.date().optional(),
       to: z.iso.date().optional(),
+      pos: GrammarPos.optional(),
+      gender: GrammarGender.optional(),
+      verb: VerbFeature.optional(),
       sort: NotebookSort.default("newest"),
       page: z.coerce.number().int().nonnegative().default(0),
     })
