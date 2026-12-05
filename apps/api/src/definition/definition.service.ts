@@ -27,7 +27,7 @@ export class DefinitionService {
   ) {}
 
   async define(userId: string, query: DefinitionQuery): Promise<WordDefinition> {
-    await this.usage.startAiCall(userId);
+    await this.usage.startAiCall(userId, "ai_definition");
     const answerLanguage = (await this.users.findProfile(userId))?.nativeLanguage ?? FALLBACK_LANGUAGE;
     let text: string;
     try {

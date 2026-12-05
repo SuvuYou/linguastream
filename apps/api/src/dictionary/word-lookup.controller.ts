@@ -28,6 +28,7 @@ import type { Response } from "express";
 import type { AuthUser } from "../auth/auth-user";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { ValidBody, ValidParams } from "../http/valid-input.decorators";
+import { UsageService } from "../usage/usage.service";
 import { SenseService } from "./sense.service";
 import { WordLookupService } from "./word-lookup.service";
 import { WordSaveService } from "./word-save.service";
@@ -42,6 +43,7 @@ export class WordLookupController {
     @Inject(WordLookupService) private readonly lookups: WordLookupService,
     @Inject(WordSaveService) private readonly saves: WordSaveService,
     @Inject(SenseService) private readonly senses: SenseService,
+    @Inject(UsageService) private readonly usage: Pick<UsageService, "count">,
   ) {}
 
   @Get(":videoId/words/:lemma/uses")
@@ -67,6 +69,7 @@ export class WordLookupController {
     if (ms > LOOKUP_BUDGET_MS) this.logger.warn(`Word lookup took ${ms} ms (budget ${LOOKUP_BUDGET_MS} ms)`);
     else this.logger.debug(`Word lookup ${ms} ms`);
     if (!result) throw new NotFoundException({ error: "Word not found" } satisfies ApiError);
+    void this.usage.count(user.id, "lookups");
     return result;
   }
 

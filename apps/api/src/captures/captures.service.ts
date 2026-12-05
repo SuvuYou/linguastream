@@ -147,7 +147,10 @@ export class CapturesService {
       throw err;
     }
     if (!result.created) await refund();
-    else await this.processing.enqueue(result.track.trackId);
+    else {
+      await this.processing.enqueue(result.track.trackId);
+      await this.usage.count(userId, "videos");
+    }
     return result;
   }
 }

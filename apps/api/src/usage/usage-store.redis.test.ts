@@ -44,4 +44,10 @@ describe("UsageStore (Redis)", () => {
     expect(await store.setOnce("f", 60)).toBe(true);
     expect(await store.setOnce("f", 60)).toBe(false);
   });
+
+  it("reads several keys at once, missing ones as 0", async () => {
+    await store.add("m1", 4, 60);
+    expect(await store.getMany(["m1", "missing"])).toEqual([4, 0]);
+    expect(await store.getMany([])).toEqual([]);
+  });
 });

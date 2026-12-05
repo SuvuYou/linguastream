@@ -1,7 +1,8 @@
 import { HttpException, HttpStatus, Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
-import type { ApiError, UsageSummary } from "@linguastream/contracts";
+import type { AiFeature, ApiError, UsageSummary } from "@linguastream/contracts";
 import { CLOCK, SpendLimiter, type Clock } from "./spend-limiter";
-import { CHARACTERS_PER_MINUTE, DAY_KEY_TTL_SECONDS, berlinDay, usageKeys, usageLimits } from "./usage-config";
+import { CHARACTERS_PER_MINUTE, DAY_KEY_TTL_SECONDS, berlinDay, berlinMonth, firstOfNextMonth, usageKeys, usageLimits } from "./usage-config";
+import { UsageCounter } from "./usage-counter";
 import { UsageStore } from "./usage-store";
 
 function minutes(characters: number): number {
@@ -24,6 +25,7 @@ export class UsageService {
     @Inject(UsageStore) private readonly store: UsageStore,
     @Inject(SpendLimiter) private readonly spend: SpendLimiter,
     @Inject(CLOCK) private readonly now: Clock,
+    @Inject(UsageCounter) private readonly counter: Pick<UsageCounter, "count" | "read">,
   ) {}
 
   async reserveTransfer(userId: string, characters: number): Promise<() => Promise<void>> {
@@ -45,7 +47,7 @@ export class UsageService {
     };
   }
 
-  async startAiCall(userId: string): Promise<void> {
+  async startAiCall(userId: string, feature: AiFeature): Promise<void> {
     let allowed: boolean;
     let total: number | null;
     try {
@@ -66,18 +68,29 @@ export class UsageService {
       throw new ServiceUnavailableException({ error: "AI limit reached for this month" } satisfies ApiError);
     }
     if (total === null) throw tooMany("Daily AI limit reached. It resets at midnight.");
+    await this.counter.count(userId, feature);
+  }
+
+  count(userId: string, feature: "videos" | "translations" | "lookups", amount = 1): Promise<void> {
+    return this.counter.count(userId, feature, amount);
   }
 
   async summary(userId: string, isAdmin: boolean): Promise<UsageSummary> {
-    const day = berlinDay(this.now());
+    const now = this.now();
+    const day = berlinDay(now);
+    const month = berlinMonth(now);
     const limits = usageLimits();
-    const [transfer, aiCalls, spent] = await Promise.all([
+    const [transfer, aiCalls, spent, features] = await Promise.all([
       this.store.get(usageKeys.transfer(userId, day)),
       this.store.get(usageKeys.aiCalls(userId, day)),
       this.spend.monthSpendMicroUsd(),
+      this.counter.read(userId),
     ]);
     return {
       day,
+      month,
+      resets_on: firstOfNextMonth(month),
+      features,
       transfer: {
         used_characters: transfer,
         limit_characters: limits.transferCharactersPerDay,

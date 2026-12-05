@@ -116,6 +116,22 @@ describe("AccountScreen", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Paused: the monthly spending cap is reached");
   });
 
+  it("lists this month's use per feature, with today's next to it and when the counts start again", async () => {
+    renderWith();
+    const month = within(await screen.findByRole("list", { name: "Usage this month" }));
+    expect(month.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Videos added12 · 1 today",
+      "Sentence translations4,100 · 380 today",
+      "Word lookups1,830 · 64 today",
+      "Meaning picks (AI)340 · 21 today",
+      "Definitions (AI)9 · 0 today",
+      "Related words (AI)27 · 2 today",
+      "Usage tips (AI)51 · 3 today",
+    ]);
+    expect(screen.getByText("Counts start again on 1 January.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "USAGE TODAY" })).toBeInTheDocument();
+  });
+
   it("leaves out the spend when the API doesn't send it, and says when usage doesn't load", async () => {
     api.usage = { ...mockUsage, month_spend_usd: undefined, month_spend_cap_usd: undefined };
     const { unmount } = render(

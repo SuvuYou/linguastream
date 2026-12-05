@@ -70,9 +70,10 @@ const key = { userId: "u1", language: "de", lemma: "aber", sentenceHash: sentenc
 
 describe("SenseService", () => {
   it("asks Gemini once with numbered senses and stores the pick for the user and sentence", async () => {
-    const { service, senses, ai } = setup();
+    const { service, senses, ai, usage } = setup();
     const pick = { entry_word: "aber", entry_pos: "conj", sense_index: 0, gloss: "але", source: "ai" };
     expect(await service.get(at(3))).toEqual({ pick, reason: null });
+    expect(usage.startAiCall).toHaveBeenCalledWith("u1", "ai_meaning");
     expect(ai.pickSense).toHaveBeenCalledWith(
       {
         sentence: LINE.text,

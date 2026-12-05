@@ -49,7 +49,7 @@ export class SenseService {
     if (stored) return { pick: stored, reason: null };
 
     try {
-      await this.usage.startAiCall(request.userId);
+      await this.usage.startAiCall(request.userId, "ai_meaning");
     } catch (err) {
       if (err instanceof HttpException) return { pick: null, reason: "limit" };
       throw err;

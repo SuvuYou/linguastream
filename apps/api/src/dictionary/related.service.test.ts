@@ -85,6 +85,7 @@ describe("RelatedService", () => {
       "von vorn anfangen",
     ]);
     expect(usage.startAiCall).toHaveBeenCalledTimes(2);
+    expect(usage.startAiCall).toHaveBeenLastCalledWith(expect.any(String), "ai_related");
     expect(dictionary.saveGlossTranslations).toHaveBeenCalledWith("de", "uk", expect.arrayContaining([{ word: "beginnen", pos: "verb", gloss: "to begin", text: "beginnen-uk" }]));
     expect(dictionary.saveAiWords).toHaveBeenCalledWith("de", "uk", expect.arrayContaining([expect.objectContaining({ lemma: "loslegen", gloss: "loslegen-ai" })]));
   });

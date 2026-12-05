@@ -26,6 +26,11 @@ export class UsageStore implements OnModuleDestroy {
     return Number((await this.redis.get(key)) ?? 0);
   }
 
+  async getMany(keys: string[]): Promise<number[]> {
+    if (keys.length === 0) return [];
+    return (await this.redis.mget(...keys)).map((value) => Number(value ?? 0));
+  }
+
   async addWithin(key: string, amount: number, limit: number, ttlSeconds: number): Promise<number | null> {
     const total = Number(await this.redis.eval(ADD_WITHIN, 1, key, amount, limit, ttlSeconds));
     return total < 0 ? null : total;

@@ -81,7 +81,7 @@ describe("UsageTipService", () => {
       tip: { labels: [], note: "Neutral word for a male goat.", source: "ai" },
       reason: null,
     });
-    expect(usage.startAiCall).toHaveBeenCalledWith("u1");
+    expect(usage.startAiCall).toHaveBeenCalledWith("u1", "ai_usage_tip");
     expect(ai.usageNote).toHaveBeenCalledWith({ word: "Bock", pos: "noun", gloss: "billy goat", example: null }, "de", "uk");
     expect(dictionary.saveUsageNote).toHaveBeenCalledWith(
       "de",

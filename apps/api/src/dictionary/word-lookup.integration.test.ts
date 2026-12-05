@@ -2,7 +2,8 @@ import type { INestApplication } from "@nestjs/common";
 import { Logger } from "@nestjs/common";
 import { SavedWord, WordLookup, WordSense, WordUses } from "@linguastream/contracts";
 import request from "supertest";
-import { TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
+import { InMemoryUsageStore, TEST_WEB_ORIGIN, createTestApp } from "../test/auth-fakes";
+import { UsageStore } from "../usage/usage-store";
 import { WordLookupService } from "./word-lookup.service";
 import { SenseService } from "./sense.service";
 import { WordSaveService } from "./word-save.service";
@@ -35,6 +36,7 @@ describe("word lookup API", () => {
   let lookups: { lookup: ReturnType<typeof vi.fn>; uses: ReturnType<typeof vi.fn> };
   let saves: { save: ReturnType<typeof vi.fn> };
   let senses: { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn> };
+  let usage: InMemoryUsageStore;
 
   beforeEach(async () => {
     lookups = {
@@ -55,8 +57,10 @@ describe("word lookup API", () => {
         i !== 1 ? null : choice.sense_index > 0 ? "invalid" : { pick: { ...pick, source: "user", gloss: null }, reason: null },
       ),
     };
+    usage = new InMemoryUsageStore();
     app = await createTestApp({
       providers: [
+        { token: UsageStore, value: usage },
         { token: WordLookupService, value: lookups },
         { token: WordSaveService, value: saves },
         { token: SenseService, value: senses },
@@ -86,6 +90,14 @@ describe("word lookup API", () => {
     });
     await get(`/api/videos/${VIDEO_ID}/lines/4/words/1`).expect(200);
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^Word lookup took \d+ ms \(budget 200 ms\)$/));
+  });
+
+  it("counts each found lookup for the user, and not the misses", async () => {
+    await get(`/api/videos/${VIDEO_ID}/lines/4/words/1`).expect(200);
+    await get(`/api/videos/${VIDEO_ID}/lines/4/words/2`).expect(404);
+    await vi.waitFor(() =>
+      expect([...usage.values].filter(([key]) => key.startsWith("usage:feature:lookups:user-1:")).map(([, n]) => n)).toEqual([1, 1]),
+    );
   });
 
   it("answers 404 for an unknown word, 400 for bad input and 401 without a session", async () => {

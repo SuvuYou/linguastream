@@ -128,7 +128,7 @@ export class RelatedService {
 
   private async ask<T>(userId: string, call: () => Promise<T>): Promise<T | null> {
     try {
-      await this.usage.startAiCall(userId);
+      await this.usage.startAiCall(userId, "ai_related");
       return await call();
     } catch (err) {
       this.logger.warn(`Related word meanings: AI call skipped: ${describeError(err)}`);

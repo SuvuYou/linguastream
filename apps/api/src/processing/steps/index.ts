@@ -23,6 +23,7 @@ export interface StepContext {
   trackId: string;
   repository: ProcessingRepository;
   spend: Pick<SpendLimiter, "canSpend" | "record">;
+  usage?: { count(feature: "translations", amount: number): Promise<void> };
   report?: StepReporter;
 }
 
@@ -78,7 +79,8 @@ export function createStepHandlers(deps: StepDeps): Partial<Record<ProcessingSte
       const lines = await context.repository.translationLines(context.trackId, translationId);
       const label = `Track ${context.trackId} → ${target.targetLanguage}`;
       logger.log(`${label}: translating ${lines.filter((l) => !l.translated).length} of ${lines.length} lines`);
-      await context.report?.progress(lines.filter((l) => l.translated).length, lines.length);
+      const alreadyTranslated = lines.filter((l) => l.translated).length;
+      await context.report?.progress(alreadyTranslated, lines.length);
       const report = await translateLines(lines, {
         translate: deps.translate,
         canSpend: () => context.spend.canSpend(),
@@ -96,6 +98,7 @@ export function createStepHandlers(deps: StepDeps): Partial<Record<ProcessingSte
           ),
       });
       await context.repository.finishTranslation(translationId, report);
+      await context.usage?.count("translations", report.translatedLines - alreadyTranslated);
       const summary =
         `${label}: ${report.status}${report.errorCode ? ` (${report.errorCode})` : ""}, ` +
         `${report.translatedLines}/${report.totalLines} lines, ${report.chunks} chunks, ${report.calls} calls, ${dollars(report.costMicroUsd)}`;

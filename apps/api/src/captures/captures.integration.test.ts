@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import request from "supertest";
 import { ProcessingQueue } from "../processing/processing-queue";
-import { createTestApp, decodedToken, fakeFirebaseAuth, fakeProcessingQueue } from "../test/auth-fakes";
+import { InMemoryUsageStore, createTestApp, decodedToken, fakeFirebaseAuth, fakeProcessingQueue } from "../test/auth-fakes";
+import { UsageStore } from "../usage/usage-store";
 import { CapturesRepository, type NewCapture, type StoredTrack, type TrackKey } from "./captures.repository";
 import { MIN_EXTENSION_VERSION } from "./extension-version";
 
@@ -48,10 +49,12 @@ describe("captures API", () => {
   let repo: ReturnType<typeof fakeRepository>;
   let queue: ReturnType<typeof fakeProcessingQueue>;
   let logs: string;
+  let usageStore: InMemoryUsageStore;
 
   beforeEach(async () => {
     repo = fakeRepository();
     queue = fakeProcessingQueue();
+    usageStore = new InMemoryUsageStore();
     const auth = fakeFirebaseAuth("firebase-uid-1");
     auth.verifyIdToken.mockImplementation(async (token: string) => {
       if (token === "token-1") return decodedToken("firebase-uid-1");
@@ -71,6 +74,7 @@ describe("captures API", () => {
         { token: CapturesRepository, value: repo },
         { token: MIN_EXTENSION_VERSION, value: "0.2.0" },
         { token: ProcessingQueue, value: queue },
+        { token: UsageStore, value: usageStore },
       ],
     });
   });
@@ -123,6 +127,8 @@ describe("captures API", () => {
       await post(capture()).expect(201);
       await post(capture()).expect(200);
       expect(queue.enqueue.mock.calls).toEqual([["track-1"]]);
+      const counted = [...usageStore.values].filter(([key]) => key.startsWith("usage:feature:videos:user-1:"));
+      expect(counted.map(([, value]) => value)).toEqual([1, 1]);
     });
 
     it("still stores the capture when the queue is down", async () => {

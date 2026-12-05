@@ -82,6 +82,11 @@ export class InMemoryUsageStore {
     return this.values.get(key) ?? 0;
   }
 
+  async getMany(keys: string[]) {
+    this.check();
+    return keys.map((key) => this.values.get(key) ?? 0);
+  }
+
   async addWithin(key: string, amount: number, limit: number, ttlSeconds: number) {
     this.check();
     const current = this.values.get(key) ?? 0;

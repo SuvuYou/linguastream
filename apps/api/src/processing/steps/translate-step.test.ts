@@ -19,6 +19,7 @@ function setup(target: { sourceLanguage: string; targetLanguage: string } | null
     saveTranslationProgress: vi.fn(async () => {}),
   };
   const report = { progress: vi.fn(async () => {}), translationFailed: vi.fn(async () => {}) };
+  const usage = { count: vi.fn(async () => {}) };
   const handlers = createStepHandlers({
     punctuate: vi.fn(),
     lexicon: null,
@@ -32,18 +33,32 @@ function setup(target: { sourceLanguage: string; targetLanguage: string } | null
     trackId: "track-1",
     repository: repository as unknown as ProcessingRepository,
     spend: { canSpend: async () => true, record: async () => {} },
+    usage,
     report,
   };
-  return { run: () => handlers.translate!(context), repository, report };
+  return { run: () => handlers.translate!(context), repository, report, usage };
 }
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("translate step", () => {
+  it("counts only the sentences this run translated", async () => {
+    vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
+    lines[0]!.translated = true;
+    try {
+      const { run, usage } = setup({ sourceLanguage: "de", targetLanguage: "uk" });
+      await run();
+      expect(usage.count).toHaveBeenCalledWith("translations", 1);
+    } finally {
+      lines[0]!.translated = false;
+    }
+  });
+
   it("translates into the owner's native language, reports progress and logs the cost without any text", async () => {
     const log = vi.spyOn(Logger.prototype, "log").mockImplementation(() => {});
-    const { run, repository, report } = setup({ sourceLanguage: "de", targetLanguage: "uk" });
+    const { run, repository, report, usage } = setup({ sourceLanguage: "de", targetLanguage: "uk" });
     await run();
+    expect(usage.count).toHaveBeenCalledWith("translations", 2);
 
     expect(repository.startTranslation).toHaveBeenCalledWith("track-1", "uk");
     expect(repository.saveLineTranslations).toHaveBeenCalledWith("translation-1", [

@@ -6,6 +6,7 @@ import {
 } from "@linguastream/contracts";
 import { UnrecoverableError, type Job } from "bullmq";
 import { SpendLimiter } from "../usage/spend-limiter";
+import { UsageCounter } from "../usage/usage-counter";
 import { describeError, toProcessingError } from "./processing-error";
 import {
   ProcessingRepository,
@@ -20,7 +21,7 @@ import { nlpAnalyser } from "./analyse/nlp-client";
 import { PUNCTUATION_INSTRUCTION } from "../ai/prompts/punctuation";
 import { fallbackTranslator, translationEngines } from "./translate/fallback-translator";
 import { geminiTranslator } from "./translate/gemini-translator";
-import { createStepHandlers, type StepHandler, type StepReporter } from "./steps";
+import { createStepHandlers, type StepContext, type StepHandler, type StepReporter } from "./steps";
 
 export const STEP_HANDLERS_TOKEN = Symbol("STEP_HANDLERS");
 
@@ -80,7 +81,14 @@ export class TrackProcessor {
     private readonly handlers: Partial<Record<ProcessingStep, StepHandler>>,
     @Inject(SpendLimiter)
     private readonly spend: Pick<SpendLimiter, "canSpend" | "record">,
+    @Inject(UsageCounter)
+    private readonly counter?: Pick<UsageCounter, "count">,
   ) {}
+
+  private usageOf(userId: string): StepContext["usage"] {
+    const counter = this.counter;
+    return counter && { count: (feature, amount) => counter.count(userId, feature, amount) };
+  }
 
   async process(job: ProcessJob): Promise<void> {
     const track = await this.repository.findTrack(job.data.trackId);
@@ -134,6 +142,7 @@ export class TrackProcessor {
         trackId: track.trackId,
         repository: this.repository,
         spend: this.spend,
+        usage: this.usageOf(track.userId),
         report: this.reporter(base, publish),
       });
     } catch (err) {
@@ -190,6 +199,7 @@ export class TrackProcessor {
         trackId: track.trackId,
         repository: this.repository,
         spend: this.spend,
+        usage: this.usageOf(track.userId),
         report: this.reporter(base, publish),
       });
       await this.repository.completeStep(track.trackId, index + 1);

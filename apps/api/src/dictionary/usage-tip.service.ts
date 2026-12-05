@@ -37,7 +37,7 @@ export class UsageTipService {
     if (cached) return { tip: this.aiTip(cached.note), reason: null };
 
     try {
-      await this.usage.startAiCall(request.userId);
+      await this.usage.startAiCall(request.userId, "ai_usage_tip");
     } catch (err) {
       if (err instanceof HttpException) return { tip: null, reason: "limit" };
       throw err;

@@ -3,6 +3,7 @@ import { UsageSummary } from "@linguastream/contracts";
 import request from "supertest";
 import { InMemoryUsageStore, createTestApp, fakeUsersRepository } from "../test/auth-fakes";
 import { UsersRepository } from "../users/users.repository";
+import { berlinMonth } from "./usage-config";
 import { UsageStore } from "./usage-store";
 
 describe("GET /api/usage", () => {
@@ -13,6 +14,8 @@ describe("GET /api/usage", () => {
     users = fakeUsersRepository();
     const store = new InMemoryUsageStore();
     store.values.set(`usage:spend:${new Date().toISOString().slice(0, 7)}`, 1_500_000);
+    store.values.set(`usage:feature:lookups:user-1:${berlinMonth(new Date())}`, 42);
+    store.values.set(`usage:feature:lookups:user-2:${berlinMonth(new Date())}`, 7);
     app = await createTestApp({
       providers: [
         { token: UsageStore, value: store },
@@ -33,6 +36,8 @@ describe("GET /api/usage", () => {
     expect(summary.transfer).toEqual({ used_characters: 0, limit_characters: 165_000, minutes_left: 180 });
     expect(summary.ai_calls).toEqual({ used: 0, limit: 200 });
     expect(summary.paid_features_paused).toBe(false);
+    expect(summary.features.find((f) => f.feature === "lookups")).toEqual({ feature: "lookups", today: 0, month: 42 });
+    expect(summary.resets_on.endsWith("-01")).toBe(true);
     expect(res.body).not.toHaveProperty("month_spend_usd");
   });
 

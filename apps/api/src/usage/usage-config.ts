@@ -34,6 +34,15 @@ export function berlinDay(now: Date): string {
   return berlinDate.format(now);
 }
 
+export function berlinMonth(now: Date): string {
+  return berlinDay(now).slice(0, 7);
+}
+
+export function firstOfNextMonth(month: string): string {
+  const [year, m] = month.split("-").map(Number) as [number, number];
+  return m === 12 ? `${year + 1}-01-01` : `${year}-${String(m + 1).padStart(2, "0")}-01`;
+}
+
 export function utcMonth(now: Date): string {
   return now.toISOString().slice(0, 7);
 }
@@ -44,6 +53,7 @@ export const MONTH_KEY_TTL_SECONDS = 40 * 24 * 60 * 60;
 export const usageKeys = {
   transfer: (userId: string, day: string) => `usage:transfer:${userId}:${day}`,
   aiCalls: (userId: string, day: string) => `usage:ai:${userId}:${day}`,
+  feature: (userId: string, feature: string, period: string) => `usage:feature:${feature}:${userId}:${period}`,
   spend: (month: string) => `usage:spend:${month}`,
   capLogged: (month: string) => `usage:cap-logged:${month}`,
 };
