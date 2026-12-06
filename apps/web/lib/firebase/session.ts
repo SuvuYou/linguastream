@@ -9,7 +9,7 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!token) return null;
 
   try {
-    const decoded = await adminAuth.verifySessionCookie(token, true);
+    const decoded = await adminAuth.verifySessionCookie(token, false);
     const user = await db.user.findUnique({
       where: { firebaseUid: decoded.uid },
     });
